@@ -1,0 +1,351 @@
+"use client";
+
+import { useRouter } from "next/navigation";
+import { useState } from "react";
+import {
+  AlertTriangle, Archive, CheckCircle2, Download, FileText, Hand, Loader2, Lock, Paperclip, Plus, RotateCcw, Send, StickyNote, Trash2, UserMinus, UserPlus, X,
+} from "lucide-react";
+import { toast } from "sonner";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { ConfirmButton, FormDialog, FormRow, NativeSelect } from "@/components/common/form";
+import { formObject, useAction } from "@/components/common/use-action";
+import { Field, Panel, Pill } from "@/components/common/page";
+import { UserAvatar } from "@/components/common/user-avatar";
+import { LABELS, fmtDateTime, fmtRelative } from "@/lib/format";
+import { cn } from "@/lib/utils";
+import {
+  addNote, assignTicketAction, claimTicket, createTicketAction, deleteNote, deleteTicket, discardDraftAttachment, manageParticipant, replyTicket,
+  requestTranscript, setStatusAction, updateTicketMetaAction,
+} from "./actions";
+
+type Status = "OPEN" | "IN_PROGRESS" | "WAITING" | "CLOSED" | "ARCHIVED";
+type Priority = "LOW" | "NORMAL" | "HIGH" | "URGENT";
+type Att = { id: string; filename: string; size: number; mimeType: string };
+
+export type ThreadMessage = {
+  id: string; content: string; source: "WEB" | "DISCORD" | "SYSTEM" | "API"; isStaff: boolean; authorName: string; createdAt: string;
+  authorUserId: string | null; hasAvatar: boolean; avatarUrl: string | null; syncStatus: string; syncError: string | null; attachments: Att[];
+};
+
+const kb = (n: number) => (n > 1024 * 1024 ? `${(n / 1024 / 1024).toFixed(1)} MB` : `${Math.max(1, Math.round(n / 1024))} KB`);
+
+export function CreateTicketButton({ categories }: { categories: { id: string; label: string }[] }) {
+  const [open, setOpen] = useState(false);
+  const { run, pending } = useAction();
+  const router = useRouter();
+  return (
+    <>
+      <Button onClick={() => setOpen(true)}><Plus /> Ticket erstellen</Button>
+      <FormDialog
+        open={open} onOpenChange={setOpen} title="Ticket erstellen" pending={pending} submitLabel="Erstellen"
+        description="Interne Tickets oder Tickets im Namen eines Discord-Nutzers. Mit Discord-ID legt der Bot automatisch einen Ticketkanal an."
+        onSubmit={(fd) =>
+          run(() => createTicketAction(formObject(fd) as never), {
+            onSuccess: (r) => { setOpen(false); const num = (r as { data?: { number: number } }).data?.number; if (num) router.push(`/tickets/${num}`); },
+          })
+        }
+      >
+        <FormRow label="Kategorie" htmlFor="categoryId">
+          <NativeSelect id="categoryId" name="categoryId" required defaultValue="">
+            <option value="" disabled>Kategorie wählen …</option>
+            {categories.map((c) => <option key={c.id} value={c.id}>{c.label}</option>)}
+          </NativeSelect>
+        </FormRow>
+        <FormRow label="Betreff" htmlFor="subject"><Input id="subject" name="subject" required minLength={3} maxLength={200} /></FormRow>
+        <FormRow label="Beschreibung" htmlFor="description"><Textarea id="description" name="description" rows={5} maxLength={4000} /></FormRow>
+        <div className="grid gap-4 sm:grid-cols-2">
+          <FormRow label="Priorität" htmlFor="priority">
+            <NativeSelect id="priority" name="priority" defaultValue="NORMAL">
+              {Object.entries(LABELS.priority).map(([v, l]) => <option key={v} value={v}>{l}</option>)}
+            </NativeSelect>
+          </FormRow>
+          <FormRow label="Discord-ID des Nutzers (optional)" htmlFor="creatorDiscordId" hint="Leer = deine verknüpfte Discord-ID">
+            <Input id="creatorDiscordId" name="creatorDiscordId" inputMode="numeric" pattern="\d{17,20}" />
+          </FormRow>
+        </div>
+      </FormDialog>
+    </>
+  );
+}
+
+export function TicketView({ ticket, messages, notes, history, drafts, categories, staff, selfId, perms }: {
+  ticket: {
+    id: string; number: number; status: Status; priority: Priority; categoryId: string; categoryLabel: string; source: string; creatorName: string;
+    creatorDiscordId: string | null; extraDiscordIds: string[]; discordChannelId: string | null; assignee: { id: string; name: string } | null;
+    createdAt: string; closedAt: string | null; closedBy: string | null; closeReason: string | null;
+  };
+  messages: ThreadMessage[];
+  notes: { id: string; content: string; createdAt: string; author: string; canDelete: boolean }[];
+  history: { id: string; createdAt: string; assignee: string; by: string; source: string }[];
+  drafts: Att[];
+  categories: { id: string; label: string }[];
+  staff: { id: string; name: string }[];
+  selfId: string;
+  perms: { reply: boolean; edit: boolean; close: boolean; del: boolean };
+}) {
+  const { run, pending } = useAction();
+  const closed = ticket.status === "CLOSED" || ticket.status === "ARCHIVED";
+  const [closeOpen, setCloseOpen] = useState(false);
+  const [deleteOpen, setDeleteOpen] = useState(false);
+
+  return (
+    <div className="grid gap-5 xl:grid-cols-[minmax(0,1fr)_340px]">
+      <div className="min-w-0 space-y-5">
+        <div className="nx-card">
+          <div className="space-y-1 p-4 sm:p-5">
+            {messages.length === 0 && <p className="py-10 text-center text-sm text-muted-foreground">Noch keine Nachrichten.</p>}
+            {messages.map((m) => <MessageRow key={m.id} m={m} />)}
+          </div>
+          {perms.reply && !closed && <Composer ticketId={ticket.id} drafts={drafts} hasChannel={!!ticket.discordChannelId} />}
+          {closed && (
+            <div className="flex items-center gap-2 border-t px-5 py-4 text-sm text-muted-foreground">
+              <Lock className="size-4" /> Ticket ist {LABELS.ticketStatus[ticket.status].toLowerCase()}
+              {ticket.closedBy && <> · von {ticket.closedBy}</>}{ticket.closeReason && <> · „{ticket.closeReason}“</>}
+            </div>
+          )}
+        </div>
+      </div>
+
+      <div className="space-y-5">
+        <Panel title="Aktionen">
+          <div className="grid gap-2">
+            {perms.reply && !closed && ticket.assignee?.id !== selfId && (
+              <Button variant="secondary" disabled={pending} onClick={() => run(() => claimTicket({ ticketId: ticket.id }))}><Hand /> Ticket übernehmen</Button>
+            )}
+            {perms.close && !closed && <Button variant="secondary" onClick={() => setCloseOpen(true)}><CheckCircle2 /> Schließen</Button>}
+            {perms.close && closed && (
+              <Button variant="secondary" disabled={pending} onClick={() => run(() => setStatusAction({ ticketId: ticket.id, status: "OPEN" }), { success: "Ticket wieder geöffnet." })}><RotateCcw /> Wieder öffnen</Button>
+            )}
+            {perms.close && ticket.status === "CLOSED" && (
+              <Button variant="ghost" disabled={pending} onClick={() => run(() => setStatusAction({ ticketId: ticket.id, status: "ARCHIVED" }), { success: "Ticket archiviert." })}><Archive /> Archivieren</Button>
+            )}
+            <Button variant="ghost" asChild><a href={`/api/tickets/${ticket.id}/transcript`}><Download /> Transcript herunterladen</a></Button>
+            {ticket.discordChannelId && (
+              <Button variant="ghost" disabled={pending} onClick={() => run(() => requestTranscript({ ticketId: ticket.id }))}><FileText /> Transcript in Discord posten</Button>
+            )}
+            {perms.del && <Button variant="ghost" className="text-destructive hover:text-destructive" onClick={() => setDeleteOpen(true)}><Trash2 /> Endgültig löschen</Button>}
+          </div>
+        </Panel>
+
+        <Panel title="Details">
+          <div className="space-y-4 text-sm">
+            <Field label="Status">
+              {perms.reply && !closed ? (
+                <NativeSelect value={ticket.status} disabled={pending} onChange={(e) => run(() => setStatusAction({ ticketId: ticket.id, status: e.target.value as Status }))}>
+                  {(["OPEN", "IN_PROGRESS", "WAITING"] as const).map((s) => <option key={s} value={s}>{LABELS.ticketStatus[s]}</option>)}
+                </NativeSelect>
+              ) : <span>{LABELS.ticketStatus[ticket.status]}</span>}
+            </Field>
+            <Field label="Priorität">
+              {perms.edit ? (
+                <NativeSelect value={ticket.priority} disabled={pending} onChange={(e) => run(() => updateTicketMetaAction({ ticketId: ticket.id, priority: e.target.value as Priority }))}>
+                  {Object.entries(LABELS.priority).map(([v, l]) => <option key={v} value={v}>{l}</option>)}
+                </NativeSelect>
+              ) : <span>{LABELS.priority[ticket.priority]}</span>}
+            </Field>
+            <Field label="Kategorie">
+              {perms.edit ? (
+                <NativeSelect value={ticket.categoryId} disabled={pending} onChange={(e) => run(() => updateTicketMetaAction({ ticketId: ticket.id, categoryId: e.target.value }))}>
+                  {categories.map((c) => <option key={c.id} value={c.id}>{c.label}</option>)}
+                </NativeSelect>
+              ) : <span>{ticket.categoryLabel}</span>}
+            </Field>
+            <Field label="Bearbeiter">
+              {perms.edit ? (
+                <NativeSelect value={ticket.assignee?.id ?? ""} disabled={pending} onChange={(e) => run(() => assignTicketAction({ ticketId: ticket.id, assigneeId: e.target.value || undefined }))}>
+                  <option value="">— nicht zugewiesen —</option>
+                  {staff.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
+                </NativeSelect>
+              ) : <span>{ticket.assignee?.name ?? "—"}</span>}
+            </Field>
+            <div className="grid grid-cols-2 gap-3 border-t pt-4 text-xs">
+              <Field label="Ersteller"><span className="text-sm">{ticket.creatorName}</span></Field>
+              <Field label="Quelle"><span className="text-sm">{LABELS.source[ticket.source as keyof typeof LABELS.source]}</span></Field>
+              <Field label="Erstellt"><span className="text-sm">{fmtDateTime(ticket.createdAt)}</span></Field>
+              <Field label="Discord-Kanal">{ticket.discordChannelId ? <Pill tone="success" dot>verbunden</Pill> : <Pill>keiner</Pill>}</Field>
+            </div>
+            {ticket.creatorDiscordId && <p className="nx-num text-xs text-muted-foreground">Discord-ID: {ticket.creatorDiscordId}</p>}
+          </div>
+        </Panel>
+
+        {perms.edit && <Participants ticketId={ticket.id} ids={ticket.extraDiscordIds} />}
+
+        <Panel title="Intern">
+          <Tabs defaultValue="notes">
+            <TabsList className="mb-3 w-full">
+              <TabsTrigger value="notes">Notizen ({notes.length})</TabsTrigger>
+              <TabsTrigger value="history">Zuweisungen</TabsTrigger>
+            </TabsList>
+            <TabsContent value="notes"><Notes ticketId={ticket.id} notes={notes} canAdd={perms.reply} /></TabsContent>
+            <TabsContent value="history">
+              {history.length === 0 ? <p className="text-sm text-muted-foreground">Noch keine Zuweisungen.</p> : (
+                <ul className="space-y-2 text-sm">
+                  {history.map((h) => (
+                    <li key={h.id} className="flex justify-between gap-3">
+                      <span><b className="font-medium">{h.assignee}</b> <span className="text-muted-foreground">durch {h.by}</span></span>
+                      <span className="shrink-0 text-xs text-muted-foreground">{fmtRelative(h.createdAt)}</span>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </TabsContent>
+          </Tabs>
+        </Panel>
+      </div>
+
+      <FormDialog
+        open={closeOpen} onOpenChange={setCloseOpen} title={`Ticket schließen`} submitLabel="Schließen" pending={pending}
+        description={ticket.discordChannelId ? "Der Discord-Kanal wird gesperrt und ein Transcript im Log-Kanal abgelegt." : undefined}
+        onSubmit={(fd) => run(() => setStatusAction({ ticketId: ticket.id, status: "CLOSED", reason: String(fd.get("reason") ?? "") || undefined }), { success: "Ticket geschlossen.", onSuccess: () => setCloseOpen(false) })}
+      >
+        <FormRow label="Grund (optional, für den Nutzer sichtbar)" htmlFor="reason"><Input id="reason" name="reason" maxLength={300} /></FormRow>
+      </FormDialog>
+      <FormDialog
+        open={deleteOpen} onOpenChange={setDeleteOpen} title="Ticket endgültig löschen" submitLabel="Löschen" destructive pending={pending}
+        description="Löscht das Ticket mit allen Nachrichten, Notizen und Anhängen unwiderruflich. Ein vorhandener Discord-Kanal wird ebenfalls entfernt."
+        onSubmit={(fd) => run(() => deleteTicket({ ticketId: ticket.id, confirm: String(fd.get("confirm") ?? "") as "LÖSCHEN" }))}
+      >
+        <FormRow label="Zur Bestätigung LÖSCHEN eingeben" htmlFor="confirm"><Input id="confirm" name="confirm" autoComplete="off" /></FormRow>
+      </FormDialog>
+    </div>
+  );
+}
+
+function MessageRow({ m }: { m: ThreadMessage }) {
+  if (m.source === "SYSTEM") {
+    return <div className="py-2 text-center text-xs text-muted-foreground">{m.content} · {fmtRelative(m.createdAt)}</div>;
+  }
+  return (
+    <div className={cn("flex gap-3 rounded-xl p-3", m.isStaff && "bg-brand/[0.04]")}>
+      {m.avatarUrl && !m.authorUserId ? (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img src={m.avatarUrl} alt="" className="size-8 shrink-0 rounded-full border border-white/10" referrerPolicy="no-referrer" />
+      ) : (
+        <UserAvatar userId={m.authorUserId} name={m.authorName} hasAvatar={m.hasAvatar} />
+      )}
+      <div className="min-w-0 flex-1">
+        <div className="flex flex-wrap items-center gap-2 text-xs">
+          <span className="text-sm font-medium">{m.authorName}</span>
+          {m.isStaff && <Pill tone="brand">Team</Pill>}
+          <span className="text-muted-foreground" title={fmtDateTime(m.createdAt)}>{fmtRelative(m.createdAt)} · {LABELS.source[m.source]}</span>
+          {m.syncStatus === "PENDING" && <span className="inline-flex items-center gap-1 text-muted-foreground"><Loader2 className="size-3 animate-spin" /> wird an Discord gesendet</span>}
+          {m.syncStatus === "FAILED" && <span className="inline-flex items-center gap-1 text-destructive" title={m.syncError ?? undefined}><AlertTriangle className="size-3" /> Discord-Sync fehlgeschlagen</span>}
+        </div>
+        <p className="mt-1 whitespace-pre-wrap break-words text-sm leading-relaxed">{m.content}</p>
+        {m.attachments.length > 0 && (
+          <div className="mt-2 flex flex-wrap gap-2">
+            {m.attachments.map((a) => (
+              <a key={a.id} href={`/api/files/${a.id}`} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1 text-xs text-muted-foreground hover:text-foreground">
+                <Paperclip className="size-3" /> {a.filename} <span className="opacity-60">{kb(a.size)}</span>
+              </a>
+            ))}
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
+
+function Composer({ ticketId, drafts, hasChannel }: { ticketId: string; drafts: Att[]; hasChannel: boolean }) {
+  const [text, setText] = useState("");
+  const [uploading, setUploading] = useState(false);
+  const { run, pending } = useAction();
+  const router = useRouter();
+
+  const upload = async (file: File) => {
+    setUploading(true);
+    const fd = new FormData();
+    fd.set("file", file);
+    fd.set("target", "ticket");
+    fd.set("targetId", ticketId);
+    const res = await fetch("/api/uploads", { method: "POST", body: fd });
+    setUploading(false);
+    if (!res.ok) return toast.error((await res.json().catch(() => null))?.error ?? "Upload fehlgeschlagen");
+    router.refresh();
+  };
+  const send = () =>
+    run(() => replyTicket({ ticketId, content: text, attachmentIds: drafts.slice(0, 5).map((d) => d.id) }), { onSuccess: () => setText("") });
+
+  return (
+    <div className="border-t p-4 sm:p-5">
+      <Textarea
+        value={text} onChange={(e) => setText(e.target.value)} rows={3} maxLength={4000}
+        placeholder={hasChannel ? "Antwort schreiben – wird im Discord-Ticketkanal gepostet …" : "Antwort schreiben …"}
+        onKeyDown={(e) => { if (e.key === "Enter" && (e.ctrlKey || e.metaKey) && text.trim()) send(); }}
+      />
+      {drafts.length > 0 && (
+        <div className="mt-2 flex flex-wrap gap-2">
+          {drafts.map((d) => (
+            <span key={d.id} className="inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1 text-xs">
+              <Paperclip className="size-3" /> {d.filename}
+              <button aria-label="Anhang entfernen" onClick={() => run(() => discardDraftAttachment({ id: d.id }))} className="text-muted-foreground hover:text-destructive"><X className="size-3" /></button>
+            </span>
+          ))}
+        </div>
+      )}
+      <div className="mt-3 flex items-center justify-between gap-2">
+        <label className={cn("inline-flex cursor-pointer items-center gap-1.5 text-xs text-muted-foreground hover:text-foreground", uploading && "pointer-events-none opacity-60")}>
+          {uploading ? <Loader2 className="size-3.5 animate-spin" /> : <Paperclip className="size-3.5" />} Anhang
+          <input type="file" className="hidden" onChange={(e) => { const f = e.target.files?.[0]; if (f) upload(f); e.target.value = ""; }} />
+        </label>
+        <div className="flex items-center gap-3">
+          <span className="hidden text-[11px] text-muted-foreground sm:inline">Strg + Enter</span>
+          <Button size="sm" disabled={pending || !text.trim()} onClick={send}>{pending ? <Loader2 className="animate-spin" /> : <Send />} Senden</Button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function Notes({ ticketId, notes, canAdd }: { ticketId: string; notes: { id: string; content: string; createdAt: string; author: string; canDelete: boolean }[]; canAdd: boolean }) {
+  const [text, setText] = useState("");
+  const { run, pending } = useAction();
+  return (
+    <div className="space-y-3">
+      {canAdd && (
+        <div className="space-y-2">
+          <Textarea value={text} onChange={(e) => setText(e.target.value)} rows={2} placeholder="Interne Notiz – nur für das Team sichtbar, nie in Discord" maxLength={4000} />
+          <Button size="sm" variant="secondary" disabled={pending || !text.trim()} onClick={() => run(() => addNote({ ticketId, content: text }), { onSuccess: () => setText("") })}>
+            <StickyNote /> Notiz speichern
+          </Button>
+        </div>
+      )}
+      {notes.map((n) => (
+        <div key={n.id} className="rounded-lg border border-warning/20 bg-warning/[0.04] p-3 text-sm">
+          <div className="mb-1 flex items-center justify-between gap-2 text-xs text-muted-foreground">
+            <span><b className="font-medium text-foreground">{n.author}</b> · {fmtRelative(n.createdAt)}</span>
+            {n.canDelete && (
+              <ConfirmButton title="Notiz löschen?" variant="ghost" size="icon-sm" onConfirm={() => run(() => deleteNote({ id: n.id }))}><Trash2 /></ConfirmButton>
+            )}
+          </div>
+          <p className="whitespace-pre-wrap break-words">{n.content}</p>
+        </div>
+      ))}
+      {!notes.length && !canAdd && <p className="text-sm text-muted-foreground">Keine Notizen.</p>}
+    </div>
+  );
+}
+
+function Participants({ ticketId, ids }: { ticketId: string; ids: string[] }) {
+  const [id, setId] = useState("");
+  const { run, pending } = useAction();
+  return (
+    <Panel title="Zusätzliche Teilnehmer" description="Discord-Nutzer mit Zugriff auf den Ticketkanal">
+      <div className="space-y-2">
+        {ids.map((d) => (
+          <div key={d} className="flex items-center justify-between text-sm">
+            <span className="nx-num">{d}</span>
+            <Button size="icon-sm" variant="ghost" aria-label="Entfernen" disabled={pending} onClick={() => run(() => manageParticipant({ ticketId, discordId: d, mode: "remove" }))}><UserMinus /></Button>
+          </div>
+        ))}
+        <div className="flex gap-2">
+          <Input value={id} onChange={(e) => setId(e.target.value.replace(/\D/g, ""))} placeholder="Discord-ID" inputMode="numeric" className="h-8" />
+          <Button size="sm" variant="secondary" disabled={pending || id.length < 17} onClick={() => run(() => manageParticipant({ ticketId, discordId: id, mode: "add" }), { onSuccess: () => setId("") })}><UserPlus /></Button>
+        </div>
+      </div>
+    </Panel>
+  );
+}

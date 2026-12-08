@@ -1,0 +1,193 @@
+"use server";
+
+import { z } from "zod";
+import { redirect } from "next/navigation";
+import { ActionError, secureAction } from "@/lib/auth/action";
+import { actorOf, hasPerm } from "@/lib/auth/dal";
+import { db } from "@/lib/server/db";
+import { recordEvent } from "@/lib/server/events";
+import { enqueueDiscord } from "@/lib/server/notify";
+import { applicationNo } from "@/lib/format";
+import { ApplicationError, addApplicationNote, anonymizeApplication, assignApplication, setApplicationStatus } from "@/lib/services/applications";
+
+async function wrap<T>(fn: () => Promise<T>) {
+  try {
+    return await fn();
+  } catch (e) {
+    if (e instanceof ApplicationError) throw new ActionError(e.message);
+    throw e;
+  }
+}
+
+const STATUS = z.enum(["NEW", "IN_REVIEW", "INTERVIEW", "ACCEPTED", "REJECTED", "ON_HOLD"]);
+
+export const setApplicationStatusAction = secureAction(
+  ["applications.edit", "applications.decide"],
+  z.object({ applicationId: z.string(), status: STATUS, message: z.string().trim().max(1000).optional() }),
+  async (input, user) => {
+    const final = input.status === "ACCEPTED" || input.status === "REJECTED";
+    const current = await db.application.findUnique({ where: { id: input.applicationId }, select: { status: true } });
+    const wasFinal = current?.status === "ACCEPTED" || current?.status === "REJECTED";
+    if ((final || wasFinal) && !hasPerm(user, "applications.decide")) throw new ActionError("Nur berechtigte Personen dürfen Bewerbungen annehmen oder ablehnen.");
+    if (!final && !hasPerm(user, "applications.edit")) throw new ActionError("Keine Berechtigung.");
+    await wrap(() => setApplicationStatus({ ...input, actor: actorOf(user), source: "WEB" }));
+    return { ok: true, message: "Status aktualisiert." };
+  },
+);
+
+export const addApplicationNoteAction = secureAction("applications.edit", z.object({ applicationId: z.string(), content: z.string().trim().min(1).max(4000) }), async (input, user) => {
+  await addApplicationNote({ ...input, actor: actorOf(user), source: "WEB" });
+  return { ok: true, message: "Notiz gespeichert." };
+});
+
+export const assignApplicationAction = secureAction("applications.edit", z.object({ applicationId: z.string(), assigneeId: z.string().optional() }), async (input, user) => {
+  await wrap(() => assignApplication({ applicationId: input.applicationId, assigneeId: input.assigneeId ?? null, actor: actorOf(user), source: "WEB" }));
+  return { ok: true, message: "Zuweisung gespeichert." };
+});
+
+export const anonymizeApplicationAction = secureAction("applications.decide", z.object({ applicationId: z.string() }), async ({ applicationId }, user) => {
+  await anonymizeApplication(applicationId, actorOf(user));
+  return { ok: true, message: "Bewerbung anonymisiert." };
+});
+
+export const deleteApplication = secureAction("applications.decide", z.object({ applicationId: z.string(), confirm: z.literal("LÖSCHEN", { message: "Bitte LÖSCHEN eingeben" }) }), async ({ applicationId }, user) => {
+  const a = await db.application.findUnique({ where: { id: applicationId }, include: { jobPosition: true } });
+  if (!a) throw new ActionError("Bewerbung nicht gefunden.");
+  await db.$transaction(async (tx) => {
+    await tx.application.delete({ where: { id: a.id } });
+    await recordEvent(
+      {
+        type: "application_deleted", category: "applications", module: "Bewerbungen", actor: actorOf(user), source: "WEB", severity: "WARNING",
+        summary: `Bewerbung ${applicationNo(a.number)} gelöscht`, fields: [{ name: "Bewerbung", value: applicationNo(a.number) }, { name: "Position", value: a.jobPosition.name }],
+        audit: { action: "delete", entityType: "Application", entityId: a.id, oldValue: { number: a.number, position: a.jobPosition.name, status: a.status } },
+      },
+      tx,
+    );
+  });
+  if (a.discordMessageId && a.discordChannelId) await enqueueDiscord("application.delete_message", { channelId: a.discordChannelId, messageId: a.discordMessageId }, `app-del:${a.id}`);
+  redirect("/applications");
+});
+
+// ───────────── Formular-Konfiguration ─────────────
+
+const positionSchema = z.object({
+  id: z.string().optional(),
+  key: z.string().trim().toLowerCase().regex(/^[a-z0-9-]{2,32}$/, "Schlüssel: 2–32 Zeichen a–z, 0–9, -"),
+  name: z.string().trim().min(2).max(60),
+  description: z.string().trim().max(300).optional(),
+  discordRoleId: z.string().trim().regex(/^\d{17,20}$/, "Ungültige Rollen-ID").optional(),
+  active: z.coerce.boolean().default(false),
+});
+
+export const savePosition = secureAction("applications.configure", positionSchema, async (input, user) => {
+  const dup = await db.applicationPosition.findFirst({ where: { key: input.key, ...(input.id ? { id: { not: input.id } } : {}) } });
+  if (dup) throw new ActionError("Dieser Schlüssel ist bereits vergeben.");
+  const data = { key: input.key, name: input.name, description: input.description ?? null, discordRoleId: input.discordRoleId ?? null, active: input.active };
+  await db.$transaction(async (tx) => {
+    const p = input.id
+      ? await tx.applicationPosition.update({ where: { id: input.id }, data })
+      : await tx.applicationPosition.create({ data: { ...data, position: (await tx.applicationPosition.count()) * 10 } });
+    await recordEvent(
+      { type: input.id ? "position_updated" : "position_created", category: "applications", module: "Bewerbungen", actor: actorOf(user), source: "WEB", summary: `Bewerbungsposition „${p.name}“ ${input.id ? "bearbeitet" : "angelegt"}`, audit: { action: input.id ? "update" : "create", entityType: "ApplicationPosition", entityId: p.id, newValue: data } },
+      tx,
+    );
+  });
+  return { ok: true, message: "Position gespeichert." };
+});
+
+export const deletePosition = secureAction("applications.configure", z.object({ id: z.string() }), async ({ id }, user) => {
+  const p = await db.applicationPosition.findUnique({ where: { id }, include: { _count: { select: { applications: true } } } });
+  if (!p) throw new ActionError("Position nicht gefunden.");
+  if (p._count.applications > 0) throw new ActionError("Position hat Bewerbungen – bitte deaktivieren statt löschen.");
+  await db.$transaction(async (tx) => {
+    await tx.applicationPosition.delete({ where: { id } });
+    await recordEvent({ type: "position_deleted", category: "applications", module: "Bewerbungen", actor: actorOf(user), source: "WEB", summary: `Bewerbungsposition „${p.name}“ gelöscht`, audit: { action: "delete", entityType: "ApplicationPosition", entityId: id } }, tx);
+  });
+  return { ok: true, message: "Position gelöscht." };
+});
+
+const questionSchema = z.object({
+  id: z.string().optional(),
+  label: z.string().trim().min(3).max(45, "Discord erlaubt max. 45 Zeichen für Feldbeschriftungen"),
+  placeholder: z.string().trim().max(100).optional(),
+  type: z.enum(["SHORT_TEXT", "LONG_TEXT", "NUMBER", "SELECT"]),
+  required: z.coerce.boolean().default(false),
+  options: z.string().trim().max(500).optional(),
+  minLength: z.coerce.number().int().min(0).max(4000).optional(),
+  maxLength: z.coerce.number().int().min(1).max(4000).optional(),
+  positionId: z.string().optional(),
+  active: z.coerce.boolean().default(false),
+});
+
+export const saveQuestion = secureAction("applications.configure", questionSchema, async (input, user) => {
+  const options = input.type === "SELECT" ? (input.options ?? "").split(",").map((o) => o.trim()).filter(Boolean).slice(0, 25) : [];
+  if (input.type === "SELECT" && options.length < 2) throw new ActionError("Auswahlfragen brauchen mindestens zwei Optionen (kommagetrennt).");
+  if (input.minLength && input.maxLength && input.minLength > input.maxLength) throw new ActionError("Mindestlänge ist größer als Maximallänge.");
+  const data = {
+    label: input.label, placeholder: input.placeholder ?? null, type: input.type, required: input.required, options,
+    minLength: input.minLength || null, maxLength: input.maxLength || null, positionId: input.positionId || null, active: input.active,
+  };
+  await db.$transaction(async (tx) => {
+    const q = input.id
+      ? await tx.applicationQuestion.update({ where: { id: input.id }, data })
+      : await tx.applicationQuestion.create({ data: { ...data, sortOrder: ((await tx.applicationQuestion.aggregate({ _max: { sortOrder: true } }))._max.sortOrder ?? 0) + 10 } });
+    await recordEvent({ type: input.id ? "question_updated" : "question_created", category: "applications", module: "Bewerbungen", actor: actorOf(user), source: "WEB", report: false, summary: `Bewerbungsfrage „${q.label}“ ${input.id ? "bearbeitet" : "hinzugefügt"}`, audit: { action: input.id ? "update" : "create", entityType: "ApplicationQuestion", entityId: q.id, newValue: data } }, tx);
+  });
+  return { ok: true, message: "Frage gespeichert." };
+});
+
+export const moveQuestion = secureAction("applications.configure", z.object({ id: z.string(), dir: z.enum(["up", "down"]) }), async ({ id, dir }) => {
+  const all = await db.applicationQuestion.findMany({ orderBy: [{ sortOrder: "asc" }, { createdAt: "asc" }] });
+  const i = all.findIndex((q) => q.id === id);
+  const j = dir === "up" ? i - 1 : i + 1;
+  if (i < 0 || j < 0 || j >= all.length) return { ok: true };
+  [all[i], all[j]] = [all[j]!, all[i]!];
+  await db.$transaction(all.map((q, idx) => db.applicationQuestion.update({ where: { id: q.id }, data: { sortOrder: (idx + 1) * 10 } })));
+  return { ok: true };
+});
+
+export const deleteQuestion = secureAction("applications.configure", z.object({ id: z.string() }), async ({ id }, user) => {
+  const q = await db.applicationQuestion.findUnique({ where: { id } });
+  if (!q) throw new ActionError("Frage nicht gefunden.");
+  await db.$transaction(async (tx) => {
+    await tx.applicationQuestion.delete({ where: { id } });
+    await recordEvent({ type: "question_deleted", category: "applications", module: "Bewerbungen", actor: actorOf(user), source: "WEB", report: false, summary: `Bewerbungsfrage „${q.label}“ gelöscht`, audit: { action: "delete", entityType: "ApplicationQuestion", entityId: id } }, tx);
+  });
+  return { ok: true, message: "Frage gelöscht – bestehende Antworten bleiben erhalten." };
+});
+
+export const scheduleInterview = secureAction(
+  "applications.edit",
+  z.object({
+    applicationId: z.string(),
+    startAt: z.coerce.date(),
+    durationMin: z.coerce.number().int().min(10).max(240).default(30),
+    location: z.string().trim().max(120).optional(),
+    participantIds: z.array(z.string()).max(20).default([]),
+  }),
+  async (input, user) => {
+    const a = await db.application.findUnique({ where: { id: input.applicationId }, include: { jobPosition: true } });
+    if (!a) throw new ActionError("Bewerbung nicht gefunden.");
+    if (input.startAt.getTime() < Date.now() - 60_000) throw new ActionError("Der Termin liegt in der Vergangenheit.");
+    const participants = [...new Set([user.id, ...input.participantIds])];
+    const ev = await db.$transaction(async (tx) => {
+      const e = await tx.calendarEvent.create({
+        data: {
+          title: `Bewerbungsgespräch ${applicationNo(a.number)} – ${a.jobPosition.name}`, category: "INTERVIEW", visibility: "TEAM", startAt: input.startAt,
+          endAt: new Date(input.startAt.getTime() + input.durationMin * 60_000), location: input.location ?? null, reminderMinutes: 30, notifyDiscord: false,
+          creatorId: user.id, applicationId: a.id, participants: { create: participants.map((userId) => ({ userId, status: userId === user.id ? "ACCEPTED" : "PENDING" })) },
+        },
+      });
+      await tx.applicationReview.create({ data: { applicationId: a.id, authorId: user.id, authorName: user.displayName, type: "NOTE", source: "WEB", content: `Gespräch geplant für ${input.startAt.toISOString()}` } });
+      await recordEvent(
+        { type: "interview_scheduled", category: "applications", module: "Bewerbungen", actor: actorOf(user), source: "WEB", summary: `Bewerbungsgespräch für ${applicationNo(a.number)} geplant`, fields: [{ name: "Bewerbung", value: applicationNo(a.number) }], audit: { action: "interview", entityType: "Application", entityId: a.id, newValue: { eventId: e.id } } },
+        tx,
+      );
+      return e;
+    });
+    if (a.status !== "INTERVIEW" && a.status !== "ACCEPTED" && a.status !== "REJECTED") {
+      await wrap(() => setApplicationStatus({ applicationId: a.id, status: "INTERVIEW", actor: actorOf(user), source: "WEB", message: null }));
+    }
+    return { ok: true, data: { eventId: ev.id }, message: "Gespräch im Kalender eingetragen." };
+  },
+);

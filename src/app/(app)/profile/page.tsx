@@ -1,0 +1,68 @@
+import type { Metadata } from "next";
+import { requireUser } from "@/lib/auth/dal";
+import { db } from "@/lib/server/db";
+import { PageHeader, Panel, Pill } from "@/components/common/page";
+import { UserAvatar } from "@/components/common/user-avatar";
+import { fmtDateTime, fmtRelative } from "@/lib/format";
+import { AvatarControls, DiscordLink, PasswordForm, ProfileForm, SessionList } from "./profile-client";
+
+export const metadata: Metadata = { title: "Mein Profil" };
+
+/** grobe, lesbare Gerätebeschreibung aus dem User-Agent */
+function device(ua: string | null) {
+  if (!ua) return "Unbekanntes Gerät";
+  const browser = /Edg\//.test(ua) ? "Edge" : /OPR\//.test(ua) ? "Opera" : /Firefox\//.test(ua) ? "Firefox" : /Chrome\//.test(ua) ? "Chrome" : /Safari\//.test(ua) ? "Safari" : "Browser";
+  const os = /Windows/.test(ua) ? "Windows" : /Android/.test(ua) ? "Android" : /iPhone|iPad/.test(ua) ? "iOS" : /Mac OS X/.test(ua) ? "macOS" : /Linux/.test(ua) ? "Linux" : "";
+  return `${browser}${os ? ` · ${os}` : ""}`;
+}
+
+export default async function ProfilePage() {
+  const user = await requireUser();
+  const [u, sessions] = await Promise.all([
+    db.user.findUniqueOrThrow({ where: { id: user.id }, include: { role: true, member: { include: { department: true } } } }),
+    db.session.findMany({ where: { userId: user.id, revokedAt: null, expiresAt: { gt: new Date() } }, orderBy: { lastSeenAt: "desc" } }),
+  ]);
+  const oauth = process.env.DISCORD_OAUTH_ENABLED === "true" && !!process.env.DISCORD_CLIENT_ID && !!process.env.DISCORD_CLIENT_SECRET;
+
+  return (
+    <>
+      <PageHeader kicker="Persönlich" title="Mein Profil" description="Persönliche Daten, Anmeldung und aktive Sitzungen." />
+      <div className="grid gap-5 xl:grid-cols-2">
+        <Panel title="Profil">
+          <div className="mb-5 flex items-center gap-4">
+            <UserAvatar userId={u.id} name={user.displayName} hasAvatar={!!u.avatarPath} className="size-16 text-lg" />
+            <div className="min-w-0">
+              <div className="font-semibold">{user.displayName}</div>
+              <div className="text-sm text-muted-foreground">@{u.username} · {u.email}</div>
+              <div className="mt-1.5 flex flex-wrap gap-1.5">
+                <Pill><span className="size-1.5 rounded-full" style={{ background: u.role.color }} />{u.role.name}</Pill>
+                {u.member?.department && <Pill>{u.member.department.name}</Pill>}
+              </div>
+            </div>
+          </div>
+          <AvatarControls hasAvatar={!!u.avatarPath} />
+          <div className="mt-5 border-t pt-5"><ProfileForm firstName={u.firstName} lastName={u.lastName} /></div>
+          <p className="mt-4 text-xs text-muted-foreground">E-Mail, Benutzername und Rolle ändert die Teamleitung. Letzte Anmeldung: {u.lastLoginAt ? fmtDateTime(u.lastLoginAt) : "—"}</p>
+        </Panel>
+
+        <div className="space-y-5">
+          <Panel title="Passwort ändern"><PasswordForm hasPassword={!!u.passwordHash} /></Panel>
+          <Panel title="Discord-Konto">
+            <DiscordLink linked={u.discordId ? { id: u.discordId, name: u.discordName } : null} oauth={oauth} />
+          </Panel>
+        </div>
+
+        <div id="sessions" className="scroll-mt-24 xl:col-span-2">
+          <Panel title="Aktive Sitzungen" description="Melde Geräte ab, die du nicht kennst oder nicht mehr verwendest.">
+            <SessionList
+              sessions={sessions.map((s) => ({
+                id: s.id, current: s.id === user.sessionId, device: device(s.userAgent), ip: s.ip, remember: s.remember,
+                lastSeen: fmtRelative(s.lastSeenAt), created: fmtDateTime(s.createdAt), expires: fmtDateTime(s.expiresAt),
+              }))}
+            />
+          </Panel>
+        </div>
+      </div>
+    </>
+  );
+}

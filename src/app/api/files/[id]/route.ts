@@ -16,6 +16,8 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ id: 
   if (att.ticketMessageId) allowed = hasPerm(user, "tickets.view");
   else if (att.taskId) allowed = hasPerm(user, "tasks.view");
   else if (att.document) allowed = canSeeDocument(user, att.document);
+  // noch nicht zugeordnete Anhänge (z. B. Entwurf einer Ticketantwort) sieht nur der Hochladende
+  else allowed = att.uploadedById === user.id;
   if (!allowed) return NextResponse.json({ error: "Keine Berechtigung" }, { status: 403 });
 
   if (!att.storagePath) {

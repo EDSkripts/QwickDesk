@@ -39,7 +39,7 @@ export async function POST(req: NextRequest) {
       },
     });
     await recordEvent({
-      type: "file_uploaded", category: "communication", module: target === "task" ? "Aufgaben" : "Dokumente", actor: { id: user.id, label: user.displayName }, source: "WEB",
+      type: "file_uploaded", category: "communication", module: target === "task" ? "Aufgaben" : target === "ticket" ? "Tickets" : "Dokumente", actor: { id: user.id, label: user.displayName }, source: "WEB",
       summary: `Datei „${stored.filename}“ hochgeladen`, report: false,
       audit: { action: "upload", entityType: "Attachment", entityId: att.id, newValue: { filename: stored.filename, size: stored.size, target, targetId } },
     });
@@ -54,6 +54,11 @@ async function canAttach(user: CurrentUser, target: string, id: string) {
   if (target === "task") {
     const t = await db.task.findUnique({ where: { id }, select: { creatorId: true, assigneeId: true } });
     return !!t && (hasPerm(user, "tasks.manage") || (hasPerm(user, "tasks.view") && (t.creatorId === user.id || t.assigneeId === user.id)));
+  }
+  if (target === "ticket") {
+    // Anhang wird beim Absenden der Antwort der Nachricht zugeordnet
+    const t = await db.ticket.findUnique({ where: { id }, select: { status: true } });
+    return !!t && t.status !== "ARCHIVED" && hasPerm(user, "tickets.reply");
   }
   if (target === "document") {
     return hasPerm(user, "documents.manage") && !!(await db.document.findUnique({ where: { id }, select: { id: true } }));
