@@ -22,6 +22,7 @@ Alle Werte stehen in `.env` (Vorlage: `.env.example`). `.env` wird nie committet
 | `WEB_PORT` | optional | Host-Port des Web-Containers (Standard 3000). |
 | `DB_POOL_SIZE` | optional | Verbindungen pro Prozess (Standard 10). |
 | `BACKUP_DIR`, `BACKUP_KEEP`, `PG_DUMP_PATH` | optional | Siehe [BACKUP.md](BACKUP.md). |
+| `SCREENSHOT_*` | optional | Browserpfad, App-URL und Login für Report-Screenshots, siehe [DEPLOYMENT.md](DEPLOYMENT.md). |
 
 ## Einstellungen im Dashboard
 

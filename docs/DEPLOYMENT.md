@@ -78,10 +78,24 @@ WantedBy=multi-user.target
 
 Analog `nexora-bot.service` (`npm run bot`) und `nexora-worker.service` (`npm run worker`). Vor jedem Neustart nach einem Update: `npm ci && npx prisma migrate deploy && npm run build`.
 
-## Fortschritts-/Deployment-Reports
+## Fortschritts- und Update-Reports (mit Screenshots)
+
+Jede Änderung, jedes Update und jedes Deployment wird an `DISCORD_WEBHOOK_URL` gemeldet – auf Wunsch mit Screenshots der laufenden Anwendung:
 
 ```bash
-npm run report:progress -- --phase 8 --title "Deployment" --summary "Version x.y ausgerollt" --next "-"
+npm run report:progress -- --type update --title "Ticket-Ansicht überarbeitet" --summary "…" --commit --screenshots
+npm run report:progress -- --phase 8 --title "Deployment" --summary "Version x.y ausgerollt" --screenshots dashboard,tickets
+npm run report:progress -- --type fix --title "…" --summary "…" --image ./bild.png
 ```
 
-Sendet über `DISCORD_WEBHOOK_URL`. Ist der Webhook nicht gesetzt, meldet das Skript dies ehrlich und sendet nichts.
+| Option | Wirkung |
+|---|---|
+| `--type` | `update`, `feature`, `fix`, `change`, `release` (bei `--phase` automatisch „Phase abgeschlossen“) |
+| `--commit` | hängt Hash, Commit-Nachricht und geänderte Dateien des letzten Commits an |
+| `--screenshots [seiten]` | nimmt Screenshots auf (ohne Wert: Startseite, Dashboard, Tickets, Bewerbungen, Kalender, Aufgaben, Team, Analytics, Discord, Einstellungen) |
+| `--image <pfad>` | hängt ein vorhandenes Bild an (mehrfach möglich) |
+| `--base <url>` | App-URL für Screenshots (Standard `http://localhost:3000`) |
+
+Screenshots: `npm run screenshots` nutzt einen lokal installierten Chrome/Edge (`playwright-core`, kein Browser-Download; anderer Pfad über `SCREENSHOT_BROWSER`) und meldet sich mit `SEED_OWNER_EMAIL`/`SEED_OWNER_PASSWORD` bzw. `SCREENSHOT_LOGIN`/`SCREENSHOT_PASSWORD` an. Bilder landen in `.data/screenshots/` (nicht versioniert). Bis zu 10 Bilder pro Report, je 4 als Galerie.
+
+Schlägt der Versand fehl, wird der Report ohne Bilder in die Queue gelegt und vom Worker wiederholt. Ohne Webhook meldet das Skript ehrlich „nicht gesendet“.
