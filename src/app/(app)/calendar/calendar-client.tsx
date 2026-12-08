@@ -52,12 +52,15 @@ export function CalendarView({ view, anchor, events, users, canCreate, selfId, o
   const [editing, setEditing] = useState<{ event?: CalEvent; start?: Date } | null>(null);
   const { run } = useAction();
 
-  useEffect(() => {
-    if (openEventId) {
-      const ev = events.find((e) => e.id === openEventId);
-      if (ev) setDetail(ev);
+  // Über ?event=… verlinkter Termin: beim ersten Auftauchen öffnen (State-Anpassung während des Renderns)
+  const [openedFor, setOpenedFor] = useState<string | null>(null);
+  if (openEventId && openedFor !== openEventId) {
+    const ev = events.find((e) => e.id === openEventId);
+    if (ev) {
+      setOpenedFor(openEventId);
+      setDetail(ev);
     }
-  }, [openEventId, events]);
+  }
 
   const go = (v: ViewMode, d: Date) => router.push(`/calendar?view=${v}&date=${format(d, "yyyy-MM-dd")}`);
   const shift = (dir: 1 | -1) => {

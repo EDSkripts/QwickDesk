@@ -1,3 +1,4 @@
+import { daysAgo } from "@/lib/time";
 import type { Metadata } from "next";
 import type { Prisma } from "@/generated/prisma/client";
 import { hasPerm, requirePermission } from "@/lib/auth/dal";
@@ -20,7 +21,7 @@ export default async function TasksPage({ searchParams }: PageArgs) {
     ...(category ? { category } : {}),
     ...(q ? { OR: [{ title: { contains: q, mode: "insensitive" } }, { description: { contains: q, mode: "insensitive" } }] } : {}),
     // Erledigte/abgebrochene nur der letzten 30 Tage, damit das Board übersichtlich bleibt
-    AND: [{ OR: [{ status: { in: ["OPEN", "IN_PROGRESS", "WAITING"] } }, { updatedAt: { gte: new Date(Date.now() - 30 * 86_400_000) } }] }],
+    AND: [{ OR: [{ status: { in: ["OPEN", "IN_PROGRESS", "WAITING"] } }, { updatedAt: { gte: daysAgo(30) } }] }],
   };
 
   const [tasks, users, categories] = await Promise.all([

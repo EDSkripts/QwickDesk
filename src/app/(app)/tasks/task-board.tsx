@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import {
   DndContext, DragOverlay, KeyboardSensor, PointerSensor, closestCorners, useDroppable, useSensor, useSensors,
@@ -50,8 +50,12 @@ export function TaskBoard({ tasks, users, categories, canCreate, selfId, scope, 
   const { run } = useAction();
   const startCol = useRef<Status | null>(null);
 
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  useEffect(() => setCols(build()), [tasks]);
+  // Server-Daten haben sich geändert (router.refresh) → Spalten während des Renderns neu aufbauen
+  const [prevTasks, setPrevTasks] = useState(tasks);
+  if (prevTasks !== tasks) {
+    setPrevTasks(tasks);
+    setCols(build());
+  }
 
   const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 6 } }), useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }));
   const findCol = (id: string): Status | undefined => (COLUMNS.includes(id as Status) ? (id as Status) : COLUMNS.find((c) => cols[c].includes(id)));

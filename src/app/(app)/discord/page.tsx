@@ -1,3 +1,4 @@
+import { nowMs } from "@/lib/time";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Bot, Hash, Inbox, RefreshCw, Server, Shield } from "lucide-react";
@@ -21,7 +22,7 @@ export default async function DiscordPage() {
     db.discordOutbox.findMany({ orderBy: { createdAt: "desc" }, take: 10 }),
     db.ticket.count({ where: { discordChannelId: { not: null }, status: { in: ["OPEN", "IN_PROGRESS", "WAITING"] } } }),
   ]);
-  const online = !!bot?.lastHeartbeat && Date.now() - bot.lastHeartbeat.getTime() < 90_000;
+  const online = !!bot?.lastHeartbeat && nowMs() - bot.lastHeartbeat.getTime() < 90_000;
   const s = cache.settings;
   const tokenSource = s?.botTokenEnc ? "Dashboard (verschlüsselt)" : process.env.DISCORD_BOT_TOKEN ? "Umgebungsvariable" : null;
   const checks = [

@@ -1,3 +1,4 @@
+import { daysAgo } from "@/lib/time";
 import type { Metadata } from "next";
 import { ScrollText } from "lucide-react";
 import type { Prisma } from "@/generated/prisma/client";
@@ -30,7 +31,7 @@ export default async function AuditPage({ searchParams }: PageArgs) {
   const where: Prisma.AuditLogWhereInput = {
     ...(moduleName ? { module: moduleName } : {}),
     ...(source ? { source: source as never } : {}),
-    ...(days > 0 ? { createdAt: { gte: new Date(Date.now() - days * 86_400_000) } } : {}),
+    ...(days > 0 ? { createdAt: { gte: daysAgo(days) } } : {}),
     ...(q ? { OR: [{ summary: { contains: q, mode: "insensitive" } }, { actorLabel: { contains: q, mode: "insensitive" } }, { entityId: q }] } : {}),
   };
   const [logs, total, modules] = await Promise.all([

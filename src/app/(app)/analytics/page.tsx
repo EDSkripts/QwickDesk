@@ -1,3 +1,4 @@
+import { daysAgo } from "@/lib/time";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { format } from "date-fns";
@@ -38,7 +39,7 @@ export default async function AnalyticsPage({ searchParams }: PageArgs) {
   const params = await searchParams;
   const tab = TABS.some((t) => t.key === sp(params, "tab")) ? sp(params, "tab")! : "tickets";
   const days = RANGES.includes(Number(sp(params, "days")) as never) ? Number(sp(params, "days")) : 30;
-  const since = new Date(Date.now() - days * 86_400_000);
+  const since = daysAgo(days);
 
   return (
     <>

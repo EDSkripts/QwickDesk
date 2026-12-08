@@ -4,7 +4,7 @@ import { notFound } from "next/navigation";
 import { ArrowLeft, Award, History, Plane } from "lucide-react";
 import { hasPerm, requirePermission } from "@/lib/auth/dal";
 import { db } from "@/lib/server/db";
-import { EmptyState, Field, PageHeader, Panel, Pill, StatCard, StatusPill } from "@/components/common/page";
+import { EmptyState, Field, Panel, Pill, StatCard, StatusPill } from "@/components/common/page";
 import { UserAvatar } from "@/components/common/user-avatar";
 import { LABELS, displayName, fmtDate, fmtDateTime, fmtRelative } from "@/lib/format";
 import type { PageArgs } from "@/lib/types";

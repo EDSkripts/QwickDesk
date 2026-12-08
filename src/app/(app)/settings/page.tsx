@@ -1,3 +1,4 @@
+import { nowMs } from "@/lib/time";
 import type { Metadata } from "next";
 import { requirePermission } from "@/lib/auth/dal";
 import { db } from "@/lib/server/db";
@@ -38,7 +39,7 @@ export default async function SettingsPage({ searchParams }: PageArgs) {
         system={{
           version, node: process.version, env: process.env.NODE_ENV ?? "development",
           workerHeartbeat: workerBeat ? fmtDateTime(new Date(workerBeat)) : null,
-          workerOnline: !!workerBeat && Date.now() - new Date(workerBeat).getTime() < 120_000,
+          workerOnline: !!workerBeat && nowMs() - new Date(workerBeat).getTime() < 120_000,
           smtp: !!process.env.SMTP_HOST, oauth: process.env.DISCORD_OAUTH_ENABLED === "true",
           appUrl: process.env.APP_URL ?? "—",
         }}
