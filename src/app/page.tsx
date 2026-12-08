@@ -41,7 +41,7 @@ export default async function Landing() {
       </section>
 
       <footer className="relative z-10 pb-6 text-center text-xs text-muted-foreground/70">
-        © {new Date().getFullYear()} NEXORA Team Suite
+        © {new Date().getFullYear()} Maavim Modding Team
       </footer>
     </main>
   );

@@ -27,8 +27,8 @@ export const COMMANDS = [
         { name: "Niedrig", value: "LOW" }, { name: "Normal", value: "NORMAL" }, { name: "Hoch", value: "HIGH" }, { name: "Dringend", value: "URGENT" })))
     .addSubcommand((s) => s.setName("erledigt").setDescription("Aufgabe als erledigt markieren")
       .addStringOption((o) => o.setName("aufgabe").setDescription("Aufgabe").setRequired(true).setAutocomplete(true))),
-  new SlashCommandBuilder().setName("system-status").setDescription("Status von NEXORA, Bot und Worker").setDMPermission(false),
-  new SlashCommandBuilder().setName("setup").setDescription("NEXORA-Einrichtung (Administratoren)").setDMPermission(false)
+  new SlashCommandBuilder().setName("system-status").setDescription("Status von Dashboard, Bot und Worker").setDMPermission(false),
+  new SlashCommandBuilder().setName("setup").setDescription("Bot-Einrichtung (Administratoren)").setDMPermission(false)
     .setDefaultMemberPermissions(PermissionFlagsBits.Administrator)
     .addSubcommand((s) => s.setName("panel").setDescription("Ticketpanel in diesem Kanal veröffentlichen"))
     .addSubcommand((s) => s.setName("info").setDescription("Konfigurationsstatus anzeigen"))

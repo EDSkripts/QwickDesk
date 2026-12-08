@@ -227,12 +227,12 @@ export function RoleMapping({ roles, discordRoles, enabled }: { roles: { id: str
   const [map, setMap] = useState(() => Object.fromEntries(roles.map((r) => [r.id, r.discordRoleId ?? ""])));
   return (
     <Panel
-      title="Rollen-Zuordnung" description="NEXORA-Rolle → Discord-Rolle. Bei aktiver Synchronisation vergibt bzw. entzieht der Bot die Discord-Rolle bei Rollenwechseln."
+      title="Rollen-Zuordnung" description="Dashboard-Rolle → Discord-Rolle. Bei aktiver Synchronisation vergibt bzw. entzieht der Bot die Discord-Rolle bei Rollenwechseln."
       actions={<label className="flex items-center gap-2 text-sm">Synchronisation <Switch checked={sync} onCheckedChange={setSync} /></label>}
     >
       <div className="overflow-x-auto">
         <table className="w-full min-w-[560px] text-sm">
-          <thead><tr className="border-b text-left text-xs text-muted-foreground"><th className="py-2 pr-3 font-medium">NEXORA-Rolle</th><th className="px-3 py-2 font-medium">Mitglieder</th><th className="py-2 pl-3 font-medium">Discord-Rolle</th></tr></thead>
+          <thead><tr className="border-b text-left text-xs text-muted-foreground"><th className="py-2 pr-3 font-medium">Dashboard-Rolle</th><th className="px-3 py-2 font-medium">Mitglieder</th><th className="py-2 pl-3 font-medium">Discord-Rolle</th></tr></thead>
           <tbody>
             {roles.map((r) => (
               <tr key={r.id} className="border-b border-border/60 last:border-0">

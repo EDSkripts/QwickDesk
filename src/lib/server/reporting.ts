@@ -33,7 +33,7 @@ export function formatReportTime(date: Date, timeZone = "Europe/Berlin") {
   return `${d} – ${t} Uhr`;
 }
 
-export function buildReportEmbed(event: SystemEvent, appName = "NEXORA") {
+export function buildReportEmbed(event: SystemEvent, appName = "Maavim Modding Team") {
   const extra = (event.fields as { name: string; value: string; inline?: boolean }[]) ?? [];
   const fields = [
     { name: "Event", value: event.type.replace(/_/g, " "), inline: true },
@@ -130,7 +130,7 @@ export async function processWebhookQueue(limit = 10): Promise<{ sent: number; f
     }
 
     const result = await sendWebhook(url, {
-      username: "NEXORA Reports",
+      username: "Maavim Modding Team Reports",
       embeds: [buildReportEmbed(item.systemEvent)],
       allowed_mentions: { parse: [] },
     });

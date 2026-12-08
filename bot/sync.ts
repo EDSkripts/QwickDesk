@@ -92,14 +92,14 @@ export async function postAnnouncement(announcementId: string) {
   return "gesendet";
 }
 
-/** Rollenwechsel in NEXORA → Discord-Rollen anpassen (nur wenn Rollen-Sync aktiv). */
+/** Rollenwechsel im Team-Dashboard → Discord-Rollen anpassen (nur wenn Rollen-Sync aktiv). */
 export async function syncMemberRole(p: { discordUserId: string; removeRoleId: string | null; addRoleId: string | null }) {
   if (!settings().roleSyncEnabled) return "Sync deaktiviert";
   const guild = await getGuild();
   const member = await guild?.members.fetch(p.discordUserId).catch(() => null);
   if (!member) return "Mitglied nicht auf dem Server";
-  if (p.removeRoleId && p.removeRoleId !== p.addRoleId && member.roles.cache.has(p.removeRoleId)) await member.roles.remove(p.removeRoleId, "NEXORA Rollen-Sync");
-  if (p.addRoleId && !member.roles.cache.has(p.addRoleId)) await member.roles.add(p.addRoleId, "NEXORA Rollen-Sync");
+  if (p.removeRoleId && p.removeRoleId !== p.addRoleId && member.roles.cache.has(p.removeRoleId)) await member.roles.remove(p.removeRoleId, "Maavim Modding Team Rollen-Sync");
+  if (p.addRoleId && !member.roles.cache.has(p.addRoleId)) await member.roles.add(p.addRoleId, "Maavim Modding Team Rollen-Sync");
   return "synchronisiert";
 }
 
@@ -117,9 +117,9 @@ export async function syncAllRoles(requestedBy: string) {
     if (!member) { missing++; continue; }
     const target = u.status === "ACTIVE" ? u.role.discordRoleId : null;
     for (const r of member.roles.cache.keys()) {
-      if (mapped.has(r) && r !== target) { await member.roles.remove(r, "NEXORA Rollen-Sync").catch(() => undefined); changed++; }
+      if (mapped.has(r) && r !== target) { await member.roles.remove(r, "Maavim Modding Team Rollen-Sync").catch(() => undefined); changed++; }
     }
-    if (target && !member.roles.cache.has(target)) { await member.roles.add(target, "NEXORA Rollen-Sync").catch(() => undefined); changed++; }
+    if (target && !member.roles.cache.has(target)) { await member.roles.add(target, "Maavim Modding Team Rollen-Sync").catch(() => undefined); changed++; }
   }
   await recordEvent({ type: "role_sync_completed", category: "roles", module: "Discord", actor: SYSTEM_ACTOR, source: "DISCORD", severity: "SUCCESS", summary: `Rollen-Synchronisation abgeschlossen (${changed} Änderungen, ${missing} nicht auf dem Server)`, fields: [{ name: "Angestoßen von", value: requestedBy }] });
   return `${changed} Änderungen`;

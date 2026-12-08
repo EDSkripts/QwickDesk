@@ -25,7 +25,7 @@ const slug = (s: string) => s.toLowerCase().normalize("NFKD").replace(/[^a-z0-9]
 export async function buildPanel() {
   const s = settings();
   const cats = await db.ticketCategory.findMany({ where: { active: true }, orderBy: { position: "asc" }, take: 25 });
-  const embed = new EmbedBuilder().setTitle(s.panelTitle).setDescription(s.panelDescription).setColor(parseInt(s.panelColor.slice(1), 16)).setFooter({ text: "NEXORA · Support" });
+  const embed = new EmbedBuilder().setTitle(s.panelTitle).setDescription(s.panelDescription).setColor(parseInt(s.panelColor.slice(1), 16)).setFooter({ text: "Maavim Modding Team · Support" });
   const menu = new StringSelectMenuBuilder()
     .setCustomId("ticket:open")
     .setPlaceholder("Kategorie auswählen …")
@@ -118,7 +118,7 @@ export async function ensureTicketChannel(ticketId: string): Promise<TextChannel
     parent,
     topic: `${ticketNo(t.number)} · ${t.category.label} · ${t.subject}`.slice(0, 1024),
     permissionOverwrites: overwrites,
-    reason: `NEXORA Ticket ${ticketNo(t.number)}`,
+    reason: `Maavim Modding Team Ticket ${ticketNo(t.number)}`,
   });
   await db.ticket.update({ where: { id: t.id }, data: { discordChannelId: channel.id } });
 
@@ -127,7 +127,7 @@ export async function ensureTicketChannel(ticketId: string): Promise<TextChannel
     .setDescription(`${t.creatorDiscordId ? `<@${t.creatorDiscordId}>, d` : "D"}anke für dein Ticket! Das Team meldet sich hier so schnell wie möglich.\n\n**Anliegen**\n${(t.description ?? "—").slice(0, 3500)}`)
     .addFields({ name: "Kategorie", value: t.category.label, inline: true }, { name: "Priorität", value: LABELS.priority[t.priority], inline: true })
     .setColor(COLORS.brand)
-    .setFooter({ text: "Nachrichten in diesem Kanal werden mit dem NEXORA-Dashboard synchronisiert." });
+    .setFooter({ text: "Nachrichten in diesem Kanal werden mit dem Team-Dashboard synchronisiert." });
   await channel.send({
     content: [t.creatorDiscordId && `<@${t.creatorDiscordId}>`, ...staffRoles.slice(0, 3).map((r) => `<@&${r}>`)].filter(Boolean).join(" ") || undefined,
     embeds: [embed],
@@ -171,7 +171,7 @@ export async function claim(i: ButtonInteraction | ChatInputCommandInteraction, 
   const member = i.member as GuildMember;
   if (!(await isTicketStaff(member, t.category.supportRoleIds))) return i.reply({ content: "Nur Support-Mitarbeiter können Tickets übernehmen.", ephemeral: true });
   const linked = await linkedUser(i.user.id);
-  if (!linked) return i.reply({ content: "Verknüpfe zuerst dein Discord-Konto im NEXORA-Profil, damit die Übernahme zugeordnet werden kann.", ephemeral: true });
+  if (!linked) return i.reply({ content: "Verknüpfe zuerst dein Discord-Konto im Team-Dashboard-Profil, damit die Übernahme zugeordnet werden kann.", ephemeral: true });
   if (t.assigneeId === linked.id) return i.reply({ content: "Du bearbeitest dieses Ticket bereits.", ephemeral: true });
   await assignTicket({ ticketId: t.id, assigneeId: linked.id, actor: { id: linked.id, label: linked.label }, source: "DISCORD" });
   await i.reply({ embeds: [new EmbedBuilder().setDescription(`✋ **${linked.label}** hat das Ticket übernommen.`).setColor(COLORS.warning)] });
@@ -209,7 +209,7 @@ export async function reopen(i: ButtonInteraction, ticketId: string) {
   if (!t) return;
   if (!(await isTicketStaff(i.member as GuildMember, t.category.supportRoleIds))) return i.reply({ content: "Nur Support-Mitarbeiter können Tickets wieder öffnen.", ephemeral: true });
   const linked = await linkedUser(i.user.id);
-  if (!linked || !(linked.owner || linked.perms.has("tickets.close"))) return i.reply({ content: "Dafür benötigst du die Berechtigung „Tickets schließen“ in NEXORA.", ephemeral: true });
+  if (!linked || !(linked.owner || linked.perms.has("tickets.close"))) return i.reply({ content: "Dafür benötigst du die Berechtigung „Tickets schließen“ im Team-Dashboard.", ephemeral: true });
   await i.deferReply();
   await setTicketStatus({ ticketId: t.id, status: "OPEN", actor: { id: linked.id, label: linked.label }, source: "DISCORD" });
   await i.editReply({ embeds: [new EmbedBuilder().setDescription(`🔓 Ticket wieder geöffnet von **${linked.label}**`).setColor(COLORS.brand)] });

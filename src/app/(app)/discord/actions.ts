@@ -111,7 +111,7 @@ export const saveRoleMapping = secureAction(
   z.object({ roleSyncEnabled: z.boolean(), mapping: z.array(z.object({ roleId: z.string(), discordRoleId: optId })).max(100) }),
   async ({ roleSyncEnabled, mapping }, user) => {
     const ids = mapping.map((m) => m.discordRoleId).filter(Boolean);
-    if (new Set(ids).size !== ids.length) throw new ActionError("Eine Discord-Rolle kann nur einer NEXORA-Rolle zugeordnet werden.");
+    if (new Set(ids).size !== ids.length) throw new ActionError("Eine Discord-Rolle kann nur einer Dashboard-Rolle zugeordnet werden.");
     await db.$transaction([
       ...mapping.map((m) => db.role.update({ where: { id: m.roleId }, data: { discordRoleId: m.discordRoleId ?? null } })),
       db.discordSettings.update({ where: { id: "default" }, data: { roleSyncEnabled } }),

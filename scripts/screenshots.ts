@@ -17,6 +17,8 @@ import { chromium, type Browser } from "playwright-core";
 
 export const DEFAULT_PAGES = ["/", "/dashboard", "/tickets", "/applications", "/calendar", "/tasks", "/team", "/analytics", "/discord", "/settings"];
 
+const PUBLIC_PAGES = new Set(["/", "/login", "/forgot-password"]);
+
 const BROWSER_CANDIDATES = [
   process.env.SCREENSHOT_BROWSER,
   "C:/Program Files/Google/Chrome/Application/chrome.exe",
@@ -49,7 +51,7 @@ export async function captureScreenshots(opts: { base?: string; pages?: string[]
 
   const identifier = process.env.SEED_OWNER_EMAIL?.trim() || process.env.SCREENSHOT_LOGIN?.trim();
   const password = process.env.SCREENSHOT_PASSWORD ?? process.env.SEED_OWNER_PASSWORD;
-  const needsLogin = pages.some((p) => p !== "/");
+  const needsLogin = pages.some((p) => !PUBLIC_PAGES.has(p));
 
   let browser: Browser | null = null;
   const files: { route: string; file: string }[] = [];
@@ -57,6 +59,18 @@ export async function captureScreenshots(opts: { base?: string; pages?: string[]
     browser = await chromium.launch({ executablePath: findBrowser(), headless: true });
     const context = await browser.newContext({ viewport: { width: 1600, height: 1000 }, deviceScaleFactor: 1, colorScheme: "dark", locale: "de-DE" });
     const page = await context.newPage();
+
+    const shoot = async (route: string) => {
+      await page.goto(`${base}${route}`, { waitUntil: "networkidle", timeout: 60_000 });
+      await page.addStyleTag({ content: "nextjs-portal{display:none!important}" }).catch(() => undefined); // Dev-Indikator ausblenden
+      await page.waitForTimeout(800); // Animationen/Charts ausklingen lassen
+      const file = path.join(outDir, fileNameFor(route));
+      await page.screenshot({ path: file, fullPage: false });
+      files.push({ route, file });
+    };
+
+    // Öffentliche Seiten vor dem Login (angemeldet leiten sie ins Dashboard weiter)
+    for (const route of pages.filter((p) => PUBLIC_PAGES.has(p))) await shoot(route);
 
     if (needsLogin) {
       if (!identifier || !password) throw new Error("Für Screenshots geschützter Seiten SEED_OWNER_EMAIL und SEED_OWNER_PASSWORD (oder SCREENSHOT_LOGIN/SCREENSHOT_PASSWORD) in der .env setzen.");
@@ -66,14 +80,7 @@ export async function captureScreenshots(opts: { base?: string; pages?: string[]
       await Promise.all([page.waitForURL((u) => !u.pathname.startsWith("/login"), { timeout: 30_000 }), page.click('button[type="submit"]')]);
     }
 
-    for (const route of pages) {
-      await page.goto(`${base}${route}`, { waitUntil: "networkidle", timeout: 60_000 });
-      await page.addStyleTag({ content: "nextjs-portal{display:none!important}" }).catch(() => undefined); // Dev-Indikator ausblenden
-      await page.waitForTimeout(800); // Animationen/Charts ausklingen lassen
-      const file = path.join(outDir, fileNameFor(route));
-      await page.screenshot({ path: file, fullPage: false });
-      files.push({ route, file });
-    }
+    for (const route of pages.filter((p) => !PUBLIC_PAGES.has(p))) await shoot(route);
   } finally {
     await browser?.close();
   }

@@ -15,7 +15,7 @@ export default async function DiscordRolesPage() {
   ]);
   return (
     <>
-      <PageHeader kicker="Integration" title="Rollen-Synchronisation" description="Verknüpft NEXORA-Rollen mit Discord-Rollen. Voraussetzung: Mitglieder haben eine verknüpfte Discord-ID und die Bot-Rolle steht über den zu vergebenden Rollen." />
+      <PageHeader kicker="Integration" title="Rollen-Synchronisation" description="Verknüpft Dashboard-Rollen mit Discord-Rollen. Voraussetzung: Mitglieder haben eine verknüpfte Discord-ID und die Bot-Rolle steht über den zu vergebenden Rollen." />
       <RoleMapping
         enabled={settings?.roleSyncEnabled ?? false}
         roles={roles.map((r) => ({ id: r.id, name: r.name, color: r.color, discordRoleId: r.discordRoleId, members: r._count.users }))}

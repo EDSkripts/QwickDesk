@@ -1,4 +1,4 @@
-# NEXORA
+# Maavim Modding Team – Team-Dashboard (Projektname: NEXORA)
 
 Team-Management-Plattform mit Web-Dashboard und Discord-Bot: Team, Rollen & Rechte, Kalender, Kanban-Aufgaben, Tickets (bidirektional mit Discord synchronisiert), Bewerbungen, Ankündigungen, interne Nachrichten, Dokumente, Analytics, Audit-Log und automatische Discord-Reports.
 

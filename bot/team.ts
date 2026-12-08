@@ -15,7 +15,7 @@ async function requireTeam(i: ChatInputCommandInteraction, perm: Parameters<type
   const linked = await linkedUser(i.user.id);
   if (hasPerm(linked, perm)) return linked;
   if (memberHasRole(i.member as GuildMember, settings().teamRoleIds)) return null;
-  await i.reply({ content: "Dieser Befehl ist dem Team vorbehalten. Verknüpfe dein Discord-Konto im NEXORA-Profil.", ephemeral: true });
+  await i.reply({ content: "Dieser Befehl ist dem Team vorbehalten. Verknüpfe dein Discord-Konto im Team-Dashboard-Profil.", ephemeral: true });
   return false;
 }
 
@@ -48,7 +48,7 @@ export async function teamInfoCommand(i: ChatInputCommandInteraction) {
   if ((await requireTeam(i, "team.view")) === false) return;
   const target = i.options.getUser("nutzer", true);
   const u = await db.user.findUnique({ where: { discordId: target.id }, include: { role: true, member: { include: { department: true } } } });
-  if (!u) return i.reply({ content: "Dieser Nutzer ist keinem NEXORA-Konto zugeordnet.", ephemeral: true });
+  if (!u) return i.reply({ content: "Dieser Nutzer ist keinem Dashboard-Konto zugeordnet.", ephemeral: true });
   const now = new Date();
   const [openTasks, openTickets, absence] = await Promise.all([
     db.task.count({ where: { assigneeId: u.id, status: { in: ["OPEN", "IN_PROGRESS", "WAITING"] } } }),
@@ -70,7 +70,7 @@ export async function teamInfoCommand(i: ChatInputCommandInteraction) {
 export async function taskCommand(i: ChatInputCommandInteraction) {
   const sub = i.options.getSubcommand();
   const linked = await linkedUser(i.user.id);
-  if (!linked) return i.reply({ content: "Verknüpfe zuerst dein Discord-Konto im NEXORA-Profil.", ephemeral: true });
+  if (!linked) return i.reply({ content: "Verknüpfe zuerst dein Discord-Konto im Team-Dashboard-Profil.", ephemeral: true });
   if (sub === "liste") {
     if (!hasPerm(linked, "tasks.view")) return i.reply({ content: "Keine Berechtigung.", ephemeral: true });
     const tasks = await db.task.findMany({ where: { assigneeId: linked.id, status: { in: ["OPEN", "IN_PROGRESS", "WAITING"] } }, orderBy: [{ dueAt: "asc" }, { createdAt: "asc" }], take: 15 });
@@ -82,7 +82,7 @@ export async function taskCommand(i: ChatInputCommandInteraction) {
     if (!hasPerm(linked, "tasks.create")) return i.reply({ content: "Keine Berechtigung zum Erstellen von Aufgaben.", ephemeral: true });
     const who = i.options.getUser("verantwortlich");
     const assignee = who ? await db.user.findUnique({ where: { discordId: who.id } }) : null;
-    if (who && (!assignee || assignee.status !== "ACTIVE")) return i.reply({ content: "Die verantwortliche Person hat kein aktives, verknüpftes NEXORA-Konto.", ephemeral: true });
+    if (who && (!assignee || assignee.status !== "ACTIVE")) return i.reply({ content: "Die verantwortliche Person hat kein aktives, verknüpftes Dashboard-Konto.", ephemeral: true });
     const last = await db.task.findFirst({ where: { status: "OPEN" }, orderBy: { sortOrder: "desc" }, select: { sortOrder: true } });
     const task = await db.$transaction(async (tx) => {
       const t = await tx.task.create({ data: { title: i.options.getString("titel", true), priority: (i.options.getString("prioritaet") as never) ?? "NORMAL", creatorId: linked.id, assigneeId: assignee?.id ?? null, sortOrder: (last?.sortOrder ?? 0) + 1000 } });
@@ -137,7 +137,7 @@ export async function systemStatusCommand(i: ChatInputCommandInteraction) {
 
 export async function setupCommand(i: ChatInputCommandInteraction) {
   const linked = await linkedUser(i.user.id);
-  if (!hasPerm(linked, "discord.manage") && !isGuildAdmin(i.member as GuildMember)) return i.reply({ content: "Nur Administratoren können NEXORA einrichten.", ephemeral: true });
+  if (!hasPerm(linked, "discord.manage") && !isGuildAdmin(i.member as GuildMember)) return i.reply({ content: "Nur Administratoren können den Bot einrichten.", ephemeral: true });
   const sub = i.options.getSubcommand();
   const actor = linked ? { id: linked.id, label: linked.label } : { id: null, label: i.user.username };
   if (sub === "panel") {
@@ -157,10 +157,10 @@ export async function setupCommand(i: ChatInputCommandInteraction) {
   const line = (ok: boolean, label: string) => `${ok ? "✅" : "⚠️"} ${label}`;
   await i.reply({
     ephemeral: true,
-    embeds: [new EmbedBuilder().setTitle("NEXORA-Einrichtung").setColor(COLORS.brand).setURL(`${appUrl()}/discord/settings`).setDescription([
+    embeds: [new EmbedBuilder().setTitle("Bot-Einrichtung").setColor(COLORS.brand).setURL(`${appUrl()}/discord/settings`).setDescription([
       line(!!s?.ticketCategoryId, "Kategorie für Ticketkanäle"), line(!!s?.panelMessageId, "Ticketpanel veröffentlicht"), line(!!s?.applicationChannelId, "Bewerbungskanal"),
       line(!!s?.transcriptChannelId || !!s?.ticketLogChannelId, "Transcript-/Log-Kanal"), line((s?.supportRoleIds.length ?? 0) > 0, "Support-Rollen"),
-      line(!!s?.calendarChannelId, "Terminkanal"), line(!!linked, "Dein Discord-Konto ist mit NEXORA verknüpft"),
+      line(!!s?.calendarChannelId, "Terminkanal"), line(!!linked, "Dein Discord-Konto ist mit dem Team-Dashboard verknüpft"),
     ].join("\n"))],
   });
 }

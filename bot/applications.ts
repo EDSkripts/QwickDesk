@@ -192,7 +192,7 @@ export async function onStatusChanged(payload: { applicationId: string; status: 
 export async function onDecisionButton(i: ButtonInteraction, action: "accept" | "reject" | "review", applicationId: string) {
   const linked = await linkedUser(i.user.id);
   const needed = action === "review" ? "applications.edit" : "applications.decide";
-  if (!hasPerm(linked, needed)) return i.reply({ content: "Dafür fehlt dir die Berechtigung in NEXORA (Discord-Konto verknüpft?).", ephemeral: true });
+  if (!hasPerm(linked, needed)) return i.reply({ content: "Dafür fehlt dir die Berechtigung im Team-Dashboard (Discord-Konto verknüpft?).", ephemeral: true });
   if (action === "review") {
     await setApplicationStatus({ applicationId, status: "IN_REVIEW", actor: { id: linked!.id, label: linked!.label }, source: "DISCORD" });
     return i.reply({ content: "Status auf „In Prüfung“ gesetzt.", ephemeral: true });
