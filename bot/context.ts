@@ -1,0 +1,44 @@
+import type { Client, Guild } from "discord.js";
+import type { DiscordSettings } from "@/generated/prisma/client";
+import { db } from "@/lib/server/db";
+import { decryptSecret } from "@/lib/server/crypto";
+
+/** Laufzeitkontext des Bots: Client + gecachte Einstellungen aus der Datenbank. */
+export const ctx: { client: Client | null; settings: DiscordSettings | null } = { client: null, settings: null };
+
+export async function reloadSettings() {
+  ctx.settings = await db.discordSettings.findUnique({ where: { id: "default" } });
+  return ctx.settings;
+}
+
+export function settings(): DiscordSettings {
+  if (!ctx.settings) throw new Error("Discord-Einstellungen nicht geladen");
+  return ctx.settings;
+}
+
+export function guildId() {
+  return ctx.settings?.guildId ?? process.env.DISCORD_GUILD_ID ?? null;
+}
+
+/** Token: im Dashboard verschlüsselt gespeichert hat Vorrang, sonst DISCORD_BOT_TOKEN. */
+export async function resolveToken() {
+  const s = await reloadSettings();
+  if (s?.botTokenEnc) {
+    try {
+      return decryptSecret(s.botTokenEnc);
+    } catch {
+      console.error("[bot] Gespeicherter Token kann nicht entschlüsselt werden (APP_ENCRYPTION_KEY geändert?) – nutze DISCORD_BOT_TOKEN.");
+    }
+  }
+  return process.env.DISCORD_BOT_TOKEN ?? null;
+}
+
+export async function getGuild(): Promise<Guild | null> {
+  const id = guildId();
+  if (!id || !ctx.client) return null;
+  return ctx.client.guilds.cache.get(id) ?? (await ctx.client.guilds.fetch(id).catch(() => null));
+}
+
+export const BRAND = 0x4f8cff;
+export const COLORS = { brand: 0x4f8cff, success: 0x2fc77a, warning: 0xf5a524, danger: 0xf0525f, neutral: 0x64748b, violet: 0xa78bfa } as const;
+export const appUrl = () => (process.env.APP_URL ?? "http://localhost:3000").replace(/\/$/, "");

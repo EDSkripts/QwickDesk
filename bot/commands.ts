@@ -1,0 +1,40 @@
+import { PermissionFlagsBits, SlashCommandBuilder } from "discord.js";
+
+/** Alle Slash-Befehle – Rechte werden zusätzlich bei jeder Ausführung serverseitig geprüft. */
+export const COMMANDS = [
+  new SlashCommandBuilder().setName("ticket").setDescription("Neues Support-Ticket eröffnen").setDMPermission(false),
+  new SlashCommandBuilder().setName("ticket-close").setDescription("Aktuelles Ticket schließen").setDMPermission(false)
+    .addStringOption((o) => o.setName("grund").setDescription("Grund für das Schließen").setMaxLength(300)),
+  new SlashCommandBuilder().setName("ticket-claim").setDescription("Aktuelles Ticket übernehmen").setDMPermission(false),
+  new SlashCommandBuilder().setName("ticket-add").setDescription("Nutzer zum Ticket hinzufügen").setDMPermission(false)
+    .addUserOption((o) => o.setName("nutzer").setDescription("Nutzer").setRequired(true)),
+  new SlashCommandBuilder().setName("ticket-remove").setDescription("Nutzer aus dem Ticket entfernen").setDMPermission(false)
+    .addUserOption((o) => o.setName("nutzer").setDescription("Nutzer").setRequired(true)),
+  new SlashCommandBuilder().setName("ticket-transcript").setDescription("Transcript des aktuellen Tickets abrufen").setDMPermission(false),
+  new SlashCommandBuilder().setName("bewerbung").setDescription("Beim Team bewerben").setDMPermission(false),
+  new SlashCommandBuilder().setName("bewerbung-status").setDescription("Status deiner Bewerbungen anzeigen"),
+  new SlashCommandBuilder().setName("termin").setDescription("Anstehende Team-Termine anzeigen").setDMPermission(false)
+    .addIntegerOption((o) => o.setName("tage").setDescription("Zeitraum in Tagen (Standard 7)").setMinValue(1).setMaxValue(60)),
+  new SlashCommandBuilder().setName("team").setDescription("Teamübersicht nach Rollen").setDMPermission(false),
+  new SlashCommandBuilder().setName("team-info").setDescription("Profil eines Teammitglieds").setDMPermission(false)
+    .addUserOption((o) => o.setName("nutzer").setDescription("Teammitglied").setRequired(true)),
+  new SlashCommandBuilder().setName("task").setDescription("Aufgaben verwalten").setDMPermission(false)
+    .addSubcommand((s) => s.setName("liste").setDescription("Deine offenen Aufgaben"))
+    .addSubcommand((s) => s.setName("erstellen").setDescription("Neue Aufgabe anlegen")
+      .addStringOption((o) => o.setName("titel").setDescription("Titel").setRequired(true).setMinLength(2).setMaxLength(200))
+      .addUserOption((o) => o.setName("verantwortlich").setDescription("Zuständige Person (verknüpftes Konto)"))
+      .addStringOption((o) => o.setName("prioritaet").setDescription("Priorität").addChoices(
+        { name: "Niedrig", value: "LOW" }, { name: "Normal", value: "NORMAL" }, { name: "Hoch", value: "HIGH" }, { name: "Dringend", value: "URGENT" })))
+    .addSubcommand((s) => s.setName("erledigt").setDescription("Aufgabe als erledigt markieren")
+      .addStringOption((o) => o.setName("aufgabe").setDescription("Aufgabe").setRequired(true).setAutocomplete(true))),
+  new SlashCommandBuilder().setName("system-status").setDescription("Status von NEXORA, Bot und Worker").setDMPermission(false),
+  new SlashCommandBuilder().setName("setup").setDescription("NEXORA-Einrichtung (Administratoren)").setDMPermission(false)
+    .setDefaultMemberPermissions(PermissionFlagsBits.Administrator)
+    .addSubcommand((s) => s.setName("panel").setDescription("Ticketpanel in diesem Kanal veröffentlichen"))
+    .addSubcommand((s) => s.setName("info").setDescription("Konfigurationsstatus anzeigen"))
+    .addSubcommand((s) => s.setName("kanal").setDescription("Diesen Kanal für einen Zweck festlegen")
+      .addStringOption((o) => o.setName("zweck").setDescription("Zweck").setRequired(true).addChoices(
+        { name: "Ticket-Log", value: "ticketLogChannelId" }, { name: "Transcripts", value: "transcriptChannelId" }, { name: "Bewerbungen", value: "applicationChannelId" },
+        { name: "Termine", value: "calendarChannelId" }, { name: "Ankündigungen", value: "announcementChannelId" }, { name: "Team-Benachrichtigungen", value: "notificationChannelId" },
+        { name: "Bot-Log", value: "logChannelId" }))),
+].map((c) => c.toJSON());

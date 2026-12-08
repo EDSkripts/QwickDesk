@@ -57,7 +57,7 @@ export async function createTicket(input: {
   });
 
   // Web-erstelltes Ticket für einen Discord-Nutzer → Bot legt den Kanal an
-  if (!input.discordChannelId && input.creatorDiscordId) {
+  if (input.source === "WEB" && !input.discordChannelId && input.creatorDiscordId) {
     await enqueueDiscord("ticket.create_channel", { ticketId: ticket.id }, `ticket-channel:${ticket.id}`);
   }
   return ticket;

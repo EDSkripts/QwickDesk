@@ -1,0 +1,138 @@
+import "./env";
+import { Client, Events, GatewayIntentBits, Partials, type Interaction } from "discord.js";
+import { db } from "@/lib/server/db";
+import { recordError, recordEvent, SYSTEM_ACTOR } from "@/lib/server/events";
+import { ctx, guildId, reloadSettings, resolveToken } from "./context";
+import * as tickets from "./tickets";
+import * as apps from "./applications";
+import * as team from "./team";
+import { processOutbox } from "./outbox";
+import { botLog, heartbeat, refreshGuildCache } from "./sync";
+
+/**
+ * NEXORA Discord-Bot
+ * Benötigte Gateway-Intents: Guilds, GuildMessages, MessageContent (privilegiert – im Developer-Portal aktivieren).
+ * Kein GuildMembers-Intent nötig: Mitglieder werden bei Bedarf einzeln geladen.
+ */
+const client = new Client({
+  intents: [GatewayIntentBits.Guilds, GatewayIntentBits.GuildMessages, GatewayIntentBits.MessageContent],
+  partials: [Partials.Message, Partials.Channel],
+});
+ctx.client = client;
+
+const COMMANDS: Record<string, (i: import("discord.js").ChatInputCommandInteraction) => Promise<unknown>> = {
+  ticket: async (i) => i.reply({ ...(await tickets.buildPanel()), ephemeral: true }),
+  "ticket-close": (i) => tickets.close(i, undefined, i.options.getString("grund")),
+  "ticket-claim": (i) => tickets.claim(i),
+  "ticket-add": (i) => tickets.participant(i, "add"),
+  "ticket-remove": (i) => tickets.participant(i, "remove"),
+  "ticket-transcript": (i) => tickets.transcriptCommand(i),
+  bewerbung: (i) => apps.startApplication(i),
+  "bewerbung-status": (i) => apps.statusCommand(i),
+  termin: (i) => team.terminCommand(i),
+  team: (i) => team.teamCommand(i),
+  "team-info": (i) => team.teamInfoCommand(i),
+  task: (i) => team.taskCommand(i),
+  "system-status": (i) => team.systemStatusCommand(i),
+  setup: (i) => team.setupCommand(i),
+};
+
+async function route(i: Interaction) {
+  if (i.guildId && guildId() && i.guildId !== guildId()) return; // nur der konfigurierte Server
+  if (i.isChatInputCommand()) return COMMANDS[i.commandName]?.(i);
+  if (i.isAutocomplete()) return i.commandName === "task" ? team.taskAutocomplete(i) : i.respond([]);
+
+  const [scope, action, a, b] = ("customId" in i ? i.customId : "").split(":");
+  if (i.isStringSelectMenu()) {
+    if (scope === "ticket" && action === "open") return tickets.onCategorySelected(i);
+    if (scope === "app" && action === "position") return apps.onPositionSelected(i);
+  }
+  if (i.isButton()) {
+    if (scope === "ticket" && action === "claim") return tickets.claim(i, a);
+    if (scope === "ticket" && action === "close") return tickets.askClose(i, a!);
+    if (scope === "ticket" && action === "reopen") return tickets.reopen(i, a!);
+    if (scope === "ticket" && action === "transcript") return tickets.transcriptCommand(i, a);
+    if (scope === "app" && action === "next") return apps.onNextStep(i, a!, Number(b));
+    if (scope === "app" && (action === "accept" || action === "reject" || action === "review")) return apps.onDecisionButton(i, action, a!);
+  }
+  if (i.isModalSubmit()) {
+    if (scope === "ticket" && action === "modal") return tickets.onTicketModal(i, a!);
+    if (scope === "ticket" && action === "closemodal") return tickets.close(i, a, i.fields.getTextInputValue("reason") || null);
+    if (scope === "app" && action === "modal") return apps.onApplicationModal(i, a!, Number(b));
+    if (scope === "app" && action === "decide") return apps.onDecisionModal(i, a as "accept" | "reject", b!);
+  }
+}
+
+client.on(Events.InteractionCreate, async (i) => {
+  try {
+    await route(i);
+  } catch (e) {
+    await recordError("bot", e, `Interaktion ${i.isCommand() ? i.commandName : "customId" in i ? i.customId.split(":").slice(0, 2).join(":") : i.type}`);
+    if (i.isRepliable()) {
+      const msg = { content: "Da ist etwas schiefgelaufen. Das Team wurde informiert.", ephemeral: true };
+      await (i.deferred || i.replied ? i.followUp(msg) : i.reply(msg)).catch(() => undefined);
+    }
+  }
+});
+
+client.on(Events.MessageCreate, (m) => void tickets.onMessage(m).catch((e) => recordError("bot", e, "Ticket-Nachricht synchronisieren")));
+client.on(Events.MessageUpdate, (_o, m) => void tickets.onMessageUpdate(m).catch((e) => recordError("bot", e, "Ticket-Nachricht aktualisieren")));
+client.on(Events.MessageDelete, (m) => void tickets.onMessageDelete(m.id).catch(() => undefined));
+client.on(Events.ChannelDelete, (c) => void tickets.onChannelDelete(c.id).catch((e) => recordError("bot", e, "Ticketkanal gelöscht")));
+client.on(Events.Error, (e) => void recordError("bot", e, "Discord-Client"));
+client.on(Events.ShardDisconnect, () => void heartbeat(false, "Verbindung zu Discord getrennt").catch(() => undefined));
+
+let loops: NodeJS.Timeout[] = [];
+let busy = false;
+
+client.once(Events.ClientReady, async (c) => {
+  console.log(`[bot] Angemeldet als ${c.user.tag} – ${c.guilds.cache.size} Server`);
+  await heartbeat(true, null);
+  await refreshGuildCache().catch((e) => recordError("bot", e, "Server-Cache laden"));
+  await recordEvent({ type: "bot_started", category: "bot", module: "Discord-Bot", actor: SYSTEM_ACTOR, source: "SYSTEM", severity: "SUCCESS", summary: `Bot gestartet als ${c.user.tag}` });
+  await botLog(`🟢 NEXORA-Bot gestartet (${c.user.tag})`);
+  if (guildId() && !c.guilds.cache.has(guildId()!)) console.warn(`[bot] Der Bot ist nicht auf dem konfigurierten Server ${guildId()} – Einladungslink siehe docs/DISCORD_BOT_SETUP.md`);
+
+  loops = [
+    setInterval(() => void heartbeat().catch(() => undefined), 30_000),
+    setInterval(async () => {
+      if (busy) return;
+      busy = true;
+      try { while ((await processOutbox(10)) === 10); } catch (e) { await recordError("bot", e, "Outbox-Verarbeitung"); } finally { busy = false; }
+    }, 3_000),
+    setInterval(() => void refreshGuildCache().catch(() => undefined), 30 * 60_000),
+  ];
+});
+
+async function shutdown(signal: string) {
+  console.log(`[bot] ${signal} – fahre herunter …`);
+  loops.forEach(clearInterval);
+  await heartbeat(false).catch(() => undefined);
+  await recordEvent({ type: "bot_stopped", category: "bot", module: "Discord-Bot", actor: SYSTEM_ACTOR, source: "SYSTEM", severity: "WARNING", summary: `Bot gestoppt (${signal})` }).catch(() => undefined);
+  await client.destroy();
+  await db.$disconnect();
+  process.exit(0);
+}
+process.on("SIGINT", () => void shutdown("SIGINT"));
+process.on("SIGTERM", () => void shutdown("SIGTERM"));
+process.on("unhandledRejection", (e) => void recordError("bot", e, "Unbehandelter Fehler"));
+
+async function main() {
+  await reloadSettings();
+  const token = await resolveToken();
+  if (!token) {
+    console.error("[bot] Kein Bot-Token gefunden. Setze DISCORD_BOT_TOKEN in der .env oder hinterlege ihn unter Discord → Einstellungen.");
+    await heartbeat(false, "Kein Bot-Token konfiguriert").catch(() => undefined);
+    process.exit(1);
+  }
+  try {
+    await client.login(token);
+  } catch (e) {
+    const msg = e instanceof Error ? e.message : String(e);
+    console.error("[bot] Anmeldung bei Discord fehlgeschlagen:", msg);
+    await heartbeat(false, `Anmeldung fehlgeschlagen: ${msg}`.slice(0, 300)).catch(() => undefined);
+    await recordError("bot", e, "Bot-Anmeldung fehlgeschlagen");
+    process.exit(1);
+  }
+}
+void main();
