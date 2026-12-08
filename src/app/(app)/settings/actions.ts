@@ -68,7 +68,7 @@ export const sendTestReport = secureAction("settings.manage", z.object({}), asyn
 });
 
 export const retryReports = secureAction("settings.manage", z.object({}), async (_i, user) => {
-  const r = await db.webhookQueue.updateMany({ where: { status: { in: ["FAILED", "DEAD"] } }, data: { status: "PENDING", attempts: 0, nextAttemptAt: new Date(), lockedUntil: null } });
+  const r = await db.webhookQueue.updateMany({ where: { status: { in: ["FAILED", "DEAD", "SKIPPED"] } }, data: { status: "PENDING", attempts: 0, nextAttemptAt: new Date(), lockedUntil: null } });
   await recordEvent({ type: "reports_retried", category: "system", module: "System", actor: actorOf(user), source: "WEB", report: false, summary: `${r.count} fehlgeschlagene Reports erneut eingereiht`, audit: { action: "retry", entityType: "WebhookQueue" } });
   return { ok: true, message: `${r.count} Reports erneut eingereiht.` };
 });

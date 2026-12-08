@@ -1,0 +1,145 @@
+import "dotenv/config";
+import { db } from "@/lib/server/db";
+import { recordError, recordEvent, SYSTEM_ACTOR } from "@/lib/server/events";
+import { processWebhookQueue } from "@/lib/server/reporting";
+import { enqueueDiscord, notifyUsers } from "@/lib/server/notify";
+import { cleanupRateLimits } from "@/lib/server/rate-limit";
+import { getSetting } from "@/lib/server/settings";
+import { deleteStoredFile } from "@/lib/server/storage";
+import { expandOccurrences } from "@/lib/recurrence";
+import { anonymizeApplication } from "@/lib/services/applications";
+import { fmtDateTime } from "@/lib/format";
+
+/**
+ * NEXORA Worker – Hintergrundaufgaben:
+ *  • Webhook-Report-Queue ausliefern (alle 5 s)
+ *  • Termin-Erinnerungen (jede Minute, ohne Doppel-Erinnerungen dank lastReminderFor)
+ *  • Datenschutz-/Aufbewahrungsfristen und Aufräumarbeiten (stündlich)
+ *  • Heartbeat für die Statusanzeige im Dashboard
+ */
+const DAY = 86_400_000;
+let stopping = false;
+
+async function beat() {
+  const value = { heartbeat: new Date().toISOString(), pid: process.pid };
+  await db.setting.upsert({ where: { key: "worker" }, create: { key: "worker", value }, update: { value } });
+}
+
+export async function sendReminders(now = new Date()) {
+  const horizon = new Date(now.getTime() + 24 * 60 * 60_000); // max. Vorlauf: 24 h
+  const events = await db.calendarEvent.findMany({
+    where: {
+      reminderMinutes: { not: null }, status: { not: "CANCELLED" },
+      OR: [
+        { recurrence: "NONE", startAt: { gt: now, lte: horizon } },
+        { recurrence: { not: "NONE" }, startAt: { lte: horizon }, OR: [{ recurrenceUntil: null }, { recurrenceUntil: { gte: now } }] },
+      ],
+    },
+    include: { participants: true },
+  });
+  let sent = 0;
+  for (const occ of expandOccurrences(events, now, horizon)) {
+    const start = occ.occurrenceStart;
+    const due = start.getTime() - (occ.reminderMinutes ?? 0) * 60_000;
+    if (start <= now || due > now.getTime()) continue;
+    // atomar: nur eine Worker-Instanz gewinnt, und jede Instanz eines Serientermins wird genau einmal erinnert
+    const won = await db.calendarEvent.updateMany({
+      where: { id: occ.id, OR: [{ lastReminderFor: null }, { lastReminderFor: { lt: start } }] },
+      data: { lastReminderFor: start },
+    });
+    if (!won.count) continue;
+    const userIds = occ.participants.filter((p) => p.status !== "DECLINED").map((p) => p.userId);
+    if (!userIds.length && occ.creatorId) userIds.push(occ.creatorId);
+    await notifyUsers(userIds, { type: "event", title: `Erinnerung: ${occ.title}`, body: `Beginnt ${fmtDateTime(start)}`, link: `/calendar?date=${start.toISOString().slice(0, 10)}&event=${occ.id}` });
+    if (occ.notifyDiscord && occ.visibility === "TEAM") {
+      await enqueueDiscord("event.reminder", { eventId: occ.id, occurrence: start.toISOString() }, `reminder:${occ.id}:${start.toISOString()}`);
+    }
+    sent++;
+  }
+  return sent;
+}
+
+export async function retention(now = new Date()) {
+  const p = await getSetting("privacy");
+  const before = (days: number) => new Date(now.getTime() - days * DAY);
+  const result: Record<string, number> = {};
+
+  const apps = await db.application.findMany({ where: { anonymizedAt: null, retentionUntil: { lt: now } }, select: { id: true }, take: 200 });
+  for (const a of apps) await anonymizeApplication(a.id, SYSTEM_ACTOR);
+  result.bewerbungenAnonymisiert = apps.length;
+
+  if (p.ticketRetentionDays > 0) {
+    const old = await db.ticket.findMany({ where: { status: "ARCHIVED", archivedAt: { lt: before(p.ticketRetentionDays) } }, include: { messages: { include: { attachments: true } } }, take: 200 });
+    for (const t of old) {
+      await db.ticket.delete({ where: { id: t.id } });
+      for (const a of t.messages.flatMap((m) => m.attachments)) await deleteStoredFile(a.storagePath).catch(() => undefined);
+    }
+    result.ticketsGelöscht = old.length;
+  }
+
+  result.auditGelöscht = (await db.auditLog.deleteMany({ where: { createdAt: { lt: before(p.auditRetentionDays) } } })).count;
+  result.ereignisseGelöscht = (await db.systemEvent.deleteMany({ where: { createdAt: { lt: before(p.auditRetentionDays) } } })).count;
+  result.reportsGelöscht = (await db.webhookQueue.deleteMany({ where: { status: { in: ["SENT", "SKIPPED"] }, createdAt: { lt: before(p.webhookRetentionDays) } } })).count;
+  result.discordAufträgeGelöscht = (await db.discordOutbox.deleteMany({ where: { status: "SENT", createdAt: { lt: before(p.webhookRetentionDays) } } })).count;
+  result.sitzungenGelöscht = (await db.session.deleteMany({ where: { OR: [{ expiresAt: { lt: now } }, { revokedAt: { lt: before(7) } }] } })).count;
+  await db.passwordResetToken.deleteMany({ where: { OR: [{ expiresAt: { lt: now } }, { usedAt: { not: null } }] } });
+  await db.loginAttempt.deleteMany({ where: { createdAt: { lt: before(30) } } });
+  await db.notification.deleteMany({ where: { readAt: { lt: before(90) } } });
+  await cleanupRateLimits();
+
+  // Nie abgeschickte Entwurfsanhänge (Ticketantworten) nach 24 h entfernen
+  const orphans = await db.attachment.findMany({ where: { ticketMessageId: null, taskId: null, documentId: null, createdAt: { lt: before(1) } }, take: 500 });
+  for (const a of orphans) {
+    await db.attachment.delete({ where: { id: a.id } });
+    await deleteStoredFile(a.storagePath).catch(() => undefined);
+  }
+  result.entwürfeGelöscht = orphans.length;
+
+  const total = Object.values(result).reduce((s, n) => s + n, 0);
+  if (total > 0) {
+    await recordEvent({
+      type: "retention_run", category: "system", module: "Worker", actor: SYSTEM_ACTOR, source: "SYSTEM", report: false,
+      summary: `Aufbewahrungsfristen angewendet (${total} Datensätze bereinigt)`, audit: { action: "retention", newValue: result },
+    });
+  }
+  return result;
+}
+
+function every(ms: number, name: string, fn: () => Promise<unknown>) {
+  let running = false;
+  const tick = async () => {
+    if (running || stopping) return;
+    running = true;
+    try { await fn(); } catch (e) { await recordError("worker", e, name); } finally { running = false; }
+  };
+  void tick();
+  return setInterval(tick, ms);
+}
+
+async function main() {
+  await db.$queryRaw`SELECT 1`;
+  console.log(`[worker] gestartet (PID ${process.pid}) – Webhook ${process.env.DISCORD_WEBHOOK_URL ? "konfiguriert" : "NICHT konfiguriert (Reports werden übersprungen)"}`);
+  await recordEvent({ type: "worker_started", category: "system", module: "Worker", actor: SYSTEM_ACTOR, source: "SYSTEM", summary: "Worker gestartet", report: false });
+  const timers = [
+    every(30_000, "Heartbeat", beat),
+    every(5_000, "Webhook-Queue", async () => { while (!stopping && (await processWebhookQueue(10)).sent === 10); }),
+    every(60_000, "Erinnerungen", sendReminders),
+    every(60 * 60_000, "Aufbewahrung", retention),
+  ];
+  const stop = async (sig: string) => {
+    stopping = true;
+    console.log(`[worker] ${sig} – beende …`);
+    timers.forEach(clearInterval);
+    await db.$disconnect();
+    process.exit(0);
+  };
+  process.on("SIGINT", () => void stop("SIGINT"));
+  process.on("SIGTERM", () => void stop("SIGTERM"));
+}
+
+if (process.argv[1]?.replace(/\\/g, "/").endsWith("worker/index.ts") || process.argv[1]?.endsWith("worker")) {
+  main().catch(async (e) => {
+    console.error("[worker] Start fehlgeschlagen:", e);
+    process.exit(1);
+  });
+}
