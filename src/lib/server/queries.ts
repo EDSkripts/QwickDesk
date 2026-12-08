@@ -1,0 +1,59 @@
+import { addDays, startOfDay } from "date-fns";
+import type { Prisma } from "@/generated/prisma/client";
+import { expandOccurrences } from "@/lib/recurrence";
+import { db } from "./db";
+
+/** Termine, die ein Benutzer sehen darf: Team-Termine + eigene/zugewiesene private Termine. */
+export function visibleEventsWhere(userId: string): Prisma.CalendarEventWhereInput {
+  return {
+    OR: [{ visibility: "TEAM" }, { creatorId: userId }, { participants: { some: { userId } } }],
+  };
+}
+
+export async function eventsInRange(userId: string, from: Date, to: Date) {
+  const events = await db.calendarEvent.findMany({
+    where: {
+      AND: [
+        visibleEventsWhere(userId),
+        {
+          OR: [
+            { recurrence: "NONE", startAt: { lt: to }, endAt: { gt: from } },
+            { recurrence: { not: "NONE" }, startAt: { lt: to }, OR: [{ recurrenceUntil: null }, { recurrenceUntil: { gte: from } }] },
+          ],
+        },
+      ],
+    },
+    include: {
+      creator: { select: { id: true, username: true, firstName: true, lastName: true } },
+      participants: { include: { user: { select: { id: true, username: true, firstName: true, lastName: true, avatarPath: true } } } },
+    },
+  });
+  return expandOccurrences(events, from, to);
+}
+
+/** Aktuell (heute) genehmigte Abwesenheiten */
+export async function absentToday() {
+  const today = startOfDay(new Date());
+  return db.absence.findMany({
+    where: { status: "APPROVED", startDate: { lt: addDays(today, 1) }, endDate: { gte: today } },
+    include: { user: { select: { id: true, username: true, firstName: true, lastName: true, avatarPath: true } } },
+  });
+}
+
+/** Zählt Datensätze pro Tag der letzten n Tage (für Diagramme). */
+export async function dailyCounts(table: "Ticket" | "Application" | "Task" | "SystemEvent", dateColumn: string, days: number) {
+  const since = startOfDay(addDays(new Date(), -(days - 1)));
+  const allowedCols = new Set(["createdAt", "submittedAt", "closedAt", "completedAt"]);
+  if (!allowedCols.has(dateColumn)) throw new Error("Ungültige Spalte");
+  const rows = await db.$queryRawUnsafe<{ day: Date; count: bigint }[]>(
+    `SELECT date_trunc('day', "${dateColumn}" AT TIME ZONE 'Europe/Berlin') AS day, COUNT(*)::bigint AS count
+     FROM "${table}" WHERE "${dateColumn}" >= $1 GROUP BY 1 ORDER BY 1`,
+    since,
+  );
+  const map = new Map(rows.map((r) => [new Date(r.day).toISOString().slice(0, 10), Number(r.count)]));
+  return Array.from({ length: days }, (_, i) => {
+    const d = addDays(since, i);
+    const key = new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate())).toISOString().slice(0, 10);
+    return { date: d, count: map.get(key) ?? 0 };
+  });
+}

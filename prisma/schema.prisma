@@ -1,0 +1,924 @@
+// NEXORA – Datenbankschema (PostgreSQL)
+// Konventionen: IDs = cuid, Zeitstempel in UTC, Soft-Delete über deletedAt wo DSGVO-Löschfristen greifen.
+
+generator client {
+  provider     = "prisma-client"
+  output       = "../src/generated/prisma"
+  moduleFormat = "esm"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+// ───────────────────────────── Enums ─────────────────────────────
+
+enum UserStatus {
+  ACTIVE
+  INACTIVE
+  SUSPENDED
+}
+
+enum MemberStatus {
+  ACTIVE
+  AWAY
+  INACTIVE
+  LEFT
+}
+
+enum Source {
+  WEB
+  DISCORD
+  SYSTEM
+  API
+}
+
+enum Priority {
+  LOW
+  NORMAL
+  HIGH
+  URGENT
+}
+
+enum TicketStatus {
+  OPEN
+  IN_PROGRESS
+  WAITING
+  CLOSED
+  ARCHIVED
+}
+
+enum SyncStatus {
+  PENDING
+  SYNCED
+  FAILED
+  NOT_REQUIRED
+}
+
+enum ApplicationStatus {
+  NEW
+  IN_REVIEW
+  INTERVIEW
+  ACCEPTED
+  REJECTED
+  ON_HOLD
+}
+
+enum ReviewType {
+  NOTE
+  STATUS_CHANGE
+  MESSAGE
+  ASSIGNMENT
+}
+
+enum QuestionType {
+  SHORT_TEXT
+  LONG_TEXT
+  NUMBER
+  SELECT
+}
+
+enum TaskStatus {
+  OPEN
+  IN_PROGRESS
+  WAITING
+  DONE
+  CANCELLED
+}
+
+enum EventCategory {
+  MEETING
+  TEAM_EVENT
+  INTERVIEW
+  INTERNAL
+  OTHER
+}
+
+enum EventVisibility {
+  PRIVATE
+  TEAM
+}
+
+enum EventStatus {
+  PLANNED
+  CONFIRMED
+  CANCELLED
+  DONE
+}
+
+enum ParticipantStatus {
+  PENDING
+  ACCEPTED
+  DECLINED
+  TENTATIVE
+}
+
+enum Recurrence {
+  NONE
+  DAILY
+  WEEKLY
+  MONTHLY
+}
+
+enum AbsenceType {
+  VACATION
+  SICK
+  OTHER
+}
+
+enum AbsenceStatus {
+  PENDING
+  APPROVED
+  REJECTED
+  CANCELLED
+}
+
+enum AnnouncementPriority {
+  NORMAL
+  IMPORTANT
+  CRITICAL
+}
+
+enum MemberRecordType {
+  PROMOTION
+  DEMOTION
+  WARNING
+  FEEDBACK
+  REVIEW
+  TRAINING
+  TALK
+  NOTE
+}
+
+enum Severity {
+  INFO
+  SUCCESS
+  WARNING
+  ERROR
+  SECURITY
+}
+
+enum QueueStatus {
+  PENDING
+  PROCESSING
+  SENT
+  FAILED
+  DEAD
+  SKIPPED
+}
+
+// ───────────────────────────── Auth ─────────────────────────────
+
+model User {
+  id            String     @id @default(cuid())
+  email         String     @unique
+  username      String     @unique
+  firstName     String?
+  lastName      String?
+  passwordHash  String?
+  loginEnabled  Boolean    @default(true)
+  status        UserStatus @default(ACTIVE)
+  avatarPath    String?
+  discordId     String?    @unique
+  discordName   String?
+  roleId        String
+  role          Role       @relation(fields: [roleId], references: [id])
+  failedLogins  Int        @default(0)
+  lockedUntil   DateTime?
+  lastLoginAt   DateTime?
+  lastActiveAt  DateTime?
+  createdAt     DateTime   @default(now())
+  updatedAt     DateTime   @updatedAt
+
+  sessions             Session[]
+  resetTokens          PasswordResetToken[]
+  member               TeamMember?
+  ledDepartments       Department[]          @relation("DepartmentLead")
+  ticketsAssigned      Ticket[]              @relation("TicketAssignee")
+  ticketsClosed        Ticket[]              @relation("TicketClosedBy")
+  ticketMessages       TicketMessage[]
+  ticketNotes          TicketNote[]
+  ticketAssignments    TicketAssignment[]    @relation("AssignmentAssignee")
+  ticketAssignmentsBy  TicketAssignment[]    @relation("AssignmentBy")
+  applicationsAssigned Application[]         @relation("ApplicationAssignee")
+  applicationsDecided  Application[]         @relation("ApplicationDecider")
+  applicationReviews   ApplicationReview[]
+  eventsCreated        CalendarEvent[]
+  eventParticipations  EventParticipant[]
+  tasksCreated         Task[]                @relation("TaskCreator")
+  tasksAssigned        Task[]                @relation("TaskAssignee")
+  taskComments         TaskComment[]
+  absences             Absence[]             @relation("AbsenceUser")
+  absencesReviewed     Absence[]             @relation("AbsenceReviewer")
+  announcements        Announcement[]
+  announcementReads    AnnouncementRead[]
+  messagesSent         InternalMessage[]     @relation("MessageSender")
+  messagesReceived     InternalMessage[]     @relation("MessageRecipient")
+  documents            Document[]
+  attachments          Attachment[]
+  notifications        Notification[]
+  memberRecordsAuthored MemberRecord[]       @relation("RecordAuthor")
+  auditLogs            AuditLog[]            @relation("AuditActor")
+  auditLogsTarget      AuditLog[]            @relation("AuditTarget")
+
+  @@index([roleId])
+  @@index([status])
+}
+
+model Session {
+  /// SHA-256-Hash des Session-Tokens – das Klartext-Token existiert nur im Cookie.
+  id         String    @id
+  userId     String
+  user       User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  remember   Boolean   @default(false)
+  expiresAt  DateTime
+  ip         String?
+  userAgent  String?
+  createdAt  DateTime  @default(now())
+  lastSeenAt DateTime  @default(now())
+  revokedAt  DateTime?
+
+  @@index([userId])
+  @@index([expiresAt])
+}
+
+model PasswordResetToken {
+  /// SHA-256-Hash des Tokens
+  id        String    @id
+  userId    String
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  expiresAt DateTime
+  usedAt    DateTime?
+  createdAt DateTime  @default(now())
+
+  @@index([userId])
+}
+
+model LoginAttempt {
+  id         String   @id @default(cuid())
+  identifier String
+  ip         String
+  success    Boolean
+  createdAt  DateTime @default(now())
+
+  @@index([identifier, createdAt])
+  @@index([ip, createdAt])
+}
+
+model RateLimitBucket {
+  key       String   @id
+  count     Int
+  resetAt   DateTime
+}
+
+// ───────────────────────────── RBAC ─────────────────────────────
+
+model Role {
+  id            String           @id @default(cuid())
+  name          String           @unique
+  description   String?
+  color         String           @default("#64748b")
+  /// höher = mächtiger. Owner = 1000. Nutzer können nur Rollen unterhalb ihrer eigenen verwalten.
+  position      Int              @default(0)
+  isSystem      Boolean          @default(false)
+  discordRoleId String?
+  createdAt     DateTime         @default(now())
+  updatedAt     DateTime         @updatedAt
+  users         User[]
+  permissions   RolePermission[]
+}
+
+model Permission {
+  key         String           @id
+  label       String
+  group       String
+  description String?
+  roles       RolePermission[]
+}
+
+model RolePermission {
+  roleId        String
+  permissionKey String
+  role          Role       @relation(fields: [roleId], references: [id], onDelete: Cascade)
+  permission    Permission @relation(fields: [permissionKey], references: [key], onDelete: Cascade)
+
+  @@id([roleId, permissionKey])
+}
+
+// ───────────────────────────── Team ─────────────────────────────
+
+model Department {
+  id          String       @id @default(cuid())
+  name        String       @unique
+  description String?
+  color       String       @default("#3b82f6")
+  leadId      String?
+  lead        User?        @relation("DepartmentLead", fields: [leadId], references: [id], onDelete: SetNull)
+  createdAt   DateTime     @default(now())
+  updatedAt   DateTime     @updatedAt
+  members     TeamMember[]
+}
+
+model TeamMember {
+  id               String         @id @default(cuid())
+  userId           String         @unique
+  user             User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  departmentId     String?
+  department       Department?    @relation(fields: [departmentId], references: [id], onDelete: SetNull)
+  status           MemberStatus   @default(ACTIVE)
+  joinedAt         DateTime       @default(now())
+  leftAt           DateTime?
+  responsibilities String?
+  notes            String?
+  internalInfo     String?
+  createdAt        DateTime       @default(now())
+  updatedAt        DateTime       @updatedAt
+  records          MemberRecord[]
+
+  @@index([departmentId])
+  @@index([status])
+}
+
+model MemberRecord {
+  id         String           @id @default(cuid())
+  memberId   String
+  member     TeamMember       @relation(fields: [memberId], references: [id], onDelete: Cascade)
+  type       MemberRecordType
+  title      String
+  content    String?
+  rating     Int?
+  fromRole   String?
+  toRole     String?
+  authorId   String?
+  author     User?            @relation("RecordAuthor", fields: [authorId], references: [id], onDelete: SetNull)
+  occurredAt DateTime         @default(now())
+  createdAt  DateTime         @default(now())
+
+  @@index([memberId, type])
+}
+
+// ───────────────────────────── Tickets ─────────────────────────────
+
+model TicketCategory {
+  id                String   @id @default(cuid())
+  key               String   @unique
+  label             String
+  description       String?
+  emoji             String?
+  discordCategoryId String?
+  /// Discord-Rollen, die Tickets dieser Kategorie sehen dürfen (zusätzlich zu den globalen Support-Rollen)
+  supportRoleIds    String[] @default([])
+  position          Int      @default(0)
+  active            Boolean  @default(true)
+  tickets           Ticket[]
+}
+
+model Ticket {
+  id                String             @id @default(cuid())
+  number            Int                @unique @default(autoincrement())
+  subject           String
+  description       String?
+  categoryId        String
+  category          TicketCategory     @relation(fields: [categoryId], references: [id])
+  status            TicketStatus       @default(OPEN)
+  priority          Priority           @default(NORMAL)
+  source            Source             @default(DISCORD)
+  creatorDiscordId  String?
+  creatorName       String
+  creatorUserId     String?
+  assigneeId        String?
+  assignee          User?              @relation("TicketAssignee", fields: [assigneeId], references: [id], onDelete: SetNull)
+  /// zusätzliche Discord-Nutzer mit Zugriff auf den Ticketkanal (/ticket-add)
+  extraDiscordIds   String[]           @default([])
+  discordChannelId  String?            @unique
+  closedAt          DateTime?
+  closedById        String?
+  closedBy          User?              @relation("TicketClosedBy", fields: [closedById], references: [id], onDelete: SetNull)
+  closeReason       String?
+  archivedAt        DateTime?
+  transcriptPath    String?
+  createdAt         DateTime           @default(now())
+  updatedAt         DateTime           @updatedAt
+  messages          TicketMessage[]
+  notes             TicketNote[]
+  assignments       TicketAssignment[]
+
+  @@index([status])
+  @@index([assigneeId])
+  @@index([creatorDiscordId])
+  @@index([createdAt])
+}
+
+model TicketMessage {
+  id               String       @id @default(cuid())
+  ticketId         String
+  ticket           Ticket       @relation(fields: [ticketId], references: [id], onDelete: Cascade)
+  source           Source
+  authorUserId     String?
+  authorUser       User?        @relation(fields: [authorUserId], references: [id], onDelete: SetNull)
+  authorDiscordId  String?
+  authorName       String
+  authorAvatarUrl  String?
+  content          String
+  /// Discord-Nachrichten-ID – eindeutig, verhindert doppelte Spiegelung (Idempotenz).
+  discordMessageId String?      @unique
+  syncStatus       SyncStatus   @default(NOT_REQUIRED)
+  syncError        String?
+  isStaff          Boolean      @default(false)
+  createdAt        DateTime     @default(now())
+  editedAt         DateTime?
+  deletedAt        DateTime?
+  attachments      Attachment[]
+
+  @@index([ticketId, createdAt])
+  @@index([syncStatus])
+}
+
+model TicketAssignment {
+  id           String   @id @default(cuid())
+  ticketId     String
+  ticket       Ticket   @relation(fields: [ticketId], references: [id], onDelete: Cascade)
+  assigneeId   String?
+  assignee     User?    @relation("AssignmentAssignee", fields: [assigneeId], references: [id], onDelete: SetNull)
+  assignedById String?
+  assignedBy   User?    @relation("AssignmentBy", fields: [assignedById], references: [id], onDelete: SetNull)
+  source       Source   @default(WEB)
+  createdAt    DateTime @default(now())
+
+  @@index([ticketId])
+}
+
+model TicketNote {
+  id        String   @id @default(cuid())
+  ticketId  String
+  ticket    Ticket   @relation(fields: [ticketId], references: [id], onDelete: Cascade)
+  authorId  String?
+  author    User?    @relation(fields: [authorId], references: [id], onDelete: SetNull)
+  content   String
+  createdAt DateTime @default(now())
+
+  @@index([ticketId])
+}
+
+// ───────────────────────────── Bewerbungen ─────────────────────────────
+
+model ApplicationPosition {
+  id            String                @id @default(cuid())
+  key           String                @unique
+  name          String
+  description   String?
+  active        Boolean               @default(true)
+  discordRoleId String?
+  position      Int                   @default(0)
+  applications  Application[]
+  questions     ApplicationQuestion[]
+}
+
+model ApplicationQuestion {
+  id          String               @id @default(cuid())
+  label       String
+  placeholder String?
+  type        QuestionType         @default(SHORT_TEXT)
+  required    Boolean              @default(true)
+  options     String[]             @default([])
+  minLength   Int?
+  maxLength   Int?
+  /// null = gilt für alle Positionen
+  positionId  String?
+  jobPosition ApplicationPosition? @relation(fields: [positionId], references: [id], onDelete: Cascade)
+  sortOrder   Int                  @default(0)
+  active      Boolean              @default(true)
+  createdAt   DateTime             @default(now())
+  answers     ApplicationAnswer[]
+}
+
+model Application {
+  id                 String              @id @default(cuid())
+  number             Int                 @unique @default(autoincrement())
+  positionId         String
+  jobPosition        ApplicationPosition @relation(fields: [positionId], references: [id])
+  applicantName      String
+  applicantDiscordId String?
+  applicantDiscordTag String?
+  status             ApplicationStatus   @default(NEW)
+  source             Source              @default(DISCORD)
+  assigneeId         String?
+  assignee           User?               @relation("ApplicationAssignee", fields: [assigneeId], references: [id], onDelete: SetNull)
+  decision           String?
+  decidedAt          DateTime?
+  decidedById        String?
+  decidedBy          User?               @relation("ApplicationDecider", fields: [decidedById], references: [id], onDelete: SetNull)
+  discordMessageId   String?
+  discordChannelId   String?
+  submittedAt        DateTime            @default(now())
+  updatedAt          DateTime            @updatedAt
+  /// DSGVO: Zeitpunkt, ab dem die personenbezogenen Antworten gelöscht/anonymisiert werden
+  retentionUntil     DateTime?
+  anonymizedAt       DateTime?
+  answers            ApplicationAnswer[]
+  reviews            ApplicationReview[]
+  events             CalendarEvent[]
+
+  @@index([status])
+  @@index([applicantDiscordId])
+  @@index([submittedAt])
+}
+
+model ApplicationAnswer {
+  id            String               @id @default(cuid())
+  applicationId String
+  application   Application          @relation(fields: [applicationId], references: [id], onDelete: Cascade)
+  questionId    String?
+  question      ApplicationQuestion? @relation(fields: [questionId], references: [id], onDelete: SetNull)
+  /// Snapshot der Frage zum Zeitpunkt der Bewerbung
+  questionLabel String
+  value         String
+  sortOrder     Int                  @default(0)
+
+  @@index([applicationId])
+}
+
+model ApplicationReview {
+  id            String             @id @default(cuid())
+  applicationId String
+  application   Application        @relation(fields: [applicationId], references: [id], onDelete: Cascade)
+  authorId      String?
+  author        User?              @relation(fields: [authorId], references: [id], onDelete: SetNull)
+  authorName    String?
+  type          ReviewType
+  content       String?
+  fromStatus    ApplicationStatus?
+  toStatus      ApplicationStatus?
+  source        Source             @default(WEB)
+  createdAt     DateTime           @default(now())
+
+  @@index([applicationId, createdAt])
+}
+
+// ───────────────────────────── Kalender ─────────────────────────────
+
+model CalendarEvent {
+  id                 String             @id @default(cuid())
+  title              String
+  description        String?
+  location           String?
+  startAt            DateTime
+  endAt              DateTime
+  allDay             Boolean            @default(false)
+  category           EventCategory      @default(MEETING)
+  visibility         EventVisibility    @default(TEAM)
+  status             EventStatus        @default(PLANNED)
+  recurrence         Recurrence         @default(NONE)
+  recurrenceInterval Int                @default(1)
+  recurrenceUntil    DateTime?
+  /// Minuten vor Beginn; null = keine Erinnerung
+  reminderMinutes    Int?
+  /// Startzeitpunkt der Instanz, für die zuletzt erinnert wurde (verhindert Doppel-Erinnerungen)
+  lastReminderFor    DateTime?
+  notifyDiscord      Boolean            @default(true)
+  creatorId          String?
+  creator            User?              @relation(fields: [creatorId], references: [id], onDelete: SetNull)
+  applicationId      String?
+  application        Application?       @relation(fields: [applicationId], references: [id], onDelete: SetNull)
+  createdAt          DateTime           @default(now())
+  updatedAt          DateTime           @updatedAt
+  participants       EventParticipant[]
+
+  @@index([startAt])
+  @@index([endAt])
+  @@index([creatorId])
+}
+
+model EventParticipant {
+  eventId     String
+  event       CalendarEvent     @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  userId      String
+  user        User              @relation(fields: [userId], references: [id], onDelete: Cascade)
+  status      ParticipantStatus @default(PENDING)
+  respondedAt DateTime?
+
+  @@id([eventId, userId])
+  @@index([userId])
+}
+
+// ───────────────────────────── Aufgaben ─────────────────────────────
+
+model Task {
+  id          String        @id @default(cuid())
+  title       String
+  description String?
+  status      TaskStatus    @default(OPEN)
+  priority    Priority      @default(NORMAL)
+  category    String?
+  dueAt       DateTime?
+  progress    Int           @default(0)
+  /// Sortierung innerhalb einer Kanban-Spalte
+  sortOrder   Float         @default(0)
+  creatorId   String?
+  creator     User?         @relation("TaskCreator", fields: [creatorId], references: [id], onDelete: SetNull)
+  assigneeId  String?
+  assignee    User?         @relation("TaskAssignee", fields: [assigneeId], references: [id], onDelete: SetNull)
+  completedAt DateTime?
+  createdAt   DateTime      @default(now())
+  updatedAt   DateTime      @updatedAt
+  comments    TaskComment[]
+  attachments Attachment[]
+
+  @@index([status, sortOrder])
+  @@index([assigneeId])
+  @@index([dueAt])
+}
+
+model TaskComment {
+  id        String   @id @default(cuid())
+  taskId    String
+  task      Task     @relation(fields: [taskId], references: [id], onDelete: Cascade)
+  authorId  String?
+  author    User?    @relation(fields: [authorId], references: [id], onDelete: SetNull)
+  content   String
+  createdAt DateTime @default(now())
+
+  @@index([taskId])
+}
+
+// ───────────────────────────── Abwesenheit ─────────────────────────────
+
+model Absence {
+  id         String        @id @default(cuid())
+  userId     String
+  user       User          @relation("AbsenceUser", fields: [userId], references: [id], onDelete: Cascade)
+  type       AbsenceType
+  status     AbsenceStatus @default(PENDING)
+  startDate  DateTime
+  endDate    DateTime
+  reason     String?
+  reviewerId String?
+  reviewer   User?         @relation("AbsenceReviewer", fields: [reviewerId], references: [id], onDelete: SetNull)
+  reviewedAt DateTime?
+  reviewNote String?
+  createdAt  DateTime      @default(now())
+  updatedAt  DateTime      @updatedAt
+
+  @@index([userId])
+  @@index([status, startDate, endDate])
+}
+
+// ───────────────────────────── Kommunikation ─────────────────────────────
+
+model Announcement {
+  id            String               @id @default(cuid())
+  title         String
+  content       String
+  priority      AnnouncementPriority @default(NORMAL)
+  pinned        Boolean              @default(false)
+  notifyDiscord Boolean              @default(false)
+  authorId      String?
+  author        User?                @relation(fields: [authorId], references: [id], onDelete: SetNull)
+  publishedAt   DateTime             @default(now())
+  expiresAt     DateTime?
+  createdAt     DateTime             @default(now())
+  updatedAt     DateTime             @updatedAt
+  reads         AnnouncementRead[]
+
+  @@index([publishedAt])
+}
+
+model AnnouncementRead {
+  announcementId String
+  announcement   Announcement @relation(fields: [announcementId], references: [id], onDelete: Cascade)
+  userId         String
+  user           User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  readAt         DateTime     @default(now())
+
+  @@id([announcementId, userId])
+}
+
+model InternalMessage {
+  id                 String    @id @default(cuid())
+  senderId           String?
+  sender             User?     @relation("MessageSender", fields: [senderId], references: [id], onDelete: SetNull)
+  recipientId        String
+  recipient          User      @relation("MessageRecipient", fields: [recipientId], references: [id], onDelete: Cascade)
+  subject            String
+  body               String
+  important          Boolean   @default(false)
+  readAt             DateTime?
+  deletedBySender    Boolean   @default(false)
+  deletedByRecipient Boolean   @default(false)
+  createdAt          DateTime  @default(now())
+
+  @@index([recipientId, readAt])
+  @@index([senderId])
+}
+
+model Notification {
+  id        String    @id @default(cuid())
+  userId    String
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  type      String
+  title     String
+  body      String?
+  link      String?
+  readAt    DateTime?
+  createdAt DateTime  @default(now())
+
+  @@index([userId, readAt])
+}
+
+// ───────────────────────────── Dokumente ─────────────────────────────
+
+model DocumentCategory {
+  id        String     @id @default(cuid())
+  name      String     @unique
+  position  Int        @default(0)
+  documents Document[]
+}
+
+model Document {
+  id             String            @id @default(cuid())
+  title          String
+  description    String?
+  content        String?
+  categoryId     String?
+  category       DocumentCategory? @relation(fields: [categoryId], references: [id], onDelete: SetNull)
+  /// leer = alle Teammitglieder mit documents.view; sonst nur diese Rollen-IDs
+  allowedRoleIds String[]          @default([])
+  authorId       String?
+  author         User?             @relation(fields: [authorId], references: [id], onDelete: SetNull)
+  version        Int               @default(1)
+  createdAt      DateTime          @default(now())
+  updatedAt      DateTime          @updatedAt
+  attachments    Attachment[]
+
+  @@index([categoryId])
+}
+
+model Attachment {
+  id              String         @id @default(cuid())
+  filename        String
+  /// relativer Pfad im Upload-Verzeichnis (zufälliger Name) – oder null bei externen Discord-Anhängen
+  storagePath     String?
+  externalUrl     String?
+  mimeType        String
+  size            Int
+  uploadedById    String?
+  uploadedBy      User?          @relation(fields: [uploadedById], references: [id], onDelete: SetNull)
+  ticketMessageId String?
+  ticketMessage   TicketMessage? @relation(fields: [ticketMessageId], references: [id], onDelete: Cascade)
+  taskId          String?
+  task            Task?          @relation(fields: [taskId], references: [id], onDelete: Cascade)
+  documentId      String?
+  document        Document?      @relation(fields: [documentId], references: [id], onDelete: Cascade)
+  createdAt       DateTime       @default(now())
+
+  @@index([ticketMessageId])
+  @@index([taskId])
+  @@index([documentId])
+}
+
+// ───────────────────────────── Protokolle & Events ─────────────────────────────
+
+model AuditLog {
+  id           String   @id @default(cuid())
+  actorId      String?
+  actor        User?    @relation("AuditActor", fields: [actorId], references: [id], onDelete: SetNull)
+  actorLabel   String
+  source       Source
+  module       String
+  action       String
+  entityType   String?
+  entityId     String?
+  targetUserId String?
+  targetUser   User?    @relation("AuditTarget", fields: [targetUserId], references: [id], onDelete: SetNull)
+  summary      String
+  oldValue     Json?
+  newValue     Json?
+  ip           String?
+  createdAt    DateTime @default(now())
+
+  @@index([createdAt])
+  @@index([module, action])
+  @@index([entityType, entityId])
+  @@index([actorId])
+}
+
+/// Zentrales Ereignisprotokoll. Jede reportrelevante Änderung landet zuerst hier (in derselben Transaktion
+/// wie die Änderung, sofern möglich) und wird danach über WebhookQueue zuverlässig ausgeliefert.
+model SystemEvent {
+  id         String        @id @default(cuid())
+  type       String
+  category   String
+  module     String
+  severity   Severity      @default(INFO)
+  actorLabel String
+  source     Source
+  summary    String
+  /// nur nicht-sensible, für den Report freigegebene Felder
+  fields     Json          @default("[]")
+  result     String        @default("Erfolgreich")
+  createdAt  DateTime      @default(now())
+  webhook    WebhookQueue?
+
+  @@index([createdAt])
+  @@index([type])
+}
+
+model WebhookQueue {
+  id            String      @id @default(cuid())
+  systemEventId String      @unique
+  systemEvent   SystemEvent @relation(fields: [systemEventId], references: [id], onDelete: Cascade)
+  status        QueueStatus @default(PENDING)
+  attempts      Int         @default(0)
+  nextAttemptAt DateTime    @default(now())
+  lockedUntil   DateTime?
+  lastError     String?
+  sentAt        DateTime?
+  createdAt     DateTime    @default(now())
+  updatedAt     DateTime    @updatedAt
+
+  @@index([status, nextAttemptAt])
+}
+
+/// Aufträge für den Discord-Bot (Web → Discord). Der Bot arbeitet sie idempotent ab.
+model DiscordOutbox {
+  id            String      @id @default(cuid())
+  type          String
+  payload       Json
+  /// verhindert doppelte Aufträge für dasselbe Ereignis
+  dedupeKey     String?     @unique
+  status        QueueStatus @default(PENDING)
+  attempts      Int         @default(0)
+  nextAttemptAt DateTime    @default(now())
+  lockedUntil   DateTime?
+  lastError     String?
+  result        Json?
+  processedAt   DateTime?
+  createdAt     DateTime    @default(now())
+
+  @@index([status, nextAttemptAt])
+}
+
+// ───────────────────────────── Discord ─────────────────────────────
+
+model DiscordGuild {
+  id          String   @id
+  name        String
+  iconUrl     String?
+  memberCount Int?
+  /// zwischengespeicherte Kanäle/Rollen für die Auswahl in den Einstellungen
+  channels    Json     @default("[]")
+  roles       Json     @default("[]")
+  updatedAt   DateTime @updatedAt
+  createdAt   DateTime @default(now())
+}
+
+model DiscordSettings {
+  id                      String   @id @default("default")
+  guildId                 String?
+  /// AES-256-GCM verschlüsselt (APP_ENCRYPTION_KEY). Wird nie an den Client gesendet.
+  botTokenEnc             String?
+  clientId                String?
+  ticketCategoryId        String?
+  ticketLogChannelId      String?
+  transcriptChannelId     String?
+  applicationChannelId    String?
+  notificationChannelId   String?
+  calendarChannelId       String?
+  announcementChannelId   String?
+  logChannelId            String?
+  supportRoleIds          String[] @default([])
+  teamRoleIds             String[] @default([])
+  panelChannelId          String?
+  panelMessageId          String?
+  panelTitle              String   @default("Support & Anliegen")
+  panelDescription        String   @default("Wähle unten eine Kategorie aus, um ein privates Ticket mit unserem Team zu eröffnen.")
+  panelColor              String   @default("#3b82f6")
+  notifyTickets           Boolean  @default(true)
+  notifyApplications      Boolean  @default(true)
+  notifyEvents            Boolean  @default(true)
+  notifyTasks             Boolean  @default(true)
+  notifyAnnouncements     Boolean  @default(true)
+  roleSyncEnabled         Boolean  @default(false)
+  dmApplicants            Boolean  @default(true)
+  updatedAt               DateTime @updatedAt
+}
+
+model BotStatus {
+  id            String    @id @default("bot")
+  online        Boolean   @default(false)
+  botTag        String?
+  version       String?
+  startedAt     DateTime?
+  lastHeartbeat DateTime?
+  ping          Int?
+  guildCount    Int?
+  lastError     String?
+  updatedAt     DateTime  @updatedAt
+}
+
+model Setting {
+  key         String   @id
+  value       Json
+  updatedById String?
+  updatedAt   DateTime @updatedAt
+}

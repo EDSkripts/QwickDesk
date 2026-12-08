@@ -1,0 +1,75 @@
+import type { PermissionKey } from "./permissions";
+
+export type NavItem = { label: string; href: string; icon: string; perm?: PermissionKey | PermissionKey[]; badge?: string };
+export type NavSection = { title: string; items: NavItem[] };
+
+/** Sidebar-Struktur. Einträge werden serverseitig nach Berechtigungen gefiltert. */
+export const NAVIGATION: NavSection[] = [
+  { title: "Dashboard", items: [{ label: "Übersicht", href: "/dashboard", icon: "LayoutDashboard", perm: "dashboard.view" }] },
+  {
+    title: "Team",
+    items: [
+      { label: "Teammitglieder", href: "/team", icon: "Users", perm: "team.view" },
+      { label: "Abteilungen", href: "/team/departments", icon: "Building2", perm: "team.view" },
+      { label: "Rollen & Rechte", href: "/team/roles", icon: "ShieldCheck", perm: "roles.manage" },
+      { label: "Abwesenheiten", href: "/team/absences", icon: "Plane", perm: ["absences.request", "absences.view"] },
+    ],
+  },
+  {
+    title: "Organisation",
+    items: [
+      { label: "Kalender", href: "/calendar", icon: "CalendarDays", perm: "calendar.view" },
+      { label: "Aufgaben", href: "/tasks", icon: "SquareKanban", perm: "tasks.view", badge: "tasks" },
+      { label: "Ankündigungen", href: "/announcements", icon: "Megaphone", perm: "announcements.view", badge: "announcements" },
+      { label: "Nachrichten", href: "/messages", icon: "Mail", perm: "messages.use", badge: "messages" },
+      { label: "Dokumente", href: "/documents", icon: "FileText", perm: "documents.view" },
+    ],
+  },
+  {
+    title: "Support",
+    items: [
+      { label: "Ticketübersicht", href: "/tickets", icon: "Inbox", perm: "tickets.view" },
+      { label: "Offene Tickets", href: "/tickets?view=open", icon: "CircleDot", perm: "tickets.view", badge: "tickets" },
+      { label: "Meine Tickets", href: "/tickets?view=mine", icon: "UserCheck", perm: "tickets.view" },
+      { label: "Geschlossene Tickets", href: "/tickets?view=closed", icon: "CircleCheck", perm: "tickets.view" },
+    ],
+  },
+  {
+    title: "Bewerbungen",
+    items: [
+      { label: "Alle Bewerbungen", href: "/applications", icon: "ClipboardList", perm: "applications.view" },
+      { label: "Neue Bewerbungen", href: "/applications?status=NEW", icon: "Sparkle", perm: "applications.view", badge: "applications" },
+      { label: "In Bearbeitung", href: "/applications?status=IN_REVIEW", icon: "Hourglass", perm: "applications.view" },
+      { label: "Angenommene", href: "/applications?status=ACCEPTED", icon: "BadgeCheck", perm: "applications.view" },
+      { label: "Abgelehnte", href: "/applications?status=REJECTED", icon: "BadgeX", perm: "applications.view" },
+      { label: "Formular", href: "/applications/form", icon: "ListChecks", perm: "applications.configure" },
+    ],
+  },
+  {
+    title: "Analytics",
+    items: [
+      { label: "Teamstatistiken", href: "/analytics?tab=team", icon: "ChartPie", perm: "analytics.view" },
+      { label: "Ticketstatistiken", href: "/analytics?tab=tickets", icon: "ChartColumn", perm: "analytics.view" },
+      { label: "Bewerbungsstatistiken", href: "/analytics?tab=applications", icon: "ChartLine", perm: "analytics.view" },
+      { label: "Aktivitätsberichte", href: "/analytics?tab=activity", icon: "Activity", perm: "analytics.view" },
+    ],
+  },
+  {
+    title: "Discord",
+    items: [
+      { label: "Bot-Status", href: "/discord", icon: "Bot", perm: "discord.view" },
+      { label: "Bot-Einstellungen", href: "/discord/settings", icon: "SlidersHorizontal", perm: "discord.manage" },
+      { label: "Ticketpanel", href: "/discord/panel", icon: "PanelTop", perm: "discord.manage" },
+      { label: "Rollen-Synchronisation", href: "/discord/roles", icon: "RefreshCcw", perm: "discord.manage" },
+      { label: "Discord-Protokolle", href: "/discord/logs", icon: "ScrollText", perm: "discord.view" },
+    ],
+  },
+  {
+    title: "System",
+    items: [
+      { label: "Audit-Log", href: "/audit", icon: "History", perm: "audit.view" },
+      { label: "Benachrichtigungen", href: "/notifications", icon: "Bell", badge: "notifications" },
+      { label: "Einstellungen", href: "/settings", icon: "Settings", perm: ["settings.manage", "users.manage"] },
+    ],
+  },
+];

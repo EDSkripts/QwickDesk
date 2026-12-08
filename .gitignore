@@ -39,3 +39,10 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# nexora
+.env
+.data/
+storage/
+src/generated/
+backups/

@@ -1,9 +1,15 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
-  /* config options here */
-  cacheComponents: true,
-  partialPrefetching: true,
+  // Architekturentscheidung (ADR-003): Jede Seite ist auth-geschützt und benutzerspezifisch.
+  // Statisches Prerendering/Cache Components bringen hier keinen Nutzen → klassisches dynamisches Rendering.
+  cacheComponents: false,
+  output: "standalone",
+  poweredByHeader: false,
+  serverExternalPackages: ["@node-rs/argon2", "discord.js", "pg"],
+  experimental: {
+    serverActions: { bodySizeLimit: "2mb" },
+  },
   turbopack: {
     rules: {
       "*.css": {
