@@ -1,0 +1,196 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { format } from "date-fns";
+import { de } from "date-fns/locale";
+import { requirePermission } from "@/lib/auth/dal";
+import { db } from "@/lib/server/db";
+import { dailyCounts } from "@/lib/server/queries";
+import { REPORT_CATEGORIES } from "@/lib/server/settings";
+import { PageHeader, Panel, StatCard } from "@/components/common/page";
+import { BarsChart, DonutChart, TrendChart } from "@/components/common/charts";
+import { LABELS, displayName } from "@/lib/format";
+import { sp, type PageArgs } from "@/lib/types";
+import { cn } from "@/lib/utils";
+
+export const metadata: Metadata = { title: "Statistiken" };
+
+const TABS = [
+  { key: "tickets", label: "Tickets" },
+  { key: "applications", label: "Bewerbungen" },
+  { key: "team", label: "Team & Aufgaben" },
+  { key: "activity", label: "Aktivität" },
+] as const;
+const RANGES = [7, 30, 90] as const;
+const COLORS = ["#4f8cff", "#2fc77a", "#f5a524", "#a78bfa", "#f0525f", "#38bdf8", "#94a3b8"];
+
+const day = (d: Date) => format(d, "dd.MM.", { locale: de });
+function merge(...series: { key: string; rows: { date: Date; count: number }[] }[]) {
+  return series[0]!.rows.map((r, i) => ({ label: day(r.date), ...Object.fromEntries(series.map((s) => [s.key, s.rows[i]?.count ?? 0])) }));
+}
+function hours(ms: number | null) {
+  if (ms === null || Number.isNaN(ms)) return "—";
+  const h = ms / 3_600_000;
+  return h < 1 ? `${Math.round(h * 60)} Min.` : h < 48 ? `${h.toFixed(1).replace(".", ",")} Std.` : `${(h / 24).toFixed(1).replace(".", ",")} Tage`;
+}
+
+export default async function AnalyticsPage({ searchParams }: PageArgs) {
+  await requirePermission("analytics.view");
+  const params = await searchParams;
+  const tab = TABS.some((t) => t.key === sp(params, "tab")) ? sp(params, "tab")! : "tickets";
+  const days = RANGES.includes(Number(sp(params, "days")) as never) ? Number(sp(params, "days")) : 30;
+  const since = new Date(Date.now() - days * 86_400_000);
+
+  return (
+    <>
+      <PageHeader kicker="Auswertung" title="Statistiken" description={`Echte Kennzahlen aus der Datenbank – letzte ${days} Tage.`} />
+      <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
+        <div className="flex flex-wrap gap-1.5">
+          {TABS.map((t) => (
+            <Link key={t.key} href={`/analytics?tab=${t.key}&days=${days}`} className={cn("rounded-lg border px-3 py-1.5 text-sm", tab === t.key ? "border-white/20 bg-white/[0.07]" : "text-muted-foreground hover:text-foreground")}>{t.label}</Link>
+          ))}
+        </div>
+        <div className="flex gap-1">
+          {RANGES.map((r) => (
+            <Link key={r} href={`/analytics?tab=${tab}&days=${r}`} className={cn("rounded-md px-2.5 py-1 text-xs", days === r ? "bg-white/[0.08] text-foreground" : "text-muted-foreground hover:text-foreground")}>{r} Tage</Link>
+          ))}
+        </div>
+      </div>
+      {tab === "tickets" && <TicketStats days={days} since={since} />}
+      {tab === "applications" && <ApplicationStats days={days} since={since} />}
+      {tab === "team" && <TeamStats days={days} since={since} />}
+      {tab === "activity" && <ActivityStats days={days} since={since} />}
+    </>
+  );
+}
+
+async function TicketStats({ days, since }: { days: number; since: Date }) {
+  const [created, closed, byStatus, byCategory, categories, resolution, firstResponse, staff] = await Promise.all([
+    dailyCounts("Ticket", "createdAt", days),
+    dailyCounts("Ticket", "closedAt", days),
+    db.ticket.groupBy({ by: ["status"], _count: true }),
+    db.ticket.groupBy({ by: ["categoryId"], where: { createdAt: { gte: since } }, _count: true }),
+    db.ticketCategory.findMany(),
+    db.$queryRaw<{ avg: number | null }[]>`SELECT AVG(EXTRACT(EPOCH FROM ("closedAt" - "createdAt")) * 1000)::float AS avg FROM "Ticket" WHERE "closedAt" IS NOT NULL AND "createdAt" >= ${since}`,
+    db.$queryRaw<{ avg: number | null }[]>`
+      SELECT AVG(EXTRACT(EPOCH FROM (m.first - t."createdAt")) * 1000)::float AS avg
+      FROM "Ticket" t JOIN (SELECT "ticketId", MIN("createdAt") AS first FROM "TicketMessage" WHERE "isStaff" = true AND source <> 'SYSTEM' GROUP BY "ticketId") m ON m."ticketId" = t.id
+      WHERE t."createdAt" >= ${since}`,
+    db.ticketMessage.groupBy({ by: ["authorUserId"], where: { isStaff: true, source: { not: "SYSTEM" }, authorUserId: { not: null }, createdAt: { gte: since } }, _count: true, orderBy: { _count: { authorUserId: "desc" } }, take: 8 }),
+  ]);
+  const staffUsers = await db.user.findMany({ where: { id: { in: staff.map((s) => s.authorUserId!) } } });
+  const total = created.reduce((a, r) => a + r.count, 0);
+  const done = closed.reduce((a, r) => a + r.count, 0);
+  const open = byStatus.filter((s) => ["OPEN", "IN_PROGRESS", "WAITING"].includes(s.status)).reduce((a, s) => a + s._count, 0);
+  return (
+    <div className="space-y-5">
+      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        <StatCard label="Neue Tickets" value={total} />
+        <StatCard label="Geschlossen" value={done} tone="success" />
+        <StatCard label="Ø erste Antwort" value={hours(firstResponse[0]?.avg ?? null)} />
+        <StatCard label="Ø Bearbeitungszeit" value={hours(resolution[0]?.avg ?? null)} hint={`${open} aktuell offen`} />
+      </div>
+      <Panel title="Eingang & Abschluss pro Tag"><TrendChart data={merge({ key: "neu", rows: created }, { key: "geschlossen", rows: closed })} series={[{ key: "neu", label: "Neu", color: COLORS[0] }, { key: "geschlossen", label: "Geschlossen", color: COLORS[1] }]} /></Panel>
+      <div className="grid gap-5 lg:grid-cols-2">
+        <Panel title="Nach Kategorie">
+          <BarsChart data={byCategory.map((c) => ({ label: categories.find((x) => x.id === c.categoryId)?.label ?? "?", anzahl: c._count }))} series={[{ key: "anzahl", label: "Tickets", color: COLORS[0] }]} />
+        </Panel>
+        <Panel title="Aktueller Status (alle Tickets)">
+          <DonutChart data={byStatus.map((s, i) => ({ name: LABELS.ticketStatus[s.status], value: s._count, color: COLORS[i % COLORS.length] }))} />
+        </Panel>
+      </div>
+      <Panel title="Antworten pro Teammitglied">
+        {staff.length === 0 ? <p className="text-sm text-muted-foreground">Keine Team-Antworten im Zeitraum.</p> : (
+          <BarsChart data={staff.map((s) => ({ label: displayName(staffUsers.find((u) => u.id === s.authorUserId)), antworten: s._count }))} series={[{ key: "antworten", label: "Antworten", color: COLORS[3] }]} />
+        )}
+      </Panel>
+    </div>
+  );
+}
+
+async function ApplicationStats({ days, since }: { days: number; since: Date }) {
+  const [perDay, byStatus, byPosition, positions, decided, decisionTime] = await Promise.all([
+    dailyCounts("Application", "submittedAt", days),
+    db.application.groupBy({ by: ["status"], where: { submittedAt: { gte: since } }, _count: true }),
+    db.application.groupBy({ by: ["positionId"], where: { submittedAt: { gte: since } }, _count: true }),
+    db.applicationPosition.findMany(),
+    db.application.groupBy({ by: ["status"], where: { decidedAt: { gte: since }, status: { in: ["ACCEPTED", "REJECTED"] } }, _count: true }),
+    db.$queryRaw<{ avg: number | null }[]>`SELECT AVG(EXTRACT(EPOCH FROM ("decidedAt" - "submittedAt")) * 1000)::float AS avg FROM "Application" WHERE "decidedAt" >= ${since}`,
+  ]);
+  const total = perDay.reduce((a, r) => a + r.count, 0);
+  const acc = decided.find((d) => d.status === "ACCEPTED")?._count ?? 0;
+  const rej = decided.find((d) => d.status === "REJECTED")?._count ?? 0;
+  return (
+    <div className="space-y-5">
+      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        <StatCard label="Eingegangen" value={total} />
+        <StatCard label="Angenommen" value={acc} tone="success" />
+        <StatCard label="Annahmequote" value={acc + rej ? `${Math.round((acc / (acc + rej)) * 100)} %` : "—"} hint={`${acc + rej} Entscheidungen`} />
+        <StatCard label="Ø bis zur Entscheidung" value={hours(decisionTime[0]?.avg ?? null)} />
+      </div>
+      <Panel title="Bewerbungen pro Tag"><TrendChart data={merge({ key: "bewerbungen", rows: perDay })} series={[{ key: "bewerbungen", label: "Bewerbungen", color: COLORS[3] }]} /></Panel>
+      <div className="grid gap-5 lg:grid-cols-2">
+        <Panel title="Nach Position"><BarsChart data={byPosition.map((p) => ({ label: positions.find((x) => x.id === p.positionId)?.name ?? "?", anzahl: p._count }))} series={[{ key: "anzahl", label: "Bewerbungen", color: COLORS[0] }]} /></Panel>
+        <Panel title="Status im Zeitraum"><DonutChart data={byStatus.map((s, i) => ({ name: LABELS.applicationStatus[s.status], value: s._count, color: COLORS[i % COLORS.length] }))} /></Panel>
+      </div>
+    </div>
+  );
+}
+
+async function TeamStats({ days, since }: { days: number; since: Date }) {
+  const [byRole, roles, byDept, departments, completed, tasksByStatus, absences, topCompleters] = await Promise.all([
+    db.user.groupBy({ by: ["roleId"], where: { status: "ACTIVE" }, _count: true }),
+    db.role.findMany(),
+    db.teamMember.groupBy({ by: ["departmentId"], where: { status: { not: "LEFT" } }, _count: true }),
+    db.department.findMany(),
+    dailyCounts("Task", "completedAt", days),
+    db.task.groupBy({ by: ["status"], _count: true }),
+    db.absence.groupBy({ by: ["type"], where: { status: "APPROVED", startDate: { gte: since } }, _count: true }),
+    db.task.groupBy({ by: ["assigneeId"], where: { status: "DONE", completedAt: { gte: since }, assigneeId: { not: null } }, _count: true, orderBy: { _count: { assigneeId: "desc" } }, take: 8 }),
+  ]);
+  const users = await db.user.findMany({ where: { id: { in: topCompleters.map((t) => t.assigneeId!) } } });
+  return (
+    <div className="space-y-5">
+      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        <StatCard label="Aktive Benutzer" value={byRole.reduce((a, r) => a + r._count, 0)} />
+        <StatCard label="Erledigte Aufgaben" value={completed.reduce((a, r) => a + r.count, 0)} tone="success" />
+        <StatCard label="Offene Aufgaben" value={tasksByStatus.filter((t) => ["OPEN", "IN_PROGRESS", "WAITING"].includes(t.status)).reduce((a, t) => a + t._count, 0)} />
+        <StatCard label="Genehmigte Abwesenheiten" value={absences.reduce((a, r) => a + r._count, 0)} />
+      </div>
+      <Panel title="Erledigte Aufgaben pro Tag"><TrendChart data={merge({ key: "erledigt", rows: completed })} series={[{ key: "erledigt", label: "Erledigt", color: COLORS[1] }]} /></Panel>
+      <div className="grid gap-5 lg:grid-cols-2">
+        <Panel title="Mitglieder nach Rolle"><DonutChart data={byRole.map((r) => { const role = roles.find((x) => x.id === r.roleId); return { name: role?.name ?? "?", value: r._count, color: role?.color }; })} /></Panel>
+        <Panel title="Mitglieder nach Abteilung"><BarsChart data={byDept.map((d) => ({ label: departments.find((x) => x.id === d.departmentId)?.name ?? "Ohne Abteilung", anzahl: d._count }))} series={[{ key: "anzahl", label: "Mitglieder", color: COLORS[0] }]} /></Panel>
+      </div>
+      <Panel title="Meiste erledigte Aufgaben">
+        {topCompleters.length === 0 ? <p className="text-sm text-muted-foreground">Keine erledigten Aufgaben im Zeitraum.</p> : (
+          <BarsChart data={topCompleters.map((t) => ({ label: displayName(users.find((u) => u.id === t.assigneeId)), erledigt: t._count }))} series={[{ key: "erledigt", label: "Erledigt", color: COLORS[1] }]} />
+        )}
+      </Panel>
+    </div>
+  );
+}
+
+async function ActivityStats({ days, since }: { days: number; since: Date }) {
+  const [perDay, byCategory, bySource, bySeverity] = await Promise.all([
+    dailyCounts("SystemEvent", "createdAt", days),
+    db.systemEvent.groupBy({ by: ["category"], where: { createdAt: { gte: since } }, _count: true }),
+    db.systemEvent.groupBy({ by: ["source"], where: { createdAt: { gte: since } }, _count: true }),
+    db.systemEvent.groupBy({ by: ["severity"], where: { createdAt: { gte: since } }, _count: true }),
+  ]);
+  const sev = (s: string) => bySeverity.find((x) => x.severity === s)?._count ?? 0;
+  return (
+    <div className="space-y-5">
+      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        <StatCard label="Ereignisse" value={perDay.reduce((a, r) => a + r.count, 0)} />
+        <StatCard label="Erfolge" value={sev("SUCCESS")} tone="success" />
+        <StatCard label="Warnungen" value={sev("WARNING")} tone="warning" />
+        <StatCard label="Fehler & Sicherheit" value={sev("ERROR") + sev("SECURITY")} tone="danger" />
+      </div>
+      <Panel title="Ereignisse pro Tag"><TrendChart data={merge({ key: "ereignisse", rows: perDay })} series={[{ key: "ereignisse", label: "Ereignisse", color: COLORS[0] }]} /></Panel>
+      <div className="grid gap-5 lg:grid-cols-2">
+        <Panel title="Nach Bereich"><BarsChart data={byCategory.map((c) => ({ label: REPORT_CATEGORIES[c.category as keyof typeof REPORT_CATEGORIES] ?? c.category, anzahl: c._count }))} series={[{ key: "anzahl", label: "Ereignisse", color: COLORS[0] }]} /></Panel>
+        <Panel title="Nach Quelle"><DonutChart data={bySource.map((s, i) => ({ name: LABELS.source[s.source], value: s._count, color: COLORS[i % COLORS.length] }))} /></Panel>
+      </div>
+    </div>
+  );
+}

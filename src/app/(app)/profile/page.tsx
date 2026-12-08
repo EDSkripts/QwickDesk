@@ -4,6 +4,7 @@ import { db } from "@/lib/server/db";
 import { PageHeader, Panel, Pill } from "@/components/common/page";
 import { UserAvatar } from "@/components/common/user-avatar";
 import { fmtDateTime, fmtRelative } from "@/lib/format";
+import { sp, type PageArgs } from "@/lib/types";
 import { AvatarControls, DiscordLink, PasswordForm, ProfileForm, SessionList } from "./profile-client";
 
 export const metadata: Metadata = { title: "Mein Profil" };
@@ -16,7 +17,8 @@ function device(ua: string | null) {
   return `${browser}${os ? ` · ${os}` : ""}`;
 }
 
-export default async function ProfilePage() {
+export default async function ProfilePage({ searchParams }: PageArgs) {
+  const discordResult = sp(await searchParams, "discord");
   const user = await requireUser();
   const [u, sessions] = await Promise.all([
     db.user.findUniqueOrThrow({ where: { id: user.id }, include: { role: true, member: { include: { department: true } } } }),
@@ -48,6 +50,8 @@ export default async function ProfilePage() {
         <div className="space-y-5">
           <Panel title="Passwort ändern"><PasswordForm hasPassword={!!u.passwordHash} /></Panel>
           <Panel title="Discord-Konto">
+            {discordResult === "taken" && <p className="mb-3 rounded-lg border border-warning/30 bg-warning/5 p-3 text-xs text-warning">Dieses Discord-Konto ist bereits mit einem anderen Benutzer verknüpft.</p>}
+            {discordResult === "linked" && <p className="mb-3 rounded-lg border border-success/30 bg-success/5 p-3 text-xs text-success">Discord-Konto erfolgreich verknüpft.</p>}
             <DiscordLink linked={u.discordId ? { id: u.discordId, name: u.discordName } : null} oauth={oauth} />
           </Panel>
         </div>
