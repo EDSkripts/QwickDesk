@@ -1,0 +1,30 @@
+# syntax=docker/dockerfile:1.7
+# Ein Image für Web, Bot, Worker und Migrationen – der Befehl wird in docker-compose festgelegt.
+
+FROM node:24-alpine AS deps
+WORKDIR /app
+RUN apk add --no-cache libc6-compat
+COPY package.json package-lock.json prisma.config.ts ./
+COPY prisma ./prisma
+# Platzhalter nur für "prisma generate" während des Builds – wird zur Laufzeit überschrieben
+ENV DATABASE_URL=postgresql://build:build@localhost:5432/build
+RUN npm ci --no-audit --no-fund
+
+FROM deps AS build
+WORKDIR /app
+COPY . .
+ENV NEXT_TELEMETRY_DISABLED=1
+RUN npm run build
+
+FROM node:24-alpine AS runtime
+WORKDIR /app
+# postgresql17-client: pg_dump für npm run backup
+RUN apk add --no-cache libc6-compat tini postgresql17-client \
+ && addgroup -S nexora && adduser -S nexora -G nexora
+ENV NODE_ENV=production NEXT_TELEMETRY_DISABLED=1 PORT=3000 HOSTNAME=0.0.0.0 UPLOAD_DIR=/data/uploads BACKUP_DIR=/data/backups
+COPY --from=build --chown=nexora:nexora /app ./
+RUN mkdir -p /data/uploads /data/backups && chown -R nexora:nexora /data
+USER nexora
+EXPOSE 3000
+ENTRYPOINT ["/sbin/tini", "--"]
+CMD ["npm", "run", "start"]

@@ -1,36 +1,53 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# NEXORA
 
-## Getting Started
+Team-Management-Plattform mit Web-Dashboard und Discord-Bot: Team, Rollen & Rechte, Kalender, Kanban-Aufgaben, Tickets (bidirektional mit Discord synchronisiert), Bewerbungen, Ankündigungen, interne Nachrichten, Dokumente, Analytics, Audit-Log und automatische Discord-Reports.
 
-First, run the development server:
+## Komponenten
+
+| Prozess | Start | Aufgabe |
+|---|---|---|
+| **web** | `npm run start` | Next.js-Dashboard + öffentliche Landingpage, Auth, API |
+| **bot** | `npm run bot` | discord.js-Bot: Slash-Commands, Ticket-/Bewerbungs-Sync, Outbox-Verarbeitung |
+| **worker** | `npm run worker` | Webhook-Report-Queue, Erinnerungen, Aufbewahrungsfristen |
+| **db** | PostgreSQL 17 | einzige Quelle der Wahrheit |
+
+## Schnellstart (Docker)
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+cp .env.example .env        # APP_URL, APP_ENCRYPTION_KEY, POSTGRES_PASSWORD, SEED_OWNER_* ausfüllen
+docker compose up -d --build
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Danach `http://<host>:3000/login` öffnen und mit dem Owner-Account anmelden. Details: [docs/INSTALLATION.md](docs/INSTALLATION.md).
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Lokale Entwicklung
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+```bash
+npm install
+cp .env.example .env
+npm run db:local            # eingebettetes PostgreSQL auf Port 54329 (separates Terminal)
+npx prisma migrate deploy && npm run db:seed
+npm run dev                 # http://localhost:3000
+npm run bot                 # optional, benötigt Discord-Token
+npm run worker              # optional
+```
 
-## Learn More
+## Qualitätssicherung
 
-To learn more about Next.js, take a look at the following resources:
+```bash
+npm run typecheck && npm run lint && npm test && npm run build
+```
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+## Dokumentation
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+- [Installation](docs/INSTALLATION.md)
+- [Konfiguration](docs/CONFIGURATION.md)
+- [Deployment](docs/DEPLOYMENT.md)
+- [Backup & Wiederherstellung](docs/BACKUP.md)
+- [Discord-Bot einrichten](docs/DISCORD_BOT_SETUP.md)
+- [Admin-Handbuch](docs/ADMIN_HANDBOOK.md)
+- [Architektur & Entscheidungen](docs/ARCHITECTURE.md)
 
-## Deploy on Vercel
+## Sicherheit
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+argon2id-Passwort-Hashing, serverseitige Sessions (nur Hash in der DB), CSRF-Schutz über Origin-Prüfung, Rate-Limiting und Brute-Force-Sperre, RBAC auf jeder Server-Action, verschlüsselt gespeicherte Secrets (AES-256-GCM), Secrets werden im Frontend nie vollständig angezeigt. Der Report-Webhook existiert ausschließlich als Umgebungsvariable `DISCORD_WEBHOOK_URL`.

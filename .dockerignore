@@ -1,0 +1,12 @@
+node_modules
+.next
+.data
+storage
+backups
+.env
+.env.*
+!.env.example
+.git
+coverage
+*.log
+src/generated

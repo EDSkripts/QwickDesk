@@ -6,7 +6,7 @@ import { NextResponse, type NextRequest } from "next/server";
  * im Data Access Layer jeder Seite/Action/Route.
  */
 const PUBLIC_PATHS = ["/", "/login", "/forgot-password", "/reset-password", "/forbidden"];
-const PUBLIC_PREFIXES = ["/api/auth/", "/api/internal/", "/api/health"];
+const PUBLIC_PREFIXES = ["/api/auth/", "/api/health"];
 
 export function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
