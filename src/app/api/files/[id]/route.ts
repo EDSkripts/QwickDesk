@@ -1,0 +1,38 @@
+import { NextResponse, type NextRequest } from "next/server";
+import { getCurrentUser, hasPerm } from "@/lib/auth/dal";
+import { db } from "@/lib/server/db";
+import { readStoredFile } from "@/lib/server/storage";
+import { canSeeDocument } from "@/lib/server/documents";
+
+/** Auslieferung von Anhängen – nur nach Berechtigungsprüfung am zugehörigen Objekt. */
+export async function GET(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
+  const user = await getCurrentUser();
+  if (!user) return NextResponse.json({ error: "Nicht angemeldet" }, { status: 401 });
+  const { id } = await params;
+  const att = await db.attachment.findUnique({ where: { id }, include: { document: true, task: { select: { id: true } } } });
+  if (!att) return NextResponse.json({ error: "Nicht gefunden" }, { status: 404 });
+
+  let allowed = false;
+  if (att.ticketMessageId) allowed = hasPerm(user, "tickets.view");
+  else if (att.taskId) allowed = hasPerm(user, "tasks.view");
+  else if (att.document) allowed = canSeeDocument(user, att.document);
+  if (!allowed) return NextResponse.json({ error: "Keine Berechtigung" }, { status: 403 });
+
+  if (!att.storagePath) {
+    if (att.externalUrl) return NextResponse.redirect(att.externalUrl);
+    return NextResponse.json({ error: "Datei nicht verfügbar" }, { status: 404 });
+  }
+  const data = await readStoredFile(att.storagePath);
+  const inline = att.mimeType.startsWith("image/") || att.mimeType === "application/pdf";
+  const download = req.nextUrl.searchParams.has("download");
+  return new NextResponse(new Uint8Array(data), {
+    headers: {
+      "Content-Type": att.mimeType,
+      "Content-Length": String(data.length),
+      "Content-Disposition": `${inline && !download ? "inline" : "attachment"}; filename*=UTF-8''${encodeURIComponent(att.filename)}`,
+      "X-Content-Type-Options": "nosniff",
+      "Content-Security-Policy": "default-src 'none'; img-src 'self'; style-src 'unsafe-inline'; sandbox",
+      "Cache-Control": "private, max-age=300",
+    },
+  });
+}
