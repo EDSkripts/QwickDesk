@@ -21,6 +21,7 @@ import * as invites from "./modules/invites";
 import * as stats from "./modules/stats";
 import * as tempChannels from "./modules/temp-channels";
 import * as social from "./modules/social";
+import * as waitingRoom from "./modules/waiting-room";
 
 /**
  * NEXORA Discord-Bot
@@ -75,6 +76,7 @@ async function route(i: Interaction) {
     if (scope === "rr" && action === "btn") return rr.onButton(i, a!, b!);
     if (scope === "poll" && action === "vote") return polls.onVote(i, a!, Number(b));
     if (scope === "captcha" && action === "start") return captcha.start(i);
+    if (scope === "wait" && action === "take") return waitingRoom.take(i, a!);
     if (scope === "captcha" && action === "enter") return captcha.openModal(i, a!);
     if (scope === "ticket" && action === "claim") return tickets.claim(i, a);
     if (scope === "ticket" && action === "close") return tickets.askClose(i, a!);
@@ -134,7 +136,11 @@ client.on(Events.GuildMemberRemove, (m) => {
 });
 client.on(Events.InviteCreate, (i) => invites.onInviteCreate(i));
 client.on(Events.InviteDelete, (i) => invites.onInviteDelete(i));
-client.on(Events.VoiceStateUpdate, (o, n) => void (inGuild(n.guild.id) && tempChannels.onVoiceState(o, n).catch((e) => recordError("bot", e, "Temporäre Kanäle"))));
+client.on(Events.VoiceStateUpdate, (o, n) => {
+  if (!inGuild(n.guild.id)) return;
+  void tempChannels.onVoiceState(o, n).catch((e) => recordError("bot", e, "Temporäre Kanäle"));
+  void waitingRoom.onVoiceState(o, n).catch((e) => recordError("bot", e, "Support-Warteraum"));
+});
 client.on(Events.ChannelDelete, (c) => void tempChannels.onChannelDelete(c.id).catch(() => undefined));
 client.on(Events.MessageReactionAdd, (r, u) => void rr.onReaction(r, u, true).catch((e) => recordError("bot", e, "Reaktionsrolle vergeben")));
 client.on(Events.MessageReactionRemove, (r, u) => void rr.onReaction(r, u, false).catch((e) => recordError("bot", e, "Reaktionsrolle entfernen")));
@@ -153,6 +159,7 @@ client.once(Events.ClientReady, async (c) => {
   if (g) {
     if (!(await invites.prime(g))) console.warn("[bot] Einladungen nicht lesbar – für die Einladungsnachverfolgung braucht der Bot „Server verwalten“.");
     await tempChannels.sweep().catch((e) => recordError("bot", e, "Temporäre Kanäle aufräumen"));
+    await waitingRoom.resume().catch((e) => recordError("bot", e, "Warteraum fortsetzen"));
   }
   await refreshGuildCache().catch((e) => recordError("bot", e, "Server-Cache laden"));
   await recordEvent({ type: "bot_started", category: "bot", module: "Discord-Bot", actor: SYSTEM_ACTOR, source: "SYSTEM", severity: "SUCCESS", summary: `Bot gestartet als ${c.user.tag}` });
@@ -186,6 +193,7 @@ client.once(Events.ClientReady, async (c) => {
 async function shutdown(signal: string) {
   console.log(`[bot] ${signal} – fahre herunter …`);
   loops.forEach(clearInterval);
+  waitingRoom.stop();
   await heartbeat(false).catch(() => undefined);
   await recordEvent({ type: "bot_stopped", category: "bot", module: "Discord-Bot", actor: SYSTEM_ACTOR, source: "SYSTEM", severity: "WARNING", summary: `Bot gestoppt (${signal})` }).catch(() => undefined);
   await client.destroy();

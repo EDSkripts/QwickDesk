@@ -18,10 +18,10 @@ RUN npm run build
 
 FROM node:24-alpine AS runtime
 WORKDIR /app
-# postgresql17-client: pg_dump für npm run backup
-RUN apk add --no-cache libc6-compat tini postgresql17-client \
+# postgresql17-client: pg_dump für npm run backup · ffmpeg: Wartemusik im Support-Warteraum
+RUN apk add --no-cache libc6-compat tini postgresql17-client ffmpeg \
  && addgroup -S nexora && adduser -S nexora -G nexora
-ENV NODE_ENV=production NEXT_TELEMETRY_DISABLED=1 PORT=3000 HOSTNAME=0.0.0.0 UPLOAD_DIR=/data/uploads BACKUP_DIR=/data/backups
+ENV NODE_ENV=production NEXT_TELEMETRY_DISABLED=1 FFMPEG_PATH=/usr/bin/ffmpeg PORT=3000 HOSTNAME=0.0.0.0 UPLOAD_DIR=/data/uploads BACKUP_DIR=/data/backups
 COPY --from=build --chown=nexora:nexora /app ./
 RUN mkdir -p /data/uploads /data/backups && chown -R nexora:nexora /data
 USER nexora

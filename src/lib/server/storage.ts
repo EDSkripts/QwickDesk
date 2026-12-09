@@ -69,6 +69,10 @@ export async function storeFile(file: File, opts?: { imagesOnly?: boolean; audio
   return { storagePath: rel, mimeType: mime, size: file.size, filename };
 }
 
+export function storedFilePath(rel: string) {
+  return safeAbs(rel);
+}
+
 function safeAbs(rel: string) {
   const abs = path.resolve(UPLOAD_ROOT, rel);
   if (!abs.startsWith(UPLOAD_ROOT + path.sep)) throw new UploadError("Ungültiger Pfad");
