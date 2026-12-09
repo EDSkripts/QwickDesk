@@ -34,6 +34,7 @@ export function loadIndicator(open: number, max: number) {
 
 const text = (content: string) => ({ type: T.TextDisplay, content });
 const sep = (divider = true, spacing: 1 | 2 = 1) => ({ type: T.Separator, divider, spacing });
+const TEXT_LIMIT = 3950; // Discord erlaubt 4000 Zeichen Text pro Nachricht – etwas Puffer
 const clip = (s: string, n: number) => (s.length > n ? s.slice(0, n - 1) + "…" : s);
 
 export function buildTicketPanel(
@@ -51,36 +52,42 @@ export function buildTicketPanel(
     sep(true, 2),
   ];
 
-  // Kategorien – bei vielen Einträgen zusammengefasst, um das Komponentenlimit (40) einzuhalten
-  const blocks = categories.map((c, i) => {
-    const body = c.panelText?.trim() || c.description?.trim() || "";
-    return `### ${c.emoji ? `${c.emoji} ` : ""}${i + 1} | ${c.label.toUpperCase()}${body ? `\n${clip(body, 350)}` : ""}`;
-  });
-  if (categories.length <= 8) blocks.forEach((b, i) => { inner.push(text(b)); if (i < blocks.length - 1) inner.push(sep(true, 1)); });
-  else inner.push(text(clip(blocks.join("\n\n"), 2000)));
-
+  // Feste Textteile zuerst – die Kategorien teilen sich das restliche Budget (Discord: max. 4000 Zeichen gesamt)
   const rules = s.panelRules.split("\n").map((l) => l.trim()).filter(Boolean);
-  if (rules.length || s.panelSignature.trim()) {
-    inner.push(sep(true, 2));
-    inner.push(text([
-      rules.length ? `**⚠️ Bitte beachte:**\n${rules.slice(0, 8).map((r) => `> ${clip(r, 150)}`).join("\n")}` : "",
-      s.panelSignature.trim() ? fillTemplate(s.panelSignature.trim(), vars) : "",
-    ].filter(Boolean).join("\n\n")));
-  }
-
+  const rulesText = rules.length || s.panelSignature.trim()
+    ? [
+        rules.length ? `**⚠️ Bitte beachte:**\n${rules.slice(0, 8).map((r) => `> ${clip(r, 150)}`).join("\n")}` : "",
+        s.panelSignature.trim() ? clip(fillTemplate(s.panelSignature.trim(), vars), 200) : "",
+      ].filter(Boolean).join("\n\n")
+    : "";
   const withCapacity = categories.filter((c) => c.maxOpen > 0);
-  if (s.panelShowLoad && withCapacity.length) {
-    inner.push(sep(true, 2));
-    inner.push(text([
-      "### 📊 Ticket-Auslastung",
-      clip(s.panelLoadText, 400),
-      "",
-      ...withCapacity.map((c) => {
-        const l = loadIndicator(c.open, c.maxOpen);
-        return `${l.icon} **${c.label.toUpperCase()}** · ${l.label} \`${c.open}/${c.maxOpen}\` ${l.bar} ${l.pct} %${c.blockWhenFull && l.pct >= 100 ? " · _keine neuen Tickets_" : ""}`;
-      }),
-    ].join("\n")));
-  }
+  const loadText = s.panelShowLoad && withCapacity.length
+    ? clip([
+        "### 📊 Ticket-Auslastung",
+        clip(s.panelLoadText, 300),
+        "",
+        ...withCapacity.map((c) => {
+          const l = loadIndicator(c.open, c.maxOpen);
+          return `${l.icon} **${clip(c.label.toUpperCase(), 40)}** · ${l.label} \`${c.open}/${c.maxOpen}\` ${l.bar} ${l.pct} %${c.blockWhenFull && l.pct >= 100 ? " · _keine neuen Tickets_" : ""}`;
+        }),
+      ].join("\n"), 1200)
+    : "";
+  const footer = opts.updatedAt ? `-# Zuletzt aktualisiert <t:${Math.floor(opts.updatedAt.getTime() / 1000)}:R>` : "";
+  const hint = opts.interactive ? "" : "-# ▾ Im echten Panel wählen User hier über ein Auswahlmenü ihre Kategorie.";
+  const used = [header.content, rulesText, loadText, footer, hint].reduce((n, t) => n + t.length, 0);
+  const budget = Math.max(400, TEXT_LIMIT - used);
+
+  // Kategorien – bei vielen Einträgen zusammengefasst, um das Komponentenlimit (40) einzuhalten
+  const titles = categories.map((c, i) => `### ${c.emoji ? `${c.emoji} ` : ""}${i + 1} | ${clip(c.label.toUpperCase(), 60)}`);
+  const bodies = categories.map((c) => c.panelText?.trim() || c.description?.trim() || "");
+  const fixed = titles.reduce((n, t) => n + t.length + 3, 0);
+  const perBody = categories.length ? Math.max(30, Math.floor((budget - fixed) / categories.length)) : 0;
+  const blocks = titles.map((t, i) => (bodies[i] ? `${t}\n${clip(bodies[i], Math.min(350, perBody))}` : t));
+  if (categories.length <= 8) blocks.forEach((b, i) => { inner.push(text(b)); if (i < blocks.length - 1) inner.push(sep(true, 1)); });
+  else inner.push(text(clip(blocks.join("\n\n"), budget)));
+
+  if (rulesText) { inner.push(sep(true, 2)); inner.push(text(rulesText)); }
+  if (loadText) { inner.push(sep(true, 2)); inner.push(text(loadText)); }
 
   if (opts.hasBanner) inner.push({ type: T.MediaGallery, items: [{ media: { url: `attachment://${BANNER_FILE}` } }] });
 
@@ -102,10 +109,10 @@ export function buildTicketPanel(
         }),
       }],
     });
-  } else if (!opts.interactive) {
-    inner.push(text("-# ▾ Im echten Panel wählen User hier über ein Auswahlmenü ihre Kategorie."));
+  } else if (hint) {
+    inner.push(text(hint));
   }
-  if (opts.updatedAt) inner.push(text(`-# Zuletzt aktualisiert <t:${Math.floor(opts.updatedAt.getTime() / 1000)}:R>`));
+  if (footer) inner.push(text(footer));
 
   return { flags: IS_COMPONENTS_V2, components: [{ type: T.Container, accent_color: color, components: inner }] };
 }

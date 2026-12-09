@@ -109,3 +109,15 @@ export const savePanelDesign = secureAction(
     return { ok: true, message: publish ? "Auftrag an den Bot übergeben – das Panel erscheint bzw. aktualisiert sich, sobald der Bot online ist." : "Panel gespeichert." };
   },
 );
+
+export const publishCaptchaPanel = secureAction("bot.configure", z.object({}), async (_i, user) => {
+  await enqueueDiscord("captcha.publish", {}, `captcha-publish:${Math.floor(Date.now() / 5_000)}`);
+  await recordEvent({ type: "captcha_published", category: "bot", module: "Captcha", actor: actorOf(user), source: "WEB", report: false, summary: "Captcha-Nachricht wird veröffentlicht" });
+  return { ok: true, message: "Auftrag an den Bot übergeben." };
+});
+
+export const liftLockdown = secureAction("bot.configure", z.object({}), async (_i, user) => {
+  await enqueueDiscord("antiraid.unlock", {}, `antiraid-unlock:${Math.floor(Date.now() / 5_000)}`);
+  await recordEvent({ type: "lockdown_lifted", category: "security", module: "Anti-Raid", actor: actorOf(user), source: "WEB", summary: "Lockdown manuell aufgehoben" });
+  return { ok: true, message: "Der Bot gibt die Kanäle wieder frei." };
+});

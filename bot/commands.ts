@@ -32,6 +32,7 @@ export const COMMANDS = [
     .addStringOption((o) => o.setName("antworten").setDescription("Antworten, getrennt mit ; (2–10)").setRequired(true).setMaxLength(900))
     .addIntegerOption((o) => o.setName("dauer").setDescription("Laufzeit in Stunden (0 = unbegrenzt, Standard 24)").setMinValue(0).setMaxValue(720))
     .addBooleanOption((o) => o.setName("mehrfach").setDescription("Mehrfachauswahl erlauben")),
+  ...moderationCommands(),
   new SlashCommandBuilder().setName("system-status").setDescription("Status von Dashboard, Bot und Worker").setDMPermission(false),
   new SlashCommandBuilder().setName("setup").setDescription("Bot-Einrichtung (Administratoren)").setDMPermission(false)
     .setDefaultMemberPermissions(PermissionFlagsBits.Administrator)
@@ -43,3 +44,37 @@ export const COMMANDS = [
         { name: "Termine", value: "calendarChannelId" }, { name: "Ankündigungen", value: "announcementChannelId" }, { name: "Team-Benachrichtigungen", value: "notificationChannelId" },
         { name: "Bot-Log", value: "logChannelId" }))),
 ].map((c) => c.toJSON());
+
+function moderationCommands() {
+  const P = PermissionFlagsBits;
+  const base = (name: string, desc: string, perm: bigint) => new SlashCommandBuilder().setName(name).setDescription(desc).setDMPermission(false).setDefaultMemberPermissions(perm);
+  return [
+    base("warn", "Mitglied verwarnen", P.ModerateMembers)
+      .addUserOption((o) => o.setName("nutzer").setDescription("Mitglied").setRequired(true))
+      .addStringOption((o) => o.setName("grund").setDescription("Grund").setRequired(true).setMaxLength(400)),
+    base("warnings", "Fallakte eines Mitglieds anzeigen", P.ModerateMembers)
+      .addUserOption((o) => o.setName("nutzer").setDescription("Mitglied").setRequired(true)),
+    base("timeout", "Mitglied in den Timeout schicken", P.ModerateMembers)
+      .addUserOption((o) => o.setName("nutzer").setDescription("Mitglied").setRequired(true))
+      .addIntegerOption((o) => o.setName("dauer").setDescription("Dauer in Minuten (max. 40320 = 28 Tage)").setRequired(true).setMinValue(1).setMaxValue(40320))
+      .addStringOption((o) => o.setName("grund").setDescription("Grund").setMaxLength(400)),
+    base("untimeout", "Timeout aufheben", P.ModerateMembers)
+      .addUserOption((o) => o.setName("nutzer").setDescription("Mitglied").setRequired(true))
+      .addStringOption((o) => o.setName("grund").setDescription("Grund").setMaxLength(400)),
+    base("kick", "Mitglied kicken", P.KickMembers)
+      .addUserOption((o) => o.setName("nutzer").setDescription("Mitglied").setRequired(true))
+      .addStringOption((o) => o.setName("grund").setDescription("Grund").setMaxLength(400)),
+    base("ban", "Mitglied bannen", P.BanMembers)
+      .addUserOption((o) => o.setName("nutzer").setDescription("Mitglied").setRequired(true))
+      .addStringOption((o) => o.setName("grund").setDescription("Grund").setMaxLength(400))
+      .addIntegerOption((o) => o.setName("loeschen_tage").setDescription("Nachrichten der letzten X Tage löschen (0–7)").setMinValue(0).setMaxValue(7)),
+    base("unban", "Bann aufheben", P.BanMembers)
+      .addStringOption((o) => o.setName("nutzer_id").setDescription("Discord-Nutzer-ID").setRequired(true))
+      .addStringOption((o) => o.setName("grund").setDescription("Grund").setMaxLength(400)),
+    base("clear", "Nachrichten in diesem Kanal löschen", P.ManageMessages)
+      .addIntegerOption((o) => o.setName("anzahl").setDescription("Anzahl (1–100)").setRequired(true).setMinValue(1).setMaxValue(100))
+      .addUserOption((o) => o.setName("nutzer").setDescription("Nur Nachrichten dieses Mitglieds")),
+    base("case", "Moderationsfall anzeigen", P.ModerateMembers)
+      .addIntegerOption((o) => o.setName("nummer").setDescription("Fallnummer").setRequired(true).setMinValue(1)),
+  ];
+}

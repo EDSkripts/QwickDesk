@@ -11,6 +11,9 @@ import * as rr from "./modules/reaction-roles";
 import { sendEmbed } from "./modules/embeds";
 import * as polls from "./modules/polls";
 import { syncCommands } from "./modules/custom-commands";
+import * as moderation from "./modules/moderation";
+import * as captcha from "./modules/captcha";
+import * as antiRaid from "./modules/anti-raid";
 import { textChannel } from "./modules/common";
 
 /**
@@ -46,6 +49,15 @@ const HANDLERS: Record<string, (p: P) => Promise<string | void>> = {
   "panel.refresh": async () => { tickets.schedulePanelRefresh(0); return "eingeplant"; },
   "modules.reload": async () => { await reloadModuleState(); await syncCommands(); return "Module neu geladen"; },
   "commands.sync": async () => syncCommands(),
+  "mod.action": async (p) => {
+    const c = await moderation.perform({
+      targetId: String(p.targetId), type: p.type as moderation.ModRequest["type"], reason: String(p.reason), durationMin: Number(p.durationMin ?? 60),
+      moderator: { id: (p.moderatorId as string | null) ?? null, tag: String(p.moderatorTag ?? "Dashboard") }, source: "WEB",
+    });
+    return `Fall #${c.number}`;
+  },
+  "captcha.publish": async () => captcha.publish(),
+  "antiraid.unlock": async () => antiRaid.unlock(true),
   "poll.publish": async (p) => polls.publish(String(p.pollId)),
   "poll.render": async (p) => polls.publish(String(p.pollId)),
   "rr.publish": async (p) => rr.publish(String(p.panelId)),

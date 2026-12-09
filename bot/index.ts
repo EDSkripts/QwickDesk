@@ -13,6 +13,10 @@ import * as welcome from "./modules/welcome";
 import * as rr from "./modules/reaction-roles";
 import * as polls from "./modules/polls";
 import * as customCmds from "./modules/custom-commands";
+import * as moderation from "./modules/moderation";
+import * as antiRaid from "./modules/anti-raid";
+import * as captcha from "./modules/captcha";
+import * as automations from "./modules/automations";
 
 /**
  * NEXORA Discord-Bot
@@ -47,6 +51,7 @@ const COMMANDS: Record<string, (i: import("discord.js").ChatInputCommandInteract
   "system-status": (i) => team.systemStatusCommand(i),
   setup: (i) => team.setupCommand(i),
   umfrage: (i) => polls.command(i),
+  ...Object.fromEntries(moderation.MOD_COMMANDS.map((n) => [n, (i: import("discord.js").ChatInputCommandInteraction) => moderation.command(i)])),
 };
 
 async function route(i: Interaction) {
@@ -64,6 +69,8 @@ async function route(i: Interaction) {
   if (i.isButton()) {
     if (scope === "rr" && action === "btn") return rr.onButton(i, a!, b!);
     if (scope === "poll" && action === "vote") return polls.onVote(i, a!, Number(b));
+    if (scope === "captcha" && action === "start") return captcha.start(i);
+    if (scope === "captcha" && action === "enter") return captcha.openModal(i, a!);
     if (scope === "ticket" && action === "claim") return tickets.claim(i, a);
     if (scope === "ticket" && action === "close") return tickets.askClose(i, a!);
     if (scope === "ticket" && action === "reopen") return tickets.reopen(i, a!);
@@ -72,6 +79,7 @@ async function route(i: Interaction) {
     if (scope === "app" && (action === "accept" || action === "reject" || action === "review")) return apps.onDecisionButton(i, action, a!);
   }
   if (i.isModalSubmit()) {
+    if (scope === "captcha" && action === "modal") return captcha.submit(i, a!);
     if (scope === "ticket" && action === "modal") return tickets.onTicketModal(i, a!);
     if (scope === "ticket" && action === "closemodal") return tickets.close(i, a, i.fields.getTextInputValue("reason") || null);
     if (scope === "app" && action === "modal") return apps.onApplicationModal(i, a!, Number(b));
@@ -91,12 +99,28 @@ client.on(Events.InteractionCreate, async (i) => {
   }
 });
 
+const inGuild = (id: string) => !guildId() || id === guildId();
 client.on(Events.MessageCreate, (m) => void tickets.onMessage(m).catch((e) => recordError("bot", e, "Ticket-Nachricht synchronisieren")));
+// Module: Filter → Spam-Schutz → Auto-Antworten (bricht ab, sobald eine Stufe die Nachricht behandelt hat)
+client.on(Events.MessageCreate, (m) => {
+  if (!m.inGuild() || m.author.bot || !inGuild(m.guildId)) return;
+  void (async () => {
+    if (await moderation.filterMessage(m)) return;
+    if (await antiRaid.onMessage(m)) return;
+    await automations.onMessage(m);
+  })().catch((e) => recordError("bot", e, "Nachrichten-Module"));
+});
 client.on(Events.MessageUpdate, (_o, m) => void tickets.onMessageUpdate(m).catch((e) => recordError("bot", e, "Ticket-Nachricht aktualisieren")));
 client.on(Events.MessageDelete, (m) => void tickets.onMessageDelete(m.id).catch(() => undefined));
 client.on(Events.ChannelDelete, (c) => void tickets.onChannelDelete(c.id).catch((e) => recordError("bot", e, "Ticketkanal gelöscht")));
-const inGuild = (id: string) => !guildId() || id === guildId();
-client.on(Events.GuildMemberAdd, (m) => void (inGuild(m.guild.id) && welcome.onMemberJoin(m).catch((e) => recordError("bot", e, "Begrüßung"))));
+client.on(Events.GuildMemberAdd, (m) => {
+  if (!inGuild(m.guild.id)) return;
+  void (async () => {
+    if (await antiRaid.onMemberJoin(m)) return; // gekickt
+    const pending = await captcha.onMemberJoin(m);
+    await welcome.onMemberJoin(m, { skipRoles: pending });
+  })().catch((e) => recordError("bot", e, "Mitglied beigetreten"));
+});
 client.on(Events.GuildMemberRemove, (m) => void (inGuild(m.guild.id) && welcome.onMemberLeave(m).catch((e) => recordError("bot", e, "Abschied"))));
 client.on(Events.MessageReactionAdd, (r, u) => void rr.onReaction(r, u, true).catch((e) => recordError("bot", e, "Reaktionsrolle vergeben")));
 client.on(Events.MessageReactionRemove, (r, u) => void rr.onReaction(r, u, false).catch((e) => recordError("bot", e, "Reaktionsrolle entfernen")));
@@ -129,6 +153,12 @@ client.once(Events.ClientReady, async (c) => {
     // Modul-Konfiguration regelmäßig nachladen (falls ein Outbox-Auftrag verloren ging)
     setInterval(() => void reloadModuleState().catch(() => undefined), 60_000),
     setInterval(() => void polls.closeExpired().catch((e) => recordError("bot", e, "Umfragen schließen")), 30_000),
+    setInterval(() => {
+      void automations.tick().catch((e) => recordError("bot", e, "Geplante Nachrichten"));
+      void captcha.kickUnverified().catch((e) => recordError("bot", e, "Captcha-Aufräumen"));
+      void antiRaid.unlock().catch((e) => recordError("bot", e, "Lockdown beenden"));
+      antiRaid.sweep();
+    }, 60_000),
   ];
 });
 
