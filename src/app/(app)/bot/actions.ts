@@ -1,0 +1,111 @@
+"use server";
+
+import { z } from "zod";
+import type { Prisma } from "@/generated/prisma/client";
+import { ActionError, secureAction } from "@/lib/auth/action";
+import { actorOf } from "@/lib/auth/dal";
+import { db } from "@/lib/server/db";
+import { recordEvent } from "@/lib/server/events";
+import { enqueueDiscord } from "@/lib/server/notify";
+import { deleteStoredFile } from "@/lib/server/storage";
+import { reloadModules } from "@/lib/server/bot-modules";
+import { MODULES, MODULE_KEYS, parseModuleConfig, type ModuleKey } from "@/lib/bot/modules";
+
+const moduleKey = z.enum(MODULE_KEYS as [ModuleKey, ...ModuleKey[]]);
+
+export const toggleModule = secureAction("bot.configure", z.object({ key: moduleKey, enabled: z.boolean() }), async ({ key, enabled }, user) => {
+  const existing = await db.botModule.findUnique({ where: { key } });
+  const config = parseModuleConfig(key, existing?.config) as Prisma.InputJsonValue;
+  await db.botModule.upsert({ where: { key }, create: { key, enabled, config, updatedById: user.id }, update: { enabled, updatedById: user.id } });
+  await recordEvent({
+    type: enabled ? "bot_module_enabled" : "bot_module_disabled", category: "bot", module: "Bot-Einstellungen", actor: actorOf(user), source: "WEB",
+    summary: `Modul „${MODULES[key].label}“ ${enabled ? "aktiviert" : "deaktiviert"}`, audit: { action: enabled ? "enable" : "disable", entityType: "BotModule", entityId: key },
+  });
+  await reloadModules();
+  return { ok: true, message: `${MODULES[key].label} ${enabled ? "aktiviert" : "deaktiviert"}.` };
+});
+
+export const saveModuleConfig = secureAction(
+  "bot.configure",
+  z.object({ key: moduleKey, config: z.record(z.string(), z.unknown()) }),
+  async ({ key, config }, user) => {
+    const r = MODULES[key].schema.safeParse(config);
+    if (!r.success) {
+      const issue = r.error.issues[0];
+      throw new ActionError(`Ungültige Eingabe${issue?.path.length ? ` bei „${issue.path.join(".")}“` : ""}: ${issue?.message ?? "unbekannt"}`);
+    }
+    const data = r.data as Prisma.InputJsonValue;
+    const before = await db.botModule.findUnique({ where: { key } });
+    await db.botModule.upsert({ where: { key }, create: { key, enabled: false, config: data, updatedById: user.id }, update: { config: data, updatedById: user.id } });
+    await recordEvent({
+      type: "bot_module_configured", category: "bot", module: "Bot-Einstellungen", actor: actorOf(user), source: "WEB",
+      summary: `Modul „${MODULES[key].label}“ konfiguriert`,
+      audit: { action: "update", entityType: "BotModule", entityId: key, oldValue: (before?.config ?? null) as Prisma.InputJsonValue, newValue: data },
+    });
+    await reloadModules();
+    return { ok: true, message: "Gespeichert – der Bot übernimmt die Änderungen in wenigen Sekunden." };
+  },
+);
+
+export const deleteAsset = secureAction("bot.configure", z.object({ id: z.string() }), async ({ id }, user) => {
+  const asset = await db.botAsset.findUnique({ where: { id } });
+  if (!asset) throw new ActionError("Datei nicht gefunden.");
+  // Verwendungen entfernen (Panel-Banner, Begrüßungsbild, Warteraum-Playlist)
+  await db.discordSettings.updateMany({ where: { panelBannerAssetId: id }, data: { panelBannerAssetId: null } });
+  for (const key of ["welcome", "waitingRoom"] as const) {
+    const m = await db.botModule.findUnique({ where: { key } });
+    if (!m) continue;
+    const cfg = parseModuleConfig(key, m.config) as Record<string, unknown>;
+    if (key === "welcome") {
+      const w = cfg.welcome as { imageAssetId: string | null };
+      if (w.imageAssetId === id) w.imageAssetId = null;
+    } else {
+      cfg.playlist = (cfg.playlist as string[]).filter((x) => x !== id);
+    }
+    await db.botModule.update({ where: { key }, data: { config: cfg as Prisma.InputJsonValue } });
+  }
+  await db.botAsset.delete({ where: { id } });
+  await deleteStoredFile(asset.storagePath);
+  await recordEvent({ type: "bot_asset_deleted", category: "bot", module: "Bot-Einstellungen", actor: actorOf(user), source: "WEB", report: false, summary: `Bot-Datei „${asset.name}“ gelöscht`, audit: { action: "delete", entityType: "BotAsset", entityId: id } });
+  await reloadModules();
+  return { ok: true, message: "Datei gelöscht." };
+});
+
+// ───────────── Ticket-Panel ─────────────
+
+const snowflake = z.string().trim().regex(/^\d{17,20}$/, "Ungültige Discord-ID");
+const optId = snowflake.optional().or(z.literal("").transform(() => undefined));
+
+export const savePanelDesign = secureAction(
+  "bot.configure",
+  z.object({
+    panelChannelId: optId,
+    panelTitle: z.string().trim().min(3).max(100),
+    panelDescription: z.string().trim().min(3).max(600),
+    panelColor: z.string().regex(/^#[0-9a-fA-F]{6}$/),
+    panelRules: z.string().max(1200),
+    panelSignature: z.string().max(200),
+    panelShowLoad: z.boolean(),
+    panelLoadText: z.string().max(400),
+    panelShowLogo: z.boolean(),
+    panelBannerAssetId: z.string().nullable(),
+    publish: z.boolean().default(false),
+  }),
+  async ({ publish, ...input }, user) => {
+    if (publish && !input.panelChannelId) throw new ActionError("Bitte zuerst einen Kanal für das Ticket-Panel wählen.");
+    if (input.panelBannerAssetId && !(await db.botAsset.findFirst({ where: { id: input.panelBannerAssetId, kind: "image" } }))) throw new ActionError("Banner-Bild nicht gefunden.");
+    await db.discordSettings.upsert({
+      where: { id: "default" },
+      create: { id: "default", ...input, panelChannelId: input.panelChannelId ?? null },
+      update: { ...input, panelChannelId: input.panelChannelId ?? null },
+    });
+    if (publish) await enqueueDiscord("panel.publish", { requestedBy: user.displayName }, `panel-publish:${Math.floor(Date.now() / 10_000)}`);
+    else await enqueueDiscord("settings.reload", {}, `settings-reload:${Math.floor(Date.now() / 5_000)}`);
+    await recordEvent({
+      type: publish ? "panel_published" : "panel_updated", category: "bot", module: "Ticket-Panel", actor: actorOf(user), source: "WEB", report: publish,
+      summary: publish ? "Ticket-Panel wird in Discord veröffentlicht/aktualisiert" : "Ticket-Panel-Design gespeichert",
+      audit: { action: publish ? "publish" : "update", entityType: "DiscordSettings", newValue: input },
+    });
+    return { ok: true, message: publish ? "Auftrag an den Bot übergeben – das Panel erscheint bzw. aktualisiert sich, sobald der Bot online ist." : "Panel gespeichert." };
+  },
+);

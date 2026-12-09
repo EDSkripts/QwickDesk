@@ -34,7 +34,13 @@ const MAGIC: [string, number[]][] = [
   ["application/zip", [0x50, 0x4b, 0x03, 0x04]],
 ];
 
+/** Audio nur für Bot-Assets (Warteraum-Musik) */
+export const AUDIO_MIME: Record<string, string> = { "audio/mpeg": "mp3", "audio/ogg": "ogg", "audio/wav": "wav", "audio/x-wav": "wav" };
+
 function magicOk(mime: string, buf: Buffer) {
+  if (mime === "audio/mpeg") return buf.subarray(0, 3).toString() === "ID3" || (buf[0] === 0xff && (buf[1] & 0xe0) === 0xe0);
+  if (mime === "audio/ogg") return buf.subarray(0, 4).toString() === "OggS";
+  if (mime === "audio/wav" || mime === "audio/x-wav") return buf.subarray(0, 4).toString() === "RIFF" && buf.subarray(8, 12).toString() === "WAVE";
   if (mime === "image/webp") return buf.subarray(0, 4).toString() === "RIFF" && buf.subarray(8, 12).toString() === "WEBP";
   if (mime.startsWith("application/vnd.openxmlformats")) mime = "application/zip";
   const sig = MAGIC.find(([m]) => m === mime);
@@ -44,13 +50,13 @@ function magicOk(mime: string, buf: Buffer) {
 
 export class UploadError extends Error {}
 
-export async function storeFile(file: File, opts?: { imagesOnly?: boolean; maxBytes?: number }) {
+export async function storeFile(file: File, opts?: { imagesOnly?: boolean; audioOnly?: boolean; maxBytes?: number }) {
   const max = opts?.maxBytes ?? MAX_UPLOAD_BYTES;
   if (file.size === 0) throw new UploadError("Leere Datei.");
   if (file.size > max) throw new UploadError(`Datei ist zu groß (max. ${Math.round(max / 1024 / 1024)} MB).`);
   const mime = file.type || "application/octet-stream";
-  const ext = ALLOWED_MIME[mime];
-  if (!ext || (opts?.imagesOnly && !mime.startsWith("image/"))) throw new UploadError("Dateityp nicht erlaubt.");
+  const ext = opts?.audioOnly ? AUDIO_MIME[mime] : ALLOWED_MIME[mime];
+  if (!ext || (opts?.imagesOnly && !mime.startsWith("image/"))) throw new UploadError(opts?.audioOnly ? "Nur MP3, OGG oder WAV erlaubt." : "Dateityp nicht erlaubt.");
   const buf = Buffer.from(await file.arrayBuffer());
   if (!magicOk(mime, buf)) throw new UploadError("Dateiinhalt passt nicht zum Dateityp.");
 

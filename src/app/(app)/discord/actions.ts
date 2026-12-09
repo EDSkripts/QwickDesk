@@ -17,7 +17,7 @@ const bool = z.coerce.boolean().default(false);
 const CHANNEL_KEYS = ["ticketCategoryId", "ticketLogChannelId", "transcriptChannelId", "applicationChannelId", "notificationChannelId", "calendarChannelId", "announcementChannelId", "logChannelId"] as const;
 
 export const saveDiscordSettings = secureAction(
-  "discord.manage",
+  "bot.configure",
   z.object({
     guildId: optId, clientId: optId,
     botToken: z.string().trim().max(200).optional(),
@@ -47,57 +47,43 @@ export const saveDiscordSettings = secureAction(
   },
 );
 
-export const removeBotToken = secureAction("discord.manage", z.object({}), async (_i, user) => {
+export const removeBotToken = secureAction("bot.configure", z.object({}), async (_i, user) => {
   await db.discordSettings.update({ where: { id: "default" }, data: { botTokenEnc: null } });
   await recordEvent({ type: "discord_token_removed", category: "security", module: "Discord", actor: actorOf(user), source: "WEB", summary: "Gespeicherter Bot-Token entfernt", audit: { action: "delete", entityType: "DiscordSettings" } });
   return { ok: true, message: "Token entfernt – der Bot nutzt nun DISCORD_BOT_TOKEN aus der Umgebung (falls gesetzt)." };
 });
 
-export const savePanel = secureAction(
-  "discord.manage",
-  z.object({
-    panelChannelId: optId,
-    panelTitle: z.string().trim().min(3).max(100),
-    panelDescription: z.string().trim().min(3).max(2000),
-    panelColor: z.string().regex(/^#[0-9a-fA-F]{6}$/),
-    publish: z.boolean().default(false),
-  }),
-  async ({ publish, ...input }, user) => {
-    if (publish && !input.panelChannelId) throw new ActionError("Bitte zuerst einen Kanal für das Ticketpanel festlegen.");
-    await db.discordSettings.update({ where: { id: "default" }, data: { ...input, panelChannelId: input.panelChannelId ?? null } });
-    if (publish) await enqueueDiscord("panel.publish", { requestedBy: user.displayName }, `panel-publish:${Math.floor(Date.now() / 10_000)}`);
-    await recordEvent({ type: publish ? "panel_published" : "panel_updated", category: "bot", module: "Discord", actor: actorOf(user), source: "WEB", report: publish, summary: publish ? "Ticketpanel wird in Discord veröffentlicht" : "Ticketpanel-Texte gespeichert", audit: { action: publish ? "publish" : "update", entityType: "DiscordSettings", newValue: input } });
-    return { ok: true, message: publish ? "Auftrag an den Bot übergeben – das Panel erscheint, sobald der Bot online ist." : "Panel gespeichert." };
-  },
-);
-
 export const saveTicketCategory = secureAction(
-  "discord.manage",
+  "bot.configure",
   z.object({
     id: z.string().optional(),
     key: z.string().trim().toLowerCase().regex(/^[a-z0-9-]{2,32}$/, "Schlüssel: a–z, 0–9, - (2–32 Zeichen)"),
     label: z.string().trim().min(2).max(80),
     description: z.string().trim().max(100).optional(),
-    emoji: z.string().trim().max(8).optional(),
+    emoji: z.string().trim().max(60).optional(),
     discordCategoryId: optId,
     supportRoleIds: idList,
     active: bool,
+    panelText: z.string().trim().max(400).optional(),
+    maxOpen: z.coerce.number().int().min(0).max(500).default(0),
+    blockWhenFull: bool,
   }),
   async (input, user) => {
     const dup = await db.ticketCategory.findFirst({ where: { key: input.key, ...(input.id ? { id: { not: input.id } } : {}) } });
     if (dup) throw new ActionError("Schlüssel bereits vergeben.");
-    const data = { key: input.key, label: input.label, description: input.description ?? null, emoji: input.emoji ?? null, discordCategoryId: input.discordCategoryId ?? null, supportRoleIds: input.supportRoleIds, active: input.active };
+    const data = { key: input.key, label: input.label, description: input.description ?? null, emoji: input.emoji ?? null, discordCategoryId: input.discordCategoryId ?? null, supportRoleIds: input.supportRoleIds, active: input.active, panelText: input.panelText ?? null, maxOpen: input.maxOpen, blockWhenFull: input.blockWhenFull };
     if (input.id) await db.ticketCategory.update({ where: { id: input.id }, data });
     else {
       if ((await db.ticketCategory.count()) >= 25) throw new ActionError("Discord erlaubt maximal 25 Optionen im Auswahlmenü.");
       await db.ticketCategory.create({ data: { ...data, position: (await db.ticketCategory.count()) * 10 } });
     }
     await recordEvent({ type: "ticket_category_saved", category: "tickets", module: "Tickets", actor: actorOf(user), source: "WEB", report: false, summary: `Ticketkategorie „${input.label}“ gespeichert`, audit: { action: input.id ? "update" : "create", entityType: "TicketCategory", entityId: input.id, newValue: data } });
-    return { ok: true, message: "Kategorie gespeichert – Panel neu veröffentlichen, um Discord zu aktualisieren." };
+    await enqueueDiscord("panel.refresh", {}, `panel-refresh:${Math.floor(Date.now() / 10_000)}`);
+    return { ok: true, message: "Kategorie gespeichert – ein veröffentlichtes Panel aktualisiert der Bot automatisch." };
   },
 );
 
-export const deleteTicketCategory = secureAction("discord.manage", z.object({ id: z.string() }), async ({ id }, user) => {
+export const deleteTicketCategory = secureAction("bot.configure", z.object({ id: z.string() }), async ({ id }, user) => {
   const c = await db.ticketCategory.findUnique({ where: { id }, include: { _count: { select: { tickets: true } } } });
   if (!c) throw new ActionError("Kategorie nicht gefunden.");
   if (c._count.tickets) throw new ActionError("Kategorie hat Tickets – bitte deaktivieren statt löschen.");
@@ -107,7 +93,7 @@ export const deleteTicketCategory = secureAction("discord.manage", z.object({ id
 });
 
 export const saveRoleMapping = secureAction(
-  "discord.manage",
+  "bot.configure",
   z.object({ roleSyncEnabled: z.boolean(), mapping: z.array(z.object({ roleId: z.string(), discordRoleId: optId })).max(100) }),
   async ({ roleSyncEnabled, mapping }, user) => {
     const ids = mapping.map((m) => m.discordRoleId).filter(Boolean);
@@ -121,7 +107,7 @@ export const saveRoleMapping = secureAction(
   },
 );
 
-export const triggerFullRoleSync = secureAction("discord.manage", z.object({}), async (_i, user) => {
+export const triggerFullRoleSync = secureAction("bot.configure", z.object({}), async (_i, user) => {
   const s = await db.discordSettings.findUnique({ where: { id: "default" } });
   if (!s?.roleSyncEnabled) throw new ActionError("Rollen-Synchronisation ist deaktiviert.");
   await enqueueDiscord("role.sync_all", { requestedBy: user.displayName }, `role-sync-all:${Math.floor(Date.now() / 60_000)}`);
@@ -132,4 +118,15 @@ export const triggerFullRoleSync = secureAction("discord.manage", z.object({}), 
 export const refreshGuildCache = secureAction("discord.view", z.object({}), async () => {
   await enqueueDiscord("guild.refresh", {}, `guild-refresh:${Math.floor(Date.now() / 30_000)}`);
   return { ok: true, message: "Der Bot aktualisiert Kanäle und Rollen in wenigen Sekunden." };
+});
+
+export const moveTicketCategory = secureAction("bot.configure", z.object({ id: z.string(), dir: z.enum(["up", "down"]) }), async ({ id, dir }) => {
+  const all = await db.ticketCategory.findMany({ orderBy: { position: "asc" } });
+  const i = all.findIndex((c) => c.id === id);
+  const j = dir === "up" ? i - 1 : i + 1;
+  if (i < 0 || j < 0 || j >= all.length) return { ok: true };
+  [all[i], all[j]] = [all[j], all[i]];
+  await db.$transaction(all.map((c, idx) => db.ticketCategory.update({ where: { id: c.id }, data: { position: idx * 10 } })));
+  await enqueueDiscord("panel.refresh", {}, `panel-refresh:${Math.floor(Date.now() / 10_000)}`);
+  return { ok: true };
 });

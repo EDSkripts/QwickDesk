@@ -44,6 +44,8 @@ export const PERMISSIONS = {
 
   "discord.view": { label: "Discord-Status ansehen", group: "Discord" },
   "discord.manage": { label: "Discord-Einstellungen verwalten", group: "Discord" },
+  "bot.configure": { label: "Bot-Einstellungen & Module verwalten", group: "Discord" },
+  "bot.moderate": { label: "Moderationsfälle ansehen & bearbeiten", group: "Discord" },
 
   "audit.view": { label: "Audit-Log ansehen", group: "System" },
   "settings.manage": { label: "Einstellungen bearbeiten", group: "System" },

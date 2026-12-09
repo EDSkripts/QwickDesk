@@ -3,20 +3,15 @@
  *
  *   npm run report:panel
  *
- * Nutzt dieselben Daten wie der Bot (Panel-Titel, -Text, -Farbe und aktive Ticket-Kategorien aus der DB).
- * Ein normaler Webhook kann keine interaktiven Auswahlmenüs senden – die Kategorien werden deshalb
- * als Liste gezeigt. Das funktionierende Panel postet der Bot mit /setup panel bzw. im Dashboard.
+ * Nutzt exakt denselben Aufbau wie der Bot (src/lib/bot/ticket-panel.ts): Logo, Kategorien, Hinweise,
+ * Auslastung und Banner aus dem Dashboard. Ein normaler Webhook darf keine interaktiven Elemente senden –
+ * statt des Auswahlmenüs steht ein Hinweis. Das funktionierende Panel postet der Bot (/setup panel bzw. Dashboard).
  */
 import "dotenv/config";
 import { db } from "@/lib/server/db";
 import { recordEvent } from "@/lib/server/events";
 import { sendWebhook } from "@/lib/server/reporting";
-
-const DEFAULTS = {
-  panelTitle: "Support & Anliegen",
-  panelDescription: "Wähle unten eine Kategorie aus, um ein privates Ticket mit unserem Team zu eröffnen.",
-  panelColor: "#3b82f6",
-};
+import { renderPanel } from "@/lib/bot/panel-data";
 
 async function main() {
   const url = process.env.DISCORD_WEBHOOK_URL?.trim();
@@ -24,39 +19,22 @@ async function main() {
     console.log("ℹ Nicht gesendet: DISCORD_WEBHOOK_URL ist nicht gesetzt.");
     return;
   }
-  const s = (await db.discordSettings.findUnique({ where: { id: "default" } })) ?? DEFAULTS;
-  const cats = await db.ticketCategory.findMany({ where: { active: true }, orderBy: { position: "asc" }, take: 25 });
-  const color = parseInt((s.panelColor || DEFAULTS.panelColor).slice(1), 16);
+  const guild = await db.discordGuild.findFirst({ orderBy: { updatedAt: "desc" } });
+  const p = await renderPanel({ serverName: guild?.name ?? "Maavim Modding", interactive: false });
 
-  // 1:1 wie das Bot-Panel (bot/tickets.ts → buildPanel)
-  const panel = {
-    title: s.panelTitle || DEFAULTS.panelTitle,
-    description: s.panelDescription || DEFAULTS.panelDescription,
-    color,
-    footer: { text: "Maavim Modding Team · Support" },
-  };
-  // Inhalt des Auswahlmenüs „Kategorie auswählen …“
-  const menu = {
-    color,
-    title: "▾ Kategorie auswählen …",
-    description: cats.length
-      ? cats.map((c) => `${c.emoji ?? "•"} **${c.label}**${c.description ? `\n-# ${c.description}` : ""}`).join("\n")
-      : "_Keine aktiven Kategorien – im Dashboard unter Tickets anlegen._",
-  };
-
-  const res = await sendWebhook(url, {
-    username: "Maavim Modding Team Reports",
-    content: "**Vorschau: Ticket-Panel für die User**\nSo sieht das Panel aus, das der Bot im Support-Kanal veröffentlicht. Das Auswahlmenü ist hier als Liste dargestellt – auswählbar ist es nur im echten Panel (`/setup panel`).",
-    embeds: [panel, menu],
-    allowed_mentions: { parse: [] },
-  });
+  const res = await sendWebhook(
+    url,
+    { username: "Maavim Modding Team Reports", flags: p.flags, components: p.components, allowed_mentions: { parse: [] } },
+    p.files.map((f) => ({ name: f.name, data: f.data })),
+    { withComponents: true },
+  );
 
   await recordEvent({
     type: "panel_preview", category: "system", module: "Tickets", actor: { id: null, label: "Entwicklung" }, source: "SYSTEM",
     severity: res.ok ? "INFO" : "WARNING", result: res.ok ? "Gesendet" : "Fehlgeschlagen", report: false,
-    summary: `Ticket-Panel-Vorschau ${res.ok ? "an den Report-Kanal gesendet" : "konnte nicht gesendet werden"} (${cats.length} Kategorien)`,
+    summary: `Ticket-Panel-Vorschau ${res.ok ? "an den Report-Kanal gesendet" : "konnte nicht gesendet werden"} (${p.categories.length} Kategorien)`,
   });
-  console.log(res.ok ? `✔ Panel-Vorschau gesendet (${cats.length} Kategorien).` : `✖ Senden fehlgeschlagen: ${res.error}`);
+  console.log(res.ok ? `✔ Panel-Vorschau gesendet (${p.categories.length} Kategorien).` : `✖ Senden fehlgeschlagen: ${res.error}`);
   if (!res.ok) process.exitCode = 1;
 }
 

@@ -62,7 +62,7 @@ export type WebhookFile = { name: string; data: Uint8Array; contentType?: string
  * Sendet eine Webhook-Nachricht. Mit `files` als multipart/form-data (payload_json + files[n]);
  * Embeds können Dateien dann über `attachment://<name>` referenzieren.
  */
-export async function sendWebhook(url: string, body: unknown, files: WebhookFile[] = []): Promise<SendResult> {
+export async function sendWebhook(url: string, body: unknown, files: WebhookFile[] = [], opts: { withComponents?: boolean } = {}): Promise<SendResult> {
   try {
     let init: RequestInit;
     if (files.length) {
@@ -73,7 +73,7 @@ export async function sendWebhook(url: string, body: unknown, files: WebhookFile
     } else {
       init = { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body), signal: AbortSignal.timeout(15_000) };
     }
-    const res = await fetch(`${url}${url.includes("?") ? "&" : "?"}wait=true`, init);
+    const res = await fetch(`${url}${url.includes("?") ? "&" : "?"}wait=true${opts.withComponents ? "&with_components=true" : ""}`, init);
     if (res.ok) {
       const remaining = Number(res.headers.get("x-ratelimit-remaining"));
       const resetAfter = Number(res.headers.get("x-ratelimit-reset-after"));

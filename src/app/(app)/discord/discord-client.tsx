@@ -1,17 +1,16 @@
 "use client";
 
 import { useState } from "react";
-import { Pencil, Plus, RefreshCw, Send, Trash2, Users } from "lucide-react";
+import { RefreshCw, Trash2, Users } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
-import { Textarea } from "@/components/ui/textarea";
-import { ConfirmButton, FormDialog, FormRow, NativeSelect } from "@/components/common/form";
+import { ConfirmButton, FormRow, NativeSelect } from "@/components/common/form";
 import { formObject, useAction } from "@/components/common/use-action";
-import { Panel, Pill } from "@/components/common/page";
+import { Panel } from "@/components/common/page";
 import { retryOutbox } from "../settings/actions";
 import {
-  deleteTicketCategory, refreshGuildCache, removeBotToken, saveDiscordSettings, savePanel, saveRoleMapping, saveTicketCategory, triggerFullRoleSync,
+  refreshGuildCache, removeBotToken, saveDiscordSettings, saveRoleMapping, triggerFullRoleSync,
 } from "./actions";
 
 export type Channel = { id: string; name: string; type: string; parentId: string | null };
@@ -129,95 +128,6 @@ export function DiscordSettingsForm({ s, channels, roles }: { s: Settings; chann
       </Panel>
       <Button type="submit" disabled={pending}>Einstellungen speichern</Button>
     </form>
-  );
-}
-
-type Cat = { id: string; key: string; label: string; description: string | null; emoji: string | null; discordCategoryId: string | null; supportRoleIds: string[]; active: boolean; count: number };
-
-export function PanelEditor({ panel, categories, channels, roles, published }: {
-  panel: { panelChannelId: string | null; panelTitle: string; panelDescription: string; panelColor: string };
-  categories: Cat[]; channels: Channel[]; roles: DRole[]; published: boolean;
-}) {
-  const { run, pending } = useAction();
-  const [edit, setEdit] = useState<Cat | "new" | null>(null);
-  const [title, setTitle] = useState(panel.panelTitle);
-  const [desc, setDesc] = useState(panel.panelDescription);
-  const [color, setColor] = useState(panel.panelColor);
-  const cur = edit && edit !== "new" ? edit : null;
-  const submit = (publish: boolean, form: HTMLFormElement) =>
-    run(() => savePanel({ panelChannelId: String(new FormData(form).get("panelChannelId") ?? "") || undefined, panelTitle: title, panelDescription: desc, panelColor: color, publish }));
-
-  return (
-    <div className="grid gap-5 xl:grid-cols-[minmax(0,1fr)_420px]">
-      <div className="space-y-5">
-        <Panel title="Panel-Nachricht" description={published ? "Bereits veröffentlicht – erneutes Veröffentlichen aktualisiert die bestehende Nachricht." : "Noch nicht in Discord veröffentlicht."}>
-          <form id="panel-form" className="space-y-4" onSubmit={(e) => { e.preventDefault(); submit(false, e.currentTarget); }}>
-            <ChannelField name="panelChannelId" label="Kanal" value={panel.panelChannelId} channels={channels} />
-            <FormRow label="Titel" htmlFor="pt"><Input id="pt" value={title} onChange={(e) => setTitle(e.target.value)} maxLength={100} /></FormRow>
-            <FormRow label="Beschreibung" htmlFor="pd"><Textarea id="pd" value={desc} onChange={(e) => setDesc(e.target.value)} rows={4} maxLength={2000} /></FormRow>
-            <FormRow label="Farbe" htmlFor="pc"><Input id="pc" type="color" value={color} onChange={(e) => setColor(e.target.value)} className="h-9 w-24 p-1" /></FormRow>
-            <div className="flex flex-wrap gap-2">
-              <Button type="submit" variant="secondary" disabled={pending}>Speichern</Button>
-              <Button type="button" disabled={pending} onClick={(e) => submit(true, e.currentTarget.form!)}><Send /> In Discord veröffentlichen</Button>
-            </div>
-          </form>
-        </Panel>
-        <Panel title="Kategorien" description="Optionen im Auswahlmenü des Panels (max. 25)" actions={<Button size="sm" variant="secondary" onClick={() => setEdit("new")}><Plus /> Kategorie</Button>}>
-          <ul className="divide-y">
-            {categories.map((c) => (
-              <li key={c.id} className="flex items-center justify-between gap-3 py-2.5">
-                <div className="min-w-0">
-                  <div className="flex items-center gap-2 text-sm font-medium">{c.emoji} {c.label} {!c.active && <Pill>inaktiv</Pill>}</div>
-                  <div className="truncate text-xs text-muted-foreground">{c.description ?? c.key} · {c.count} Tickets{c.supportRoleIds.length ? ` · ${c.supportRoleIds.length} Zusatzrollen` : ""}</div>
-                </div>
-                <div className="flex shrink-0 gap-1">
-                  <Button size="icon-sm" variant="ghost" aria-label="Bearbeiten" onClick={() => setEdit(c)}><Pencil /></Button>
-                  {c.count === 0 && <ConfirmButton title={`Kategorie „${c.label}“ löschen?`} variant="ghost" size="icon-sm" pending={pending} onConfirm={() => run(() => deleteTicketCategory({ id: c.id }))}><Trash2 /></ConfirmButton>}
-                </div>
-              </li>
-            ))}
-          </ul>
-        </Panel>
-      </div>
-
-      <Panel title="Vorschau">
-        <div className="rounded-lg bg-[#313338] p-4 text-[#dbdee1]">
-          <div className="flex gap-3">
-            <div className="w-1 shrink-0 rounded-full" style={{ background: color }} />
-            <div className="min-w-0">
-              <div className="font-semibold text-white">{title || "Titel"}</div>
-              <div className="mt-1 whitespace-pre-wrap text-sm">{desc}</div>
-            </div>
-          </div>
-          <div className="mt-3 rounded-md border border-black/30 bg-[#1e1f22] px-3 py-2 text-sm text-[#949ba4]">Kategorie auswählen …</div>
-          <div className="mt-2 space-y-1">
-            {categories.filter((c) => c.active).slice(0, 6).map((c) => (
-              <div key={c.id} className="rounded px-2 py-1 text-sm hover:bg-white/5">{c.emoji} {c.label}<div className="text-xs text-[#949ba4]">{c.description}</div></div>
-            ))}
-          </div>
-        </div>
-      </Panel>
-
-      <FormDialog
-        key={cur?.id ?? "new"} open={!!edit} onOpenChange={(o) => !o && setEdit(null)} title={cur ? "Kategorie bearbeiten" : "Neue Kategorie"} pending={pending}
-        onSubmit={(fd) => {
-          const o = formObject(fd) as Record<string, unknown>;
-          o.active = fd.get("active") === "on" ? "true" : "";
-          o.supportRoleIds = fd.getAll("supportRoleIds").map(String).join(",");
-          run(() => saveTicketCategory({ ...o, id: cur?.id } as never), { onSuccess: () => setEdit(null) });
-        }}
-      >
-        <div className="grid gap-4 sm:grid-cols-[80px_1fr_1fr]">
-          <FormRow label="Emoji" htmlFor="emoji"><Input id="emoji" name="emoji" defaultValue={cur?.emoji ?? ""} maxLength={8} /></FormRow>
-          <FormRow label="Bezeichnung" htmlFor="label"><Input id="label" name="label" defaultValue={cur?.label} required maxLength={80} /></FormRow>
-          <FormRow label="Schlüssel" htmlFor="key"><Input id="key" name="key" defaultValue={cur?.key} required pattern="[a-z0-9-]{2,32}" /></FormRow>
-        </div>
-        <FormRow label="Beschreibung (max. 100 Zeichen)" htmlFor="description"><Input id="description" name="description" defaultValue={cur?.description ?? ""} maxLength={100} /></FormRow>
-        <ChannelField name="discordCategoryId" label="Eigene Discord-Kategorie (optional)" value={cur?.discordCategoryId ?? null} channels={channels} kind="category" />
-        <FormRow label="Zusätzliche Rollen mit Zugriff"><RolePicker name="supportRoleIds" roles={roles} value={cur?.supportRoleIds ?? []} /></FormRow>
-        <label className="flex items-center gap-3 text-sm"><Switch name="active" defaultChecked={cur?.active ?? true} /> Im Panel anzeigen</label>
-      </FormDialog>
-    </div>
   );
 }
 

@@ -1,26 +1,6 @@
-import type { Metadata } from "next";
-import { requirePermission } from "@/lib/auth/dal";
-import { db } from "@/lib/server/db";
-import { loadGuildCache } from "@/lib/server/discord-cache";
-import { PageHeader } from "@/components/common/page";
-import { RoleMapping } from "../discord-client";
+import { redirect } from "next/navigation";
 
-export const metadata: Metadata = { title: "Rollen-Synchronisation" };
-
-export default async function DiscordRolesPage() {
-  await requirePermission("discord.manage");
-  const [{ settings, roles: discordRoles }, roles] = await Promise.all([
-    loadGuildCache(),
-    db.role.findMany({ orderBy: { position: "desc" }, include: { _count: { select: { users: true } } } }),
-  ]);
-  return (
-    <>
-      <PageHeader kicker="Integration" title="Rollen-Synchronisation" description="Verknüpft Dashboard-Rollen mit Discord-Rollen. Voraussetzung: Mitglieder haben eine verknüpfte Discord-ID und die Bot-Rolle steht über den zu vergebenden Rollen." />
-      <RoleMapping
-        enabled={settings?.roleSyncEnabled ?? false}
-        roles={roles.map((r) => ({ id: r.id, name: r.name, color: r.color, discordRoleId: r.discordRoleId, members: r._count.users }))}
-        discordRoles={discordRoles}
-      />
-    </>
-  );
+/** Verschoben in den geschützten Bereich „Bot-Einstellungen“. */
+export default function MovedPage() {
+  redirect("/bot/roles");
 }

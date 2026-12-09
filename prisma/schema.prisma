@@ -368,6 +368,12 @@ model TicketCategory {
   discordCategoryId String?
   /// Discord-Rollen, die Tickets dieser Kategorie sehen dürfen (zusätzlich zu den globalen Support-Rollen)
   supportRoleIds    String[] @default([])
+  /// Ausführlicher Text im Ticket-Panel (mehrzeilig)
+  panelText         String?
+  /// Kapazität für die Auslastungsanzeige (0 = keine Anzeige)
+  maxOpen           Int      @default(0)
+  /// Bei voller Auslastung keine neuen Tickets in dieser Kategorie annehmen
+  blockWhenFull     Boolean  @default(false)
   position          Int      @default(0)
   active            Boolean  @default(true)
   tickets           Ticket[]
@@ -893,6 +899,13 @@ model DiscordSettings {
   panelTitle              String   @default("Support & Anliegen")
   panelDescription        String   @default("Wähle unten eine Kategorie aus, um ein privates Ticket mit unserem Team zu eröffnen.")
   panelColor              String   @default("#3b82f6")
+  panelRules              String   @default("Tickets nur für ernstgemeinte Anfragen öffnen\nDoppelte Tickets werden ohne Rückmeldung geschlossen\nUnser Team meldet sich so schnell wie möglich")
+  panelSignature          String   @default("— Das **Maavim Modding Team** 🚀")
+  panelShowLoad           Boolean  @default(true)
+  panelLoadText           String   @default("Hier siehst du die aktuelle Auslastung unserer Tickets. Bei hoher Auslastung kann es zu längeren Bearbeitungszeiten kommen. Ein Ticket kannst du trotzdem jederzeit eröffnen.")
+  panelShowLogo           Boolean  @default(true)
+  panelBannerAssetId      String?
+  panelUpdatedAt          DateTime?
   notifyTickets           Boolean  @default(true)
   notifyApplications      Boolean  @default(true)
   notifyEvents            Boolean  @default(true)
@@ -921,4 +934,188 @@ model Setting {
   value       Json
   updatedById String?
   updatedAt   DateTime @updatedAt
+}
+
+// ───────────────────────────── Bot-Module ─────────────────────────────
+
+/// Hochgeladene Dateien für den Bot (Banner, Bilder, Warteraum-Musik). Nur über geprüfte Routen erreichbar.
+model BotAsset {
+  id           String   @id @default(cuid())
+  kind         String // image | audio
+  name         String
+  mime         String
+  size         Int
+  storagePath  String
+  uploadedById String?
+  createdAt    DateTime @default(now())
+}
+
+/// Aktivierung + Konfiguration je Modul (Schema: src/lib/bot/modules.ts)
+model BotModule {
+  key         String   @id
+  enabled     Boolean  @default(false)
+  config      Json     @default("{}")
+  updatedById String?
+  updatedAt   DateTime @updatedAt
+}
+
+model ReactionRolePanel {
+  id          String   @id @default(cuid())
+  name        String
+  channelId   String?
+  messageId   String?
+  /// BUTTONS | SELECT | REACTIONS
+  mode        String   @default("BUTTONS")
+  /// Nur eine Rolle aus diesem Panel gleichzeitig
+  exclusive   Boolean  @default(false)
+  title       String
+  description String   @default("")
+  color       String   @default("#3b82f6")
+  /// [{ roleId, emoji?, label, description? }]
+  entries     Json     @default("[]")
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+model ModCase {
+  id           String    @id @default(cuid())
+  number       Int       @unique @default(autoincrement())
+  /// WARN | TIMEOUT | UNTIMEOUT | KICK | BAN | UNBAN | NOTE | AUTOMOD
+  type         String
+  targetId     String
+  targetTag    String
+  moderatorId  String?
+  moderatorTag String
+  reason       String?
+  durationMs   Int?
+  expiresAt    DateTime?
+  active       Boolean   @default(true)
+  /// WEB | DISCORD | SYSTEM
+  source       String    @default("DISCORD")
+  createdAt    DateTime  @default(now())
+
+  @@index([targetId])
+  @@index([createdAt])
+}
+
+model CustomCommand {
+  id             String   @id @default(cuid())
+  name           String   @unique
+  description    String
+  response       String
+  embed          Boolean  @default(false)
+  embedTitle     String?
+  color          String   @default("#3b82f6")
+  ephemeral      Boolean  @default(false)
+  allowedRoleIds String[] @default([])
+  enabled        Boolean  @default(true)
+  uses           Int      @default(0)
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+}
+
+model InviteJoin {
+  id         String    @id @default(cuid())
+  memberId   String
+  memberTag  String
+  inviterId  String?
+  inviterTag String?
+  code       String?
+  /// Konto jünger als die konfigurierte Mindestdauer
+  fake       Boolean   @default(false)
+  joinedAt   DateTime  @default(now())
+  leftAt     DateTime?
+
+  @@index([inviterId])
+  @@index([memberId])
+}
+
+model Poll {
+  id           String     @id @default(cuid())
+  question     String
+  options      String[]
+  channelId    String
+  messageId    String?
+  multiple     Boolean    @default(false)
+  endsAt       DateTime?
+  closedAt     DateTime?
+  createdById  String?
+  createdByTag String
+  createdAt    DateTime   @default(now())
+  votes        PollVote[]
+}
+
+model PollVote {
+  id        String   @id @default(cuid())
+  pollId    String
+  poll      Poll     @relation(fields: [pollId], references: [id], onDelete: Cascade)
+  userId    String
+  option    Int
+  createdAt DateTime @default(now())
+
+  @@unique([pollId, userId, option])
+  @@index([pollId])
+}
+
+model EmbedMessage {
+  id        String    @id @default(cuid())
+  name      String
+  channelId String?
+  messageId String?
+  /// { title, description, color, url, author, thumbnail, image, footer, timestamp, fields[] }
+  data      Json
+  sentAt    DateTime?
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+}
+
+model TempChannel {
+  channelId String   @id
+  ownerId   String
+  hubId     String
+  createdAt DateTime @default(now())
+}
+
+model SocialFeed {
+  id            String    @id @default(cuid())
+  /// YOUTUBE | TWITCH | RSS
+  platform      String
+  name          String
+  /// YouTube-Kanal-ID, Twitch-Login oder Feed-URL
+  source        String
+  channelId     String
+  message       String
+  mentionRoleId String?
+  enabled       Boolean   @default(true)
+  lastItemId    String?
+  isLive        Boolean   @default(false)
+  lastCheckedAt DateTime?
+  lastError     String?
+  createdAt     DateTime  @default(now())
+}
+
+model CaptchaChallenge {
+  id        String   @id @default(cuid())
+  userId    String
+  codeHash  String
+  attempts  Int      @default(0)
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+
+  @@index([userId])
+}
+
+model SupportWaitSession {
+  id                String    @id @default(cuid())
+  userId            String
+  userTag           String
+  joinedAt          DateTime  @default(now())
+  notifyMessageId   String?
+  handledById       String?
+  handledByTag      String?
+  handledAt         DateTime?
+  leftAt            DateTime?
+
+  @@index([userId])
+  @@index([joinedAt])
 }

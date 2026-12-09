@@ -9,13 +9,17 @@ import { ALL_PERMISSIONS, DEFAULT_ROLES, PERMISSIONS } from "../src/lib/permissi
 import { hashPassword, passwordPolicyError } from "../src/lib/server/password";
 
 const TICKET_CATEGORIES = [
-  { key: "general", label: "Allgemeiner Support", emoji: "💬", description: "Allgemeine Fragen und Anliegen" },
-  { key: "technical", label: "Technischer Support", emoji: "🛠️", description: "Technische Probleme und Fehler" },
-  { key: "complaint", label: "Beschwerden", emoji: "⚠️", description: "Beschwerden über Spieler oder Teammitglieder" },
-  { key: "question", label: "Fragen", emoji: "❓", description: "Kurze Fragen an das Team" },
-  { key: "team", label: "Team-Angelegenheiten", emoji: "👥", description: "Interne Team-Themen" },
-  { key: "partnership", label: "Partnerschaften", emoji: "🤝", description: "Anfragen zu Partnerschaften" },
-  { key: "other", label: "Sonstiges", emoji: "📁", description: "Alles andere" },
+  { key: "general", label: "Allgemeiner Support", emoji: "💬", description: "Allgemeine Fragen und Anliegen", maxOpen: 30,
+    panelText: "Du hast eine Frage oder brauchst Hilfe?\nÖffne hier ein Ticket und wir helfen dir so schnell wie möglich weiter." },
+  { key: "technical", label: "Technischer Support", emoji: "🛠️", description: "Technische Probleme und Fehler", maxOpen: 20,
+    panelText: "Du hast ein Problem mit einem unserer Mods oder Skripte?\nBeschreibe den Fehler möglichst genau – gerne mit Screenshots." },
+  { key: "complaint", label: "Beschwerden", emoji: "⚠️", description: "Beschwerden über Spieler oder Teammitglieder", maxOpen: 10,
+    panelText: "Du möchtest dich über einen Spieler oder ein Teammitglied beschweren?\nAlle Beschwerden werden vertraulich behandelt." },
+  { key: "question", label: "Fragen", emoji: "❓", description: "Kurze Fragen an das Team", maxOpen: 0, panelText: null },
+  { key: "team", label: "Team-Angelegenheiten", emoji: "👥", description: "Interne Team-Themen", maxOpen: 0, panelText: null },
+  { key: "partnership", label: "Partnerschaften", emoji: "🤝", description: "Anfragen zu Partnerschaften", maxOpen: 5,
+    panelText: "Du möchtest eine Partnerschaft mit Maavim Modding eingehen?\nStell dich und dein Projekt vor – wir melden uns bei dir!" },
+  { key: "other", label: "Sonstiges", emoji: "📁", description: "Alles andere", maxOpen: 0, panelText: null },
 ];
 
 const POSITIONS = [
@@ -48,7 +52,11 @@ async function main() {
   console.log("[seed] Rollen …");
   for (const r of DEFAULT_ROLES) {
     const existing = await db.role.findUnique({ where: { name: r.name } });
-    if (existing) continue; // vorhandene (evtl. angepasste) Rollen nie überschreiben
+    if (existing) {
+      // Vollzugriffs-Rollen erhalten neu hinzugekommene Rechte automatisch; angepasste Rollen bleiben unverändert
+      if (r.permissions === "ALL") await db.rolePermission.createMany({ data: ALL_PERMISSIONS.map((permissionKey) => ({ roleId: existing.id, permissionKey })), skipDuplicates: true });
+      continue;
+    }
     const perms = r.permissions === "ALL" ? ALL_PERMISSIONS : r.permissions;
     await db.role.create({
       data: {
@@ -65,6 +73,8 @@ async function main() {
   console.log("[seed] Ticketkategorien …");
   for (const [i, c] of TICKET_CATEGORIES.entries()) {
     await db.ticketCategory.upsert({ where: { key: c.key }, create: { ...c, position: i }, update: {} });
+    // Panel-Felder für bestehende Installationen einmalig ergänzen (nie selbst angepasste Werte überschreiben)
+    await db.ticketCategory.updateMany({ where: { key: c.key, panelText: null, maxOpen: 0 }, data: { panelText: c.panelText, maxOpen: c.maxOpen } });
   }
 
   console.log("[seed] Bewerbungspositionen & Fragen …");

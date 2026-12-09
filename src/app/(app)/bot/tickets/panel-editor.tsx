@@ -1,0 +1,233 @@
+"use client";
+
+import { useState } from "react";
+import { ArrowDown, ArrowUp, Pencil, Plus, Send, Trash2 } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Switch } from "@/components/ui/switch";
+import { Textarea } from "@/components/ui/textarea";
+import { ConfirmButton, FormDialog, FormRow } from "@/components/common/form";
+import { formObject, useAction } from "@/components/common/use-action";
+import { Panel, Pill } from "@/components/common/page";
+import { fmtRelative } from "@/lib/format";
+import { loadIndicator } from "@/lib/bot/ticket-panel";
+import { fillTemplate } from "@/lib/bot/modules";
+import { deleteTicketCategory, moveTicketCategory, saveTicketCategory } from "../../discord/actions";
+import { savePanelDesign } from "../actions";
+import { ChannelSelect, ColorField, ImagePicker, RoleMulti, ToggleRow, type Asset, type Channel, type DRole } from "../ui";
+import { DiscordMarkdown } from "../preview";
+
+type PanelState = {
+  panelChannelId: string | null; panelTitle: string; panelDescription: string; panelColor: string; panelRules: string; panelSignature: string;
+  panelShowLoad: boolean; panelLoadText: string; panelShowLogo: boolean; panelBannerAssetId: string | null;
+};
+type Cat = {
+  id: string; key: string; label: string; description: string | null; emoji: string | null; discordCategoryId: string | null; supportRoleIds: string[];
+  active: boolean; count: number; panelText: string | null; maxOpen: number; blockWhenFull: boolean; open: number;
+};
+
+export function TicketPanelEditor({ panel, categories, channels, roles, assets, published, panelUpdatedAt, serverName }: {
+  panel: PanelState; categories: Cat[]; channels: Channel[]; roles: DRole[]; assets: Asset[]; published: boolean; panelUpdatedAt: string | null; serverName: string;
+}) {
+  const { run, pending } = useAction();
+  const [p, setP] = useState(panel);
+  const [edit, setEdit] = useState<Cat | "new" | null>(null);
+  const set = (patch: Partial<PanelState>) => setP((c) => ({ ...c, ...patch }));
+  const save = (publish: boolean) => run(() => savePanelDesign({ ...p, panelChannelId: p.panelChannelId ?? undefined, publish }));
+  const cur = edit && edit !== "new" ? edit : null;
+  const active = categories.filter((c) => c.active);
+
+  return (
+    <div className="grid gap-5 2xl:grid-cols-[minmax(0,1fr)_460px]">
+      <div className="space-y-5">
+        <Panel
+          title="Veröffentlichung"
+          description={published ? `Veröffentlicht${panelUpdatedAt ? ` · zuletzt aktualisiert ${fmtRelative(new Date(panelUpdatedAt))}` : ""} – die Auslastung aktualisiert der Bot automatisch.` : "Noch nicht in Discord veröffentlicht."}
+        >
+          <div className="grid gap-4 sm:grid-cols-[1fr_auto] sm:items-end">
+            <FormRow label="Kanal für das Panel"><ChannelSelect value={p.panelChannelId} onChange={(v) => set({ panelChannelId: v })} channels={channels} /></FormRow>
+            <div className="flex flex-wrap gap-2">
+              <Button variant="secondary" disabled={pending} onClick={() => save(false)}>Speichern</Button>
+              <Button disabled={pending} onClick={() => save(true)}><Send /> {published ? "In Discord aktualisieren" : "In Discord veröffentlichen"}</Button>
+            </div>
+          </div>
+        </Panel>
+
+        <Panel title="Kopfbereich">
+          <div className="space-y-4">
+            <div className="grid gap-4 sm:grid-cols-[1fr_auto]">
+              <FormRow label="Überschrift"><Input value={p.panelTitle} onChange={(e) => set({ panelTitle: e.target.value })} maxLength={100} /></FormRow>
+              <ColorField label="Akzentfarbe" value={p.panelColor} onChange={(v) => set({ panelColor: v })} />
+            </div>
+            <FormRow label="Einleitung" hint="{server} wird durch den Servernamen ersetzt. **fett**, *kursiv* und Zeilenumbrüche werden in Discord dargestellt.">
+              <Textarea value={p.panelDescription} onChange={(e) => set({ panelDescription: e.target.value })} rows={3} maxLength={600} />
+            </FormRow>
+            <ToggleRow label="Logo oben rechts anzeigen" hint="Das Maavim-Modding-Logo als Vorschaubild" checked={p.panelShowLogo} onChange={(v) => set({ panelShowLogo: v })} />
+          </div>
+        </Panel>
+
+        <Panel
+          title="Kategorien"
+          description="Erscheinen nummeriert im Panel und im Auswahlmenü (max. 25). Reihenfolge per Pfeil ändern."
+          actions={<Button size="sm" variant="secondary" onClick={() => setEdit("new")}><Plus /> Kategorie</Button>}
+        >
+          <ul className="divide-y">
+            {categories.map((c, i) => {
+              const l = c.maxOpen > 0 ? loadIndicator(c.open, c.maxOpen) : null;
+              return (
+                <li key={c.id} className="flex items-center justify-between gap-3 py-2.5">
+                  <div className="min-w-0">
+                    <div className="flex flex-wrap items-center gap-2 text-sm font-medium">
+                      {c.emoji} {c.label} {!c.active && <Pill>inaktiv</Pill>}
+                      {l && <Pill tone={l.pct >= 80 ? "warning" : "success"}>{c.open}/{c.maxOpen} offen</Pill>}
+                      {c.blockWhenFull && <Pill>sperrt bei Vollauslastung</Pill>}
+                    </div>
+                    <div className="truncate text-xs text-muted-foreground">{c.description ?? c.key} · {c.count} Tickets gesamt{c.supportRoleIds.length ? ` · ${c.supportRoleIds.length} Zusatzrollen` : ""}</div>
+                  </div>
+                  <div className="flex shrink-0 gap-1">
+                    <Button size="icon-sm" variant="ghost" aria-label="Nach oben" disabled={pending || i === 0} onClick={() => run(() => moveTicketCategory({ id: c.id, dir: "up" }))}><ArrowUp /></Button>
+                    <Button size="icon-sm" variant="ghost" aria-label="Nach unten" disabled={pending || i === categories.length - 1} onClick={() => run(() => moveTicketCategory({ id: c.id, dir: "down" }))}><ArrowDown /></Button>
+                    <Button size="icon-sm" variant="ghost" aria-label="Bearbeiten" onClick={() => setEdit(c)}><Pencil /></Button>
+                    {c.count === 0 && <ConfirmButton title={`Kategorie „${c.label}“ löschen?`} variant="ghost" size="icon-sm" pending={pending} onConfirm={() => run(() => deleteTicketCategory({ id: c.id }))}><Trash2 /></ConfirmButton>}
+                  </div>
+                </li>
+              );
+            })}
+          </ul>
+        </Panel>
+
+        <Panel title="Hinweise & Signatur">
+          <div className="space-y-4">
+            <FormRow label="„Bitte beachte“ – ein Hinweis pro Zeile"><Textarea value={p.panelRules} onChange={(e) => set({ panelRules: e.target.value })} rows={4} maxLength={1200} /></FormRow>
+            <FormRow label="Signatur" hint="z. B. — Das **Maavim Modding Team** 🚀 (leer = keine)"><Input value={p.panelSignature} onChange={(e) => set({ panelSignature: e.target.value })} maxLength={200} /></FormRow>
+          </div>
+        </Panel>
+
+        <Panel title="Ticket-Auslastung">
+          <div className="space-y-4">
+            <ToggleRow label="Auslastung anzeigen" hint="Zeigt für jede Kategorie mit Kapazität offene Tickets, Ampel und Balken – live aktualisiert." checked={p.panelShowLoad} onChange={(v) => set({ panelShowLoad: v })} />
+            <FormRow label="Text über der Auslastung"><Textarea value={p.panelLoadText} onChange={(e) => set({ panelLoadText: e.target.value })} rows={2} maxLength={400} /></FormRow>
+            <p className="text-xs text-muted-foreground">Die Kapazität legst du je Kategorie fest (0 = nicht anzeigen). Ampel: 🟢 unter 50 % · 🟡 ab 50 % · 🟠 ab 80 % · 🔴 voll.</p>
+          </div>
+        </Panel>
+
+        <Panel title="Banner">
+          <ImagePicker label="Bild unten im Panel (empfohlen 1200 × 400 px)" value={p.panelBannerAssetId} onChange={(v) => set({ panelBannerAssetId: v })} assets={assets} />
+        </Panel>
+      </div>
+
+      <div className="2xl:sticky 2xl:top-20 2xl:self-start">
+        <Panel title="Vorschau" description="So erscheint das Panel in Discord">
+          <PanelPreview p={p} categories={active} serverName={serverName} bannerUrl={p.panelBannerAssetId ? `/api/bot/assets/${p.panelBannerAssetId}` : null} />
+        </Panel>
+      </div>
+
+      <FormDialog
+        key={cur?.id ?? "new"} open={!!edit} onOpenChange={(o) => !o && setEdit(null)} title={cur ? "Kategorie bearbeiten" : "Neue Kategorie"} pending={pending} wide
+        onSubmit={(fd) => {
+          const o = formObject(fd) as Record<string, unknown>;
+          o.active = fd.get("active") === "on" ? "true" : "";
+          o.blockWhenFull = fd.get("blockWhenFull") === "on" ? "true" : "";
+          o.supportRoleIds = (o.supportRoleIds as string | undefined) ?? "";
+          run(() => saveTicketCategory({ ...o, id: cur?.id } as never), { onSuccess: () => setEdit(null) });
+        }}
+      >
+        <CategoryFields cur={cur} channels={channels} roles={roles} />
+      </FormDialog>
+    </div>
+  );
+}
+
+function CategoryFields({ cur, channels, roles }: { cur: Cat | null; channels: Channel[]; roles: DRole[] }) {
+  const [discordCategoryId, setDcat] = useState(cur?.discordCategoryId ?? null);
+  const [supportRoleIds, setRoles] = useState(cur?.supportRoleIds ?? []);
+  return (
+    <>
+      <div className="grid gap-4 sm:grid-cols-[80px_1fr_1fr]">
+        <FormRow label="Emoji" htmlFor="emoji"><Input id="emoji" name="emoji" defaultValue={cur?.emoji ?? ""} maxLength={40} placeholder="🎫" /></FormRow>
+        <FormRow label="Bezeichnung" htmlFor="label"><Input id="label" name="label" defaultValue={cur?.label} required maxLength={80} /></FormRow>
+        <FormRow label="Schlüssel" htmlFor="key"><Input id="key" name="key" defaultValue={cur?.key} required pattern="[a-z0-9-]{2,32}" /></FormRow>
+      </div>
+      <FormRow label="Kurzbeschreibung im Auswahlmenü (max. 100 Zeichen)" htmlFor="description"><Input id="description" name="description" defaultValue={cur?.description ?? ""} maxLength={100} /></FormRow>
+      <FormRow label="Text im Panel (mehrzeilig, max. 400 Zeichen)" htmlFor="panelText" hint="Leer = Kurzbeschreibung wird verwendet">
+        <Textarea id="panelText" name="panelText" defaultValue={cur?.panelText ?? ""} rows={3} maxLength={400} />
+      </FormRow>
+      <div className="grid gap-4 sm:grid-cols-2">
+        <FormRow label="Kapazität für die Auslastung" htmlFor="maxOpen" hint="Gleichzeitig offene Tickets (0 = nicht anzeigen)"><Input id="maxOpen" name="maxOpen" type="number" min={0} max={500} defaultValue={cur?.maxOpen ?? 0} /></FormRow>
+        <label className="flex items-center gap-3 self-end rounded-lg border px-3 py-2.5 text-sm"><Switch name="blockWhenFull" defaultChecked={cur?.blockWhenFull ?? false} /> Bei Vollauslastung keine neuen Tickets</label>
+      </div>
+      <FormRow label="Eigene Discord-Kategorie für Ticketkanäle (optional)">
+        <ChannelSelect value={discordCategoryId} onChange={setDcat} channels={channels} kind="category" none="— Standard aus Verbindung & Kanäle —" />
+        <input type="hidden" name="discordCategoryId" value={discordCategoryId ?? ""} />
+      </FormRow>
+      <FormRow label="Zusätzliche Rollen mit Zugriff">
+        <RoleMulti value={supportRoleIds} onChange={setRoles} roles={roles} />
+        <input type="hidden" name="supportRoleIds" value={supportRoleIds.join(",")} />
+      </FormRow>
+      <label className="flex items-center gap-3 text-sm"><Switch name="active" defaultChecked={cur?.active ?? true} /> Im Panel anzeigen</label>
+    </>
+  );
+}
+
+function PanelPreview({ p, categories, serverName, bannerUrl }: { p: PanelState; categories: Cat[]; serverName: string; bannerUrl: string | null }) {
+  const vars = { server: serverName };
+  const rules = p.panelRules.split("\n").map((l) => l.trim()).filter(Boolean);
+  const withCap = categories.filter((c) => c.maxOpen > 0);
+  return (
+    <div className="rounded-lg bg-[#313338] p-3 text-[15px] leading-[1.375] text-[#dbdee1]">
+      <div className="flex overflow-hidden rounded-lg bg-[#2b2d31]">
+        <div className="w-1 shrink-0" style={{ background: p.panelColor }} />
+        <div className="min-w-0 flex-1 space-y-3 p-4">
+          <div className="flex gap-3">
+            <div className="min-w-0 flex-1">
+              <div className="text-[22px] font-bold text-white">{p.panelTitle}</div>
+              <DiscordMarkdown text={fillTemplate(p.panelDescription, vars)} />
+            </div>
+            {/* eslint-disable-next-line @next/next/no-img-element -- statisches Logo */}
+            {p.panelShowLogo && <img src="/brand/mm-logo.png" alt="" className="size-[72px] shrink-0 rounded-md object-contain" />}
+          </div>
+          <hr className="border-white/10" />
+          {categories.map((c, i) => (
+            <div key={c.id}>
+              <div className="font-bold text-white">{c.emoji} {i + 1} | {c.label.toUpperCase()}</div>
+              <DiscordMarkdown text={c.panelText || c.description || ""} />
+              {i < categories.length - 1 && <hr className="mt-3 border-white/10" />}
+            </div>
+          ))}
+          {(rules.length > 0 || p.panelSignature) && (
+            <>
+              <hr className="border-white/10" />
+              {rules.length > 0 && (
+                <div>
+                  <div className="font-bold text-white">⚠️ Bitte beachte:</div>
+                  <div className="mt-1 border-l-4 border-[#4e5058] pl-3">{rules.map((r, i) => <div key={i}>{r}</div>)}</div>
+                </div>
+              )}
+              {p.panelSignature && <DiscordMarkdown text={fillTemplate(p.panelSignature, vars)} />}
+            </>
+          )}
+          {p.panelShowLoad && withCap.length > 0 && (
+            <>
+              <hr className="border-white/10" />
+              <div className="font-bold text-white">📊 Ticket-Auslastung</div>
+              <DiscordMarkdown text={p.panelLoadText} />
+              <div className="space-y-0.5">
+                {withCap.map((c) => {
+                  const l = loadIndicator(c.open, c.maxOpen);
+                  return (
+                    <div key={c.id} className="text-sm">
+                      {l.icon} <b className="text-white">{c.label.toUpperCase()}</b> · {l.label} <code className="rounded bg-[#1e1f22] px-1 text-[13px]">{c.open}/{c.maxOpen}</code> <span className="tracking-tighter">{l.bar}</span> {l.pct} %
+                    </div>
+                  );
+                })}
+              </div>
+            </>
+          )}
+          {/* eslint-disable-next-line @next/next/no-img-element -- geschützte API-Route */}
+          {bannerUrl && <img src={bannerUrl} alt="" className="w-full rounded-lg" />}
+          <div className="flex items-center justify-between rounded-md bg-[#1e1f22] px-3 py-2 text-sm text-[#949ba4]">🎫 Wähle eine Kategorie, um ein Ticket zu eröffnen … <span>▾</span></div>
+        </div>
+      </div>
+    </div>
+  );
+}

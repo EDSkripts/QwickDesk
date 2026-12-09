@@ -1,6 +1,6 @@
 import {
-  ActionRowBuilder, AttachmentBuilder, ButtonBuilder, ButtonStyle, ChannelType, EmbedBuilder, ModalBuilder, OverwriteType, PermissionFlagsBits,
-  StringSelectMenuBuilder, TextInputBuilder, TextInputStyle,
+  ActionRowBuilder, AttachmentBuilder, ButtonBuilder, ButtonStyle, ChannelType, EmbedBuilder, MessageFlags, ModalBuilder, OverwriteType, PermissionFlagsBits,
+  TextInputBuilder, TextInputStyle,
   type ButtonInteraction, type ChatInputCommandInteraction, type GuildMember, type Message, type ModalSubmitInteraction, type OverwriteResolvable,
   type PartialMessage, type StringSelectMenuInteraction, type TextChannel,
 } from "discord.js";
@@ -14,6 +14,7 @@ import {
 } from "@/lib/services/tickets";
 import { COLORS, appUrl, ctx, getGuild, reloadSettings, settings } from "./context";
 import { actorFor, isTicketStaff, linkedUser } from "./perms";
+import { renderPanel } from "@/lib/bot/panel-data";
 
 const MAX_OPEN_PER_USER = 3;
 const STATUS_COLOR: Record<TicketStatus, number> = { OPEN: COLORS.brand, IN_PROGRESS: COLORS.warning, WAITING: COLORS.violet, CLOSED: COLORS.neutral, ARCHIVED: COLORS.neutral };
@@ -22,15 +23,15 @@ const slug = (s: string) => s.toLowerCase().normalize("NFKD").replace(/[^a-z0-9]
 
 // ───────────── Panel ─────────────
 
+/** Panel im Components-V2-Format (Logo, Kategorien, Hinweise, Auslastung, Banner, Auswahlmenü). */
 export async function buildPanel() {
-  const s = settings();
-  const cats = await db.ticketCategory.findMany({ where: { active: true }, orderBy: { position: "asc" }, take: 25 });
-  const embed = new EmbedBuilder().setTitle(s.panelTitle).setDescription(s.panelDescription).setColor(parseInt(s.panelColor.slice(1), 16)).setFooter({ text: "Maavim Modding Team · Support" });
-  const menu = new StringSelectMenuBuilder()
-    .setCustomId("ticket:open")
-    .setPlaceholder("Kategorie auswählen …")
-    .addOptions(cats.map((c) => ({ label: c.label.slice(0, 100), value: c.id, description: c.description?.slice(0, 100) || undefined, emoji: c.emoji || undefined })));
-  return { embeds: [embed], components: cats.length ? [new ActionRowBuilder<StringSelectMenuBuilder>().addComponents(menu)] : [] };
+  const guild = await getGuild();
+  const p = await renderPanel({ serverName: guild?.name ?? "unserem Server", interactive: true });
+  return {
+    flags: p.flags,
+    components: p.components as never,
+    files: p.files.map((f) => new AttachmentBuilder(f.data, { name: f.name })),
+  };
 }
 
 /** Panel veröffentlichen oder vorhandene Panel-Nachricht aktualisieren (kein Duplikat). */
@@ -44,14 +45,29 @@ export async function publishPanel(channelId?: string) {
   if (s?.panelMessageId && s.panelChannelId === target) {
     const existing = await channel.messages.fetch(s.panelMessageId).catch(() => null);
     if (existing) {
-      await existing.edit(payload);
-      return existing.id;
+      // Ältere Panels (Embed-Format) können nicht auf Components V2 umgestellt werden → neu senden
+      if (existing.flags.has(MessageFlags.IsComponentsV2)) {
+        await existing.edit({ components: payload.components, files: payload.files, attachments: [] });
+        await db.discordSettings.update({ where: { id: "default" }, data: { panelUpdatedAt: new Date() } });
+        return existing.id;
+      }
+      await existing.delete().catch(() => undefined);
     }
   }
   const msg = await channel.send(payload);
-  await db.discordSettings.update({ where: { id: "default" }, data: { panelChannelId: target, panelMessageId: msg.id } });
+  await db.discordSettings.update({ where: { id: "default" }, data: { panelChannelId: target, panelMessageId: msg.id, panelUpdatedAt: new Date() } });
   await reloadSettings();
   return msg.id;
+}
+
+let panelTimer: NodeJS.Timeout | null = null;
+/** Auslastung im Panel aktualisieren – gebündelt, damit viele Ticket-Änderungen nur ein Edit auslösen. */
+export function schedulePanelRefresh(delayMs = 15_000) {
+  if (!ctx.settings?.panelMessageId || panelTimer) return;
+  panelTimer = setTimeout(() => {
+    panelTimer = null;
+    void publishPanel().catch((e) => recordError("bot", e, "Ticket-Panel aktualisieren"));
+  }, delayMs);
 }
 
 // ───────────── Ticket erstellen ─────────────
@@ -69,9 +85,16 @@ export function ticketModal(categoryId: string, label: string) {
 export async function onCategorySelected(i: StringSelectMenuInteraction) {
   const cat = await db.ticketCategory.findUnique({ where: { id: i.values[0] } });
   if (!cat?.active) return i.reply({ content: "Diese Kategorie ist nicht mehr verfügbar.", ephemeral: true });
+  if (cat.blockWhenFull && cat.maxOpen > 0) {
+    const open = await db.ticket.count({ where: { categoryId: cat.id, status: { in: OPEN_STATUSES } } });
+    if (open >= cat.maxOpen) {
+      if (i.message.id === settings().panelMessageId) schedulePanelRefresh(1_000);
+      return i.reply({ content: `Die Kategorie **${cat.label}** ist gerade voll ausgelastet (${open}/${cat.maxOpen}). Bitte versuche es später erneut.`, ephemeral: true });
+    }
+  }
   await i.showModal(ticketModal(cat.id, cat.label));
   // Auswahl im Panel zurücksetzen, damit dieselbe Kategorie erneut gewählt werden kann
-  if (i.message.id === settings().panelMessageId) await i.message.edit(await buildPanel()).catch(() => undefined);
+  if (i.message.id === settings().panelMessageId) schedulePanelRefresh(1_000);
 }
 
 export async function onTicketModal(i: ModalSubmitInteraction, categoryId: string) {
@@ -85,6 +108,7 @@ export async function onTicketModal(i: ModalSubmitInteraction, categoryId: strin
       source: "DISCORD", actor: await actorFor(i),
     });
     const channel = await ensureTicketChannel(ticket.id);
+    schedulePanelRefresh();
     return i.editReply(channel ? `Dein Ticket ${ticketNo(ticket.number)} wurde erstellt: <#${channel.id}>` : `Dein Ticket ${ticketNo(ticket.number)} wurde gespeichert, der Kanal konnte aber nicht erstellt werden. Das Team wurde informiert.`);
   } catch (e) {
     if (e instanceof TicketError) return i.editReply(e.message);
@@ -121,6 +145,7 @@ export async function ensureTicketChannel(ticketId: string): Promise<TextChannel
     reason: `Maavim Modding Team Ticket ${ticketNo(t.number)}`,
   });
   await db.ticket.update({ where: { id: t.id }, data: { discordChannelId: channel.id } });
+  schedulePanelRefresh();
 
   const embed = new EmbedBuilder()
     .setTitle(`${t.category.emoji ?? "🎫"} Ticket ${ticketNo(t.number)} – ${t.subject}`.slice(0, 256))
@@ -251,6 +276,7 @@ async function setMemberAccess(channelId: string, userId: string, allow: boolean
 // ───────────── Status in Discord umsetzen (für Web- und Discord-Änderungen) ─────────────
 
 export async function applyStatusInDiscord(ticketId: string, status: TicketStatus, actorLabel: string, reason: string | null, opts = { announce: true }) {
+  schedulePanelRefresh();
   const t = await db.ticket.findUnique({ where: { id: ticketId }, include: { category: true } });
   if (!t?.discordChannelId) return;
   const ch = await ctx.client!.channels.fetch(t.discordChannelId).catch(() => null);

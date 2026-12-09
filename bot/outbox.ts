@@ -6,6 +6,7 @@ import { reloadSettings } from "./context";
 import * as tickets from "./tickets";
 import * as apps from "./applications";
 import * as sync from "./sync";
+import { reloadModuleState } from "./modules/state";
 
 /**
  * Outbox-Konsument (Web → Discord).
@@ -37,6 +38,8 @@ const HANDLERS: Record<string, (p: P) => Promise<string | void>> = {
   "guild.refresh": async () => sync.refreshGuildCache(),
   "settings.reload": async () => { await reloadSettings(); return "neu geladen"; },
   "panel.publish": async () => { await tickets.publishPanel(); return "veröffentlicht"; },
+  "panel.refresh": async () => { tickets.schedulePanelRefresh(0); return "eingeplant"; },
+  "modules.reload": async () => { await reloadModuleState(); return "Module neu geladen"; },
 };
 
 async function claim(limit: number): Promise<DiscordOutbox[]> {

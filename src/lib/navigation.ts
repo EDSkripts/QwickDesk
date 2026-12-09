@@ -58,9 +58,8 @@ export const NAVIGATION: NavSection[] = [
     title: "Discord",
     items: [
       { label: "Bot-Status", href: "/discord", icon: "Bot", perm: "discord.view" },
-      { label: "Bot-Einstellungen", href: "/discord/settings", icon: "SlidersHorizontal", perm: "discord.manage" },
-      { label: "Ticketpanel", href: "/discord/panel", icon: "PanelTop", perm: "discord.manage" },
-      { label: "Rollen-Synchronisation", href: "/discord/roles", icon: "RefreshCcw", perm: "discord.manage" },
+      { label: "Bot-Einstellungen", href: "/bot", icon: "SlidersHorizontal", perm: "bot.configure" },
+      { label: "Moderation", href: "/moderation", icon: "Gavel", perm: "bot.moderate" },
       { label: "Discord-Protokolle", href: "/discord/logs", icon: "ScrollText", perm: "discord.view" },
     ],
   },

@@ -1,5 +1,5 @@
 import "./env";
-import { Client, Events, GatewayIntentBits, Partials, type Interaction } from "discord.js";
+import { Client, Events, GatewayIntentBits, MessageFlags, Partials, type Interaction } from "discord.js";
 import { db } from "@/lib/server/db";
 import { recordError, recordEvent, SYSTEM_ACTOR } from "@/lib/server/events";
 import { ctx, guildId, reloadSettings, resolveToken } from "./context";
@@ -21,7 +21,10 @@ const client = new Client({
 ctx.client = client;
 
 const COMMANDS: Record<string, (i: import("discord.js").ChatInputCommandInteraction) => Promise<unknown>> = {
-  ticket: async (i) => i.reply({ ...(await tickets.buildPanel()), ephemeral: true }),
+  ticket: async (i) => {
+    const p = await tickets.buildPanel();
+    return i.reply({ components: p.components, files: p.files, flags: MessageFlags.IsComponentsV2 | MessageFlags.Ephemeral });
+  },
   "ticket-close": (i) => tickets.close(i, undefined, i.options.getString("grund")),
   "ticket-claim": (i) => tickets.claim(i),
   "ticket-add": (i) => tickets.participant(i, "add"),
@@ -101,6 +104,8 @@ client.once(Events.ClientReady, async (c) => {
       try { while ((await processOutbox(10)) === 10); } catch (e) { await recordError("bot", e, "Outbox-Verarbeitung"); } finally { busy = false; }
     }, 3_000),
     setInterval(() => void refreshGuildCache().catch(() => undefined), 30 * 60_000),
+    // Sicherheitsnetz: Auslastung im Panel auch bei Änderungen ohne Bot-Beteiligung aktuell halten
+    setInterval(() => tickets.schedulePanelRefresh(0), 10 * 60_000),
   ];
 });
 
