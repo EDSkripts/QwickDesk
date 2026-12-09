@@ -5,10 +5,10 @@
 1. <https://discord.com/developers/applications> → **New Application**.
 2. **General Information:** *Application ID* → `DISCORD_CLIENT_ID`.
 3. **Bot:** *Reset Token* → Token in `.env` als `DISCORD_BOT_TOKEN` **oder** im Dashboard unter *Discord → Einstellungen* (wird verschlüsselt gespeichert und hat Vorrang).
-4. **Bot → Privileged Gateway Intents:** **Message Content Intent** aktivieren. Ohne ihn kann der Bot Ticket-Nachrichten nicht ins Web spiegeln.
+4. **Bot → Privileged Gateway Intents:** **Message Content Intent** und **Server Members Intent** aktivieren. Ohne sie startet der Bot nicht (`Used disallowed intents`).
 5. Discord-Client: Entwicklermodus aktivieren → Rechtsklick auf den Server → *Server-ID kopieren* → `DISCORD_GUILD_ID`.
 
-Genutzte Intents: `Guilds`, `GuildMessages`, `MessageContent`.
+Genutzte Intents: `Guilds`, `GuildMessages`, `MessageContent`*, `GuildMembers`*, `GuildMessageReactions`, `GuildModeration`, `GuildInvites`, `GuildVoiceStates` (* privilegiert).
 
 ## 2. Bot einladen
 
@@ -17,7 +17,11 @@ OAuth2 → URL Generator, Scopes `bot` und `applications.commands`, Berechtigung
 - Kanäle ansehen, Nachrichten senden, Links einbetten, Dateien anhängen, Nachrichtenverlauf lesen
 - Kanäle verwalten (Ticket-Kanäle anlegen/archivieren, Berechtigungen setzen)
 - Nachrichten verwalten
-- Rollen verwalten (Rollen-Sync, Rollenvergabe bei angenommener Bewerbung)
+- Rollen verwalten (Rollen-Sync, Bewerbungen, Reaktionsrollen, Beitrittsrollen, Captcha)
+- Reaktionen hinzufügen (Reaktionsrollen)
+- Mitglieder kicken, Mitglieder bannen, Mitglieder in Timeout setzen (Moderation, Anti-Raid, Captcha)
+- Server verwalten (Einladungsnachverfolgung – nur damit lassen sich Einladungen auslesen)
+- Verbinden, Sprechen, Mitglieder verschieben (Support-Warteraum, temporäre Kanäle)
 
 **Rollenhierarchie:** Die Bot-Rolle muss in den Servereinstellungen **über** allen Rollen stehen, die sie vergeben oder entfernen soll.
 
@@ -28,7 +32,9 @@ npm run bot:deploy-commands
 # Docker: docker compose run --rm bot npm run bot:deploy-commands
 ```
 
-Registriert server-spezifisch (sofort verfügbar): `/ticket`, `/ticket-close`, `/ticket-claim`, `/ticket-add`, `/ticket-remove`, `/ticket-transcript`, `/bewerbung`, `/bewerbung-status`, `/termin`, `/team`, `/team-info`, `/task`, `/system-status`, `/setup`.
+Registriert server-spezifisch (sofort verfügbar): `/ticket`, `/ticket-close`, `/ticket-claim`, `/ticket-add`, `/ticket-remove`, `/ticket-transcript`, `/bewerbung`, `/bewerbung-status`, `/termin`, `/team`, `/team-info`, `/task`, `/system-status`, `/setup`, `/umfrage`, `/invites` sowie die Moderationsbefehle `/warn`, `/warnings`, `/timeout`, `/untimeout`, `/kick`, `/ban`, `/unban`, `/clear`, `/case`.
+
+Der Bot registriert die Befehle beim Start und nach Änderungen an eigenen Befehlen (*Bot-Einstellungen → Benutzerdefinierte Befehle*) zusätzlich selbst – der Befehl oben ist nur für die Ersteinrichtung nötig.
 
 ## 4. Einrichtung auf dem Server
 
@@ -38,6 +44,28 @@ Mit `/setup` (nur Administratoren) oder im Dashboard unter *Discord*:
 - `/setup panel` veröffentlicht das Ticketpanel (Kategorie-Auswahl) im aktuellen Kanal.
 - `/setup info` zeigt den Konfigurationsstatus.
 - Dashboard *Discord → Rollen:* Web-Rollen den Discord-Rollen zuordnen; Support-Rollen für Ticket-Zugriff festlegen.
+
+## 4a. Bot-Einstellungen im Dashboard
+
+Alle Module liegen unter **Bot-Einstellungen** (`/bot`) und sind nur mit dem Recht **„Bot-Einstellungen & Module verwalten“** (`bot.configure`) erreichbar. Die Fallakte unter **Moderation** (`/moderation`) braucht `bot.moderate`. Jedes Modul wird oben rechts einzeln aktiviert; Änderungen übernimmt der Bot innerhalb weniger Sekunden.
+
+| Modul | Hinweise |
+|---|---|
+| Ticket-Panel | Components-V2-Nachricht mit Logo, Kategorien, Hinweisen, Live-Auslastung und Banner |
+| Begrüßung & Abschied | Kanal, Embed, Bild, DM, Beitrittsrollen (bei aktivem Captcha erst nach Verifizierung) |
+| Reaktionsrollen | Buttons, Auswahlmenü oder Emoji-Reaktionen, optional nur eine Rolle |
+| Moderation | Mod-Log, Mod-Rollen, Eskalationsstufen, Einladungs-/Link-/Wortfilter |
+| Automatisierungen | Auto-Antworten (1×/Minute/Kanal), geplante Nachrichten mit Zeitzone |
+| Benutzerdefinierte Befehle | max. 50; Namen eingebauter Befehle sind gesperrt |
+| Einladungsnachverfolgung | braucht „Server verwalten“ |
+| Umfragen | Dashboard oder `/umfrage`; Ende automatisch |
+| Embed-Nachrichten | gesendete Nachrichten werden beim Speichern aktualisiert |
+| Statistik-Kanäle | Discord erlaubt nur 2 Umbenennungen pro 10 Minuten – Intervall ≥ 10 Min. |
+| Temporäre Kanäle | Hub-Sprachkanal → eigener Kanal, wird gelöscht, sobald er leer ist |
+| Social Media | YouTube (Kanal-ID `UC…`) und RSS ohne Zugangsdaten; Twitch nur mit `TWITCH_CLIENT_ID`/`TWITCH_CLIENT_SECRET` |
+| Anti-Raid | Lockdown setzt `Nachrichten senden` für @everyone und stellt den vorherigen Zustand wieder her |
+| Support-Warteraum | Musik via ffmpeg (`FFMPEG_PATH`, im Docker-Image enthalten); nur Musik mit Nutzungsrechten hochladen |
+| Captcha | Rolle „Unverifiziert“ darf nur den Verifizierungskanal sehen; Nachricht unter *Captcha → Veröffentlichen* |
 
 ## 5. Konten verknüpfen
 
@@ -63,7 +91,10 @@ ${APP_URL}/api/auth/discord/callback
 | Symptom | Ursache |
 |---|---|
 | Bot beendet sich: „Kein Bot-Token gefunden“ | Token weder in `.env` noch im Dashboard gesetzt |
-| `Used disallowed intents` | Message Content Intent nicht aktiviert |
+| `Used disallowed intents` | Message Content oder Server Members Intent nicht aktiviert |
+| Einladungen werden nicht zugeordnet | Bot hat nicht „Server verwalten“ |
+| Keine Wartemusik | Keine Titel in der Playlist, ffmpeg fehlt oder Bot darf nicht „Verbinden“/„Sprechen“ |
+| Twitch-Feed meldet Fehler | `TWITCH_CLIENT_ID`/`TWITCH_CLIENT_SECRET` fehlen in der `.env` |
 | Commands fehlen | `bot:deploy-commands` nicht ausgeführt oder falsche `DISCORD_GUILD_ID` |
 | `Missing Permissions` bei Rollen | Bot-Rolle steht unter der Zielrolle |
 | Bot-Status im Dashboard „offline“ | Kein Heartbeat seit > 90 Sekunden – Bot-Logs prüfen |
