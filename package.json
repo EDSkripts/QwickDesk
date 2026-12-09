@@ -20,6 +20,7 @@
     "bot:deploy-commands": "tsx bot/deploy-commands.ts",
     "report:progress": "tsx scripts/progress-report.ts",
     "screenshots": "tsx scripts/screenshots.ts",
+    "report:panel": "tsx scripts/panel-preview.ts",
     "backup": "tsx scripts/backup.ts",
     "postinstall": "prisma generate"
   },
