@@ -27,6 +27,11 @@ export const COMMANDS = [
         { name: "Niedrig", value: "LOW" }, { name: "Normal", value: "NORMAL" }, { name: "Hoch", value: "HIGH" }, { name: "Dringend", value: "URGENT" })))
     .addSubcommand((s) => s.setName("erledigt").setDescription("Aufgabe als erledigt markieren")
       .addStringOption((o) => o.setName("aufgabe").setDescription("Aufgabe").setRequired(true).setAutocomplete(true))),
+  new SlashCommandBuilder().setName("umfrage").setDescription("Umfrage erstellen").setDMPermission(false)
+    .addStringOption((o) => o.setName("frage").setDescription("Die Frage").setRequired(true).setMaxLength(250))
+    .addStringOption((o) => o.setName("antworten").setDescription("Antworten, getrennt mit ; (2–10)").setRequired(true).setMaxLength(900))
+    .addIntegerOption((o) => o.setName("dauer").setDescription("Laufzeit in Stunden (0 = unbegrenzt, Standard 24)").setMinValue(0).setMaxValue(720))
+    .addBooleanOption((o) => o.setName("mehrfach").setDescription("Mehrfachauswahl erlauben")),
   new SlashCommandBuilder().setName("system-status").setDescription("Status von Dashboard, Bot und Worker").setDMPermission(false),
   new SlashCommandBuilder().setName("setup").setDescription("Bot-Einrichtung (Administratoren)").setDMPermission(false)
     .setDefaultMemberPermissions(PermissionFlagsBits.Administrator)

@@ -11,6 +11,8 @@ import { botLog, heartbeat, refreshGuildCache } from "./sync";
 import { reloadModuleState } from "./modules/state";
 import * as welcome from "./modules/welcome";
 import * as rr from "./modules/reaction-roles";
+import * as polls from "./modules/polls";
+import * as customCmds from "./modules/custom-commands";
 
 /**
  * NEXORA Discord-Bot
@@ -44,11 +46,13 @@ const COMMANDS: Record<string, (i: import("discord.js").ChatInputCommandInteract
   task: (i) => team.taskCommand(i),
   "system-status": (i) => team.systemStatusCommand(i),
   setup: (i) => team.setupCommand(i),
+  umfrage: (i) => polls.command(i),
 };
 
 async function route(i: Interaction) {
   if (i.guildId && guildId() && i.guildId !== guildId()) return; // nur der konfigurierte Server
-  if (i.isChatInputCommand()) return COMMANDS[i.commandName]?.(i);
+  if (i.isChatInputCommand()) return COMMANDS[i.commandName] ? COMMANDS[i.commandName](i)
+      : customCmds.handle(i).then(async (ok) => { if (!ok) await i.reply({ content: "Dieser Befehl ist nicht mehr verfügbar.", flags: MessageFlags.Ephemeral }); });
   if (i.isAutocomplete()) return i.commandName === "task" ? team.taskAutocomplete(i) : i.respond([]);
 
   const [scope, action, a, b] = ("customId" in i ? i.customId : "").split(":");
@@ -59,6 +63,7 @@ async function route(i: Interaction) {
   }
   if (i.isButton()) {
     if (scope === "rr" && action === "btn") return rr.onButton(i, a!, b!);
+    if (scope === "poll" && action === "vote") return polls.onVote(i, a!, Number(b));
     if (scope === "ticket" && action === "claim") return tickets.claim(i, a);
     if (scope === "ticket" && action === "close") return tickets.askClose(i, a!);
     if (scope === "ticket" && action === "reopen") return tickets.reopen(i, a!);
@@ -105,6 +110,7 @@ client.once(Events.ClientReady, async (c) => {
   console.log(`[bot] Angemeldet als ${c.user.tag} – ${c.guilds.cache.size} Server`);
   await heartbeat(true, null);
   await reloadModuleState().catch((e) => recordError("bot", e, "Module laden"));
+  await customCmds.syncCommands().catch((e) => recordError("bot", e, "Slash-Befehle registrieren"));
   await refreshGuildCache().catch((e) => recordError("bot", e, "Server-Cache laden"));
   await recordEvent({ type: "bot_started", category: "bot", module: "Discord-Bot", actor: SYSTEM_ACTOR, source: "SYSTEM", severity: "SUCCESS", summary: `Bot gestartet als ${c.user.tag}` });
   await botLog(`🟢 Maavim-Modding-Team-Bot gestartet (${c.user.tag})`);
@@ -122,6 +128,7 @@ client.once(Events.ClientReady, async (c) => {
     setInterval(() => tickets.schedulePanelRefresh(0), 10 * 60_000),
     // Modul-Konfiguration regelmäßig nachladen (falls ein Outbox-Auftrag verloren ging)
     setInterval(() => void reloadModuleState().catch(() => undefined), 60_000),
+    setInterval(() => void polls.closeExpired().catch((e) => recordError("bot", e, "Umfragen schließen")), 30_000),
   ];
 });
 

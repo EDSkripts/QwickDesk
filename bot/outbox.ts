@@ -9,6 +9,8 @@ import * as sync from "./sync";
 import { reloadModuleState } from "./modules/state";
 import * as rr from "./modules/reaction-roles";
 import { sendEmbed } from "./modules/embeds";
+import * as polls from "./modules/polls";
+import { syncCommands } from "./modules/custom-commands";
 import { textChannel } from "./modules/common";
 
 /**
@@ -42,7 +44,10 @@ const HANDLERS: Record<string, (p: P) => Promise<string | void>> = {
   "settings.reload": async () => { await reloadSettings(); return "neu geladen"; },
   "panel.publish": async () => { await tickets.publishPanel(); return "veröffentlicht"; },
   "panel.refresh": async () => { tickets.schedulePanelRefresh(0); return "eingeplant"; },
-  "modules.reload": async () => { await reloadModuleState(); return "Module neu geladen"; },
+  "modules.reload": async () => { await reloadModuleState(); await syncCommands(); return "Module neu geladen"; },
+  "commands.sync": async () => syncCommands(),
+  "poll.publish": async (p) => polls.publish(String(p.pollId)),
+  "poll.render": async (p) => polls.publish(String(p.pollId)),
   "rr.publish": async (p) => rr.publish(String(p.panelId)),
   "embed.send": async (p) => sendEmbed(String(p.embedId)),
   "message.delete": async (p) => {
