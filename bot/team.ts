@@ -137,7 +137,7 @@ export async function systemStatusCommand(i: ChatInputCommandInteraction) {
 
 export async function setupCommand(i: ChatInputCommandInteraction) {
   const linked = await linkedUser(i.user.id);
-  if (!hasPerm(linked, "discord.manage") && !isGuildAdmin(i.member as GuildMember)) return i.reply({ content: "Nur Administratoren können den Bot einrichten.", ephemeral: true });
+  if (!hasPerm(linked, "discord.manage") && !hasPerm(linked, "bot.configure") && !isGuildAdmin(i.member as GuildMember)) return i.reply({ content: "Nur Administratoren können den Bot einrichten.", ephemeral: true });
   const sub = i.options.getSubcommand();
   const actor = linked ? { id: linked.id, label: linked.label } : { id: null, label: i.user.username };
   if (sub === "panel") {

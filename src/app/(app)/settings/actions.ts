@@ -73,7 +73,7 @@ export const retryReports = secureAction("settings.manage", z.object({}), async 
   return { ok: true, message: `${r.count} Reports erneut eingereiht.` };
 });
 
-export const retryOutbox = secureAction(["settings.manage", "discord.manage"], z.object({}), async (_i, user) => {
+export const retryOutbox = secureAction(["settings.manage", "discord.manage", "bot.configure"], z.object({}), async (_i, user) => {
   const r = await db.discordOutbox.updateMany({ where: { status: { in: ["FAILED", "DEAD"] } }, data: { status: "PENDING", attempts: 0, nextAttemptAt: new Date(), lockedUntil: null } });
   await recordEvent({ type: "outbox_retried", category: "bot", module: "Discord", actor: actorOf(user), source: "WEB", report: false, summary: `${r.count} Discord-Aufträge erneut eingereiht`, audit: { action: "retry", entityType: "DiscordOutbox" } });
   return { ok: true, message: `${r.count} Aufträge erneut eingereiht.` };

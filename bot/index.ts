@@ -8,15 +8,21 @@ import * as apps from "./applications";
 import * as team from "./team";
 import { processOutbox } from "./outbox";
 import { botLog, heartbeat, refreshGuildCache } from "./sync";
+import { reloadModuleState } from "./modules/state";
+import * as welcome from "./modules/welcome";
+import * as rr from "./modules/reaction-roles";
 
 /**
  * NEXORA Discord-Bot
- * Benötigte Gateway-Intents: Guilds, GuildMessages, MessageContent (privilegiert – im Developer-Portal aktivieren).
- * Kein GuildMembers-Intent nötig: Mitglieder werden bei Bedarf einzeln geladen.
+ * Gateway-Intents: Guilds, GuildMessages, GuildMessageReactions, GuildModeration, GuildInvites, GuildVoiceStates
+ * sowie die privilegierten MessageContent und GuildMembers (beide im Developer-Portal unter „Bot“ aktivieren).
  */
 const client = new Client({
-  intents: [GatewayIntentBits.Guilds, GatewayIntentBits.GuildMessages, GatewayIntentBits.MessageContent],
-  partials: [Partials.Message, Partials.Channel],
+  intents: [
+    GatewayIntentBits.Guilds, GatewayIntentBits.GuildMessages, GatewayIntentBits.MessageContent, GatewayIntentBits.GuildMembers,
+    GatewayIntentBits.GuildMessageReactions, GatewayIntentBits.GuildModeration, GatewayIntentBits.GuildInvites, GatewayIntentBits.GuildVoiceStates,
+  ],
+  partials: [Partials.Message, Partials.Channel, Partials.Reaction, Partials.User, Partials.GuildMember],
 });
 ctx.client = client;
 
@@ -49,8 +55,10 @@ async function route(i: Interaction) {
   if (i.isStringSelectMenu()) {
     if (scope === "ticket" && action === "open") return tickets.onCategorySelected(i);
     if (scope === "app" && action === "position") return apps.onPositionSelected(i);
+    if (scope === "rr" && action === "sel") return rr.onSelect(i, a!);
   }
   if (i.isButton()) {
+    if (scope === "rr" && action === "btn") return rr.onButton(i, a!, b!);
     if (scope === "ticket" && action === "claim") return tickets.claim(i, a);
     if (scope === "ticket" && action === "close") return tickets.askClose(i, a!);
     if (scope === "ticket" && action === "reopen") return tickets.reopen(i, a!);
@@ -82,6 +90,11 @@ client.on(Events.MessageCreate, (m) => void tickets.onMessage(m).catch((e) => re
 client.on(Events.MessageUpdate, (_o, m) => void tickets.onMessageUpdate(m).catch((e) => recordError("bot", e, "Ticket-Nachricht aktualisieren")));
 client.on(Events.MessageDelete, (m) => void tickets.onMessageDelete(m.id).catch(() => undefined));
 client.on(Events.ChannelDelete, (c) => void tickets.onChannelDelete(c.id).catch((e) => recordError("bot", e, "Ticketkanal gelöscht")));
+const inGuild = (id: string) => !guildId() || id === guildId();
+client.on(Events.GuildMemberAdd, (m) => void (inGuild(m.guild.id) && welcome.onMemberJoin(m).catch((e) => recordError("bot", e, "Begrüßung"))));
+client.on(Events.GuildMemberRemove, (m) => void (inGuild(m.guild.id) && welcome.onMemberLeave(m).catch((e) => recordError("bot", e, "Abschied"))));
+client.on(Events.MessageReactionAdd, (r, u) => void rr.onReaction(r, u, true).catch((e) => recordError("bot", e, "Reaktionsrolle vergeben")));
+client.on(Events.MessageReactionRemove, (r, u) => void rr.onReaction(r, u, false).catch((e) => recordError("bot", e, "Reaktionsrolle entfernen")));
 client.on(Events.Error, (e) => void recordError("bot", e, "Discord-Client"));
 client.on(Events.ShardDisconnect, () => void heartbeat(false, "Verbindung zu Discord getrennt").catch(() => undefined));
 
@@ -91,6 +104,7 @@ let busy = false;
 client.once(Events.ClientReady, async (c) => {
   console.log(`[bot] Angemeldet als ${c.user.tag} – ${c.guilds.cache.size} Server`);
   await heartbeat(true, null);
+  await reloadModuleState().catch((e) => recordError("bot", e, "Module laden"));
   await refreshGuildCache().catch((e) => recordError("bot", e, "Server-Cache laden"));
   await recordEvent({ type: "bot_started", category: "bot", module: "Discord-Bot", actor: SYSTEM_ACTOR, source: "SYSTEM", severity: "SUCCESS", summary: `Bot gestartet als ${c.user.tag}` });
   await botLog(`🟢 Maavim-Modding-Team-Bot gestartet (${c.user.tag})`);
@@ -106,6 +120,8 @@ client.once(Events.ClientReady, async (c) => {
     setInterval(() => void refreshGuildCache().catch(() => undefined), 30 * 60_000),
     // Sicherheitsnetz: Auslastung im Panel auch bei Änderungen ohne Bot-Beteiligung aktuell halten
     setInterval(() => tickets.schedulePanelRefresh(0), 10 * 60_000),
+    // Modul-Konfiguration regelmäßig nachladen (falls ein Outbox-Auftrag verloren ging)
+    setInterval(() => void reloadModuleState().catch(() => undefined), 60_000),
   ];
 });
 
@@ -135,6 +151,7 @@ async function main() {
   } catch (e) {
     const msg = e instanceof Error ? e.message : String(e);
     console.error("[bot] Anmeldung bei Discord fehlgeschlagen:", msg);
+    if (/disallowed intents/i.test(msg)) console.error("[bot] → Im Discord-Developer-Portal unter Bot die privilegierten Intents „Server Members“ und „Message Content“ aktivieren.");
     await heartbeat(false, `Anmeldung fehlgeschlagen: ${msg}`.slice(0, 300)).catch(() => undefined);
     await recordError("bot", e, "Bot-Anmeldung fehlgeschlagen");
     process.exit(1);

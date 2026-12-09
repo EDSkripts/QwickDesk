@@ -37,7 +37,7 @@ export default async function DiscordPage() {
   return (
     <>
       <LiveRefresh intervalMs={30_000} />
-      <PageHeader kicker="Integration" title="Discord" description="Status des Bots, Synchronisation und Einrichtung." actions={hasPerm(user, "discord.manage") && <DiscordQuickActions />} />
+      <PageHeader kicker="Integration" title="Discord" description="Status des Bots, Synchronisation und Einrichtung." actions={hasPerm(user, "bot.configure") && <DiscordQuickActions />} />
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <StatCard label="Bot" value={online ? "Online" : "Offline"} tone={online ? "success" : "danger"} icon={Bot} hint={bot?.lastHeartbeat ? `Heartbeat ${fmtRelative(bot.lastHeartbeat)}` : "Noch nie gestartet"} />
         <StatCard label="Latenz" value={online && bot?.ping != null ? `${bot.ping} ms` : "—"} icon={RefreshCw} hint={bot?.botTag ?? undefined} />
