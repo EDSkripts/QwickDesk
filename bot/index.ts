@@ -17,6 +17,10 @@ import * as moderation from "./modules/moderation";
 import * as antiRaid from "./modules/anti-raid";
 import * as captcha from "./modules/captcha";
 import * as automations from "./modules/automations";
+import * as invites from "./modules/invites";
+import * as stats from "./modules/stats";
+import * as tempChannels from "./modules/temp-channels";
+import * as social from "./modules/social";
 
 /**
  * NEXORA Discord-Bot
@@ -51,6 +55,7 @@ const COMMANDS: Record<string, (i: import("discord.js").ChatInputCommandInteract
   "system-status": (i) => team.systemStatusCommand(i),
   setup: (i) => team.setupCommand(i),
   umfrage: (i) => polls.command(i),
+  invites: (i) => invites.command(i),
   ...Object.fromEntries(moderation.MOD_COMMANDS.map((n) => [n, (i: import("discord.js").ChatInputCommandInteraction) => moderation.command(i)])),
 };
 
@@ -117,11 +122,20 @@ client.on(Events.GuildMemberAdd, (m) => {
   if (!inGuild(m.guild.id)) return;
   void (async () => {
     if (await antiRaid.onMemberJoin(m)) return; // gekickt
+    await invites.onMemberJoin(m).catch((e) => recordError("bot", e, "Einladung zuordnen"));
     const pending = await captcha.onMemberJoin(m);
     await welcome.onMemberJoin(m, { skipRoles: pending });
   })().catch((e) => recordError("bot", e, "Mitglied beigetreten"));
 });
-client.on(Events.GuildMemberRemove, (m) => void (inGuild(m.guild.id) && welcome.onMemberLeave(m).catch((e) => recordError("bot", e, "Abschied"))));
+client.on(Events.GuildMemberRemove, (m) => {
+  if (!inGuild(m.guild.id)) return;
+  void welcome.onMemberLeave(m).catch((e) => recordError("bot", e, "Abschied"));
+  void invites.onMemberLeave(m).catch((e) => recordError("bot", e, "Einladung: verlassen"));
+});
+client.on(Events.InviteCreate, (i) => invites.onInviteCreate(i));
+client.on(Events.InviteDelete, (i) => invites.onInviteDelete(i));
+client.on(Events.VoiceStateUpdate, (o, n) => void (inGuild(n.guild.id) && tempChannels.onVoiceState(o, n).catch((e) => recordError("bot", e, "Temporäre Kanäle"))));
+client.on(Events.ChannelDelete, (c) => void tempChannels.onChannelDelete(c.id).catch(() => undefined));
 client.on(Events.MessageReactionAdd, (r, u) => void rr.onReaction(r, u, true).catch((e) => recordError("bot", e, "Reaktionsrolle vergeben")));
 client.on(Events.MessageReactionRemove, (r, u) => void rr.onReaction(r, u, false).catch((e) => recordError("bot", e, "Reaktionsrolle entfernen")));
 client.on(Events.Error, (e) => void recordError("bot", e, "Discord-Client"));
@@ -135,6 +149,11 @@ client.once(Events.ClientReady, async (c) => {
   await heartbeat(true, null);
   await reloadModuleState().catch((e) => recordError("bot", e, "Module laden"));
   await customCmds.syncCommands().catch((e) => recordError("bot", e, "Slash-Befehle registrieren"));
+  const g = c.guilds.cache.get(guildId() ?? "");
+  if (g) {
+    if (!(await invites.prime(g))) console.warn("[bot] Einladungen nicht lesbar – für die Einladungsnachverfolgung braucht der Bot „Server verwalten“.");
+    await tempChannels.sweep().catch((e) => recordError("bot", e, "Temporäre Kanäle aufräumen"));
+  }
   await refreshGuildCache().catch((e) => recordError("bot", e, "Server-Cache laden"));
   await recordEvent({ type: "bot_started", category: "bot", module: "Discord-Bot", actor: SYSTEM_ACTOR, source: "SYSTEM", severity: "SUCCESS", summary: `Bot gestartet als ${c.user.tag}` });
   await botLog(`🟢 Maavim-Modding-Team-Bot gestartet (${c.user.tag})`);
@@ -158,6 +177,8 @@ client.once(Events.ClientReady, async (c) => {
       void captcha.kickUnverified().catch((e) => recordError("bot", e, "Captcha-Aufräumen"));
       void antiRaid.unlock().catch((e) => recordError("bot", e, "Lockdown beenden"));
       antiRaid.sweep();
+      void stats.tick().catch((e) => recordError("bot", e, "Statistik-Kanäle"));
+      void social.check().catch((e) => recordError("bot", e, "Social-Feeds"));
     }, 60_000),
   ];
 });

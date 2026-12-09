@@ -33,6 +33,8 @@ export const COMMANDS = [
     .addIntegerOption((o) => o.setName("dauer").setDescription("Laufzeit in Stunden (0 = unbegrenzt, Standard 24)").setMinValue(0).setMaxValue(720))
     .addBooleanOption((o) => o.setName("mehrfach").setDescription("Mehrfachauswahl erlauben")),
   ...moderationCommands(),
+  new SlashCommandBuilder().setName("invites").setDescription("Einladungs-Rangliste oder Einladungen eines Mitglieds").setDMPermission(false)
+    .addUserOption((o) => o.setName("nutzer").setDescription("Mitglied")),
   new SlashCommandBuilder().setName("system-status").setDescription("Status von Dashboard, Bot und Worker").setDMPermission(false),
   new SlashCommandBuilder().setName("setup").setDescription("Bot-Einrichtung (Administratoren)").setDMPermission(false)
     .setDefaultMemberPermissions(PermissionFlagsBits.Administrator)

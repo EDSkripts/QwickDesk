@@ -94,3 +94,27 @@ describe("Moderation & Befehle", () => {
     for (const n of ["ticket", "warn", "ban", "umfrage", "setup"]) expect(RESERVED_COMMANDS).toContain(n);
   });
 });
+
+import { decodeXml, newSince, parseFeed } from "@/lib/bot/feeds";
+
+describe("Social-Feeds", () => {
+  const atom = `<?xml version="1.0"?><feed xmlns:yt="http://www.youtube.com/xml/schemas/2015"><title>Maavim Modding</title>
+    <entry><id>yt:video:B</id><yt:videoId>B</yt:videoId><title>Neues Update &amp; Fixes</title><link rel="alternate" href="https://www.youtube.com/watch?v=B"/><author><name>Maavim</name></author></entry>
+    <entry><id>yt:video:A</id><yt:videoId>A</yt:videoId><title>Erstes Video</title><link rel="alternate" href="https://www.youtube.com/watch?v=A"/><author><name>Maavim</name></author></entry></feed>`;
+  const rss = `<rss><channel><title>Blog</title><item><title><![CDATA[Beitrag 2]]></title><link>https://x.de/2</link><guid>2</guid></item><item><title>Beitrag 1</title><link>https://x.de/1</link><guid>1</guid></item></channel></rss>`;
+
+  it("liest YouTube/Atom und RSS", () => {
+    expect(parseFeed(atom)[0]).toEqual({ id: "B", title: "Neues Update & Fixes", url: "https://www.youtube.com/watch?v=B", author: "Maavim" });
+    expect(parseFeed(rss).map((i) => i.id)).toEqual(["2", "1"]);
+    expect(parseFeed(rss)[0]).toMatchObject({ title: "Beitrag 2", author: "Blog" });
+    expect(decodeXml("&#228;&#x1F680; &lt;b&gt;")).toBe("ä🚀 <b>");
+  });
+
+  it("postet beim ersten Abruf nichts und danach nur Neues (älteste zuerst)", () => {
+    const items = parseFeed(rss);
+    expect(newSince(items, null)).toEqual([]);
+    expect(newSince(items, "2")).toEqual([]);
+    expect(newSince(items, "1").map((i) => i.id)).toEqual(["2"]);
+    expect(newSince(items, "verschwunden").map((i) => i.id)).toEqual(["2"]); // nur der neueste, kein Spam
+  });
+});

@@ -14,6 +14,8 @@ import { syncCommands } from "./modules/custom-commands";
 import * as moderation from "./modules/moderation";
 import * as captcha from "./modules/captcha";
 import * as antiRaid from "./modules/anti-raid";
+import * as social from "./modules/social";
+import * as stats from "./modules/stats";
 import { textChannel } from "./modules/common";
 
 /**
@@ -58,6 +60,8 @@ const HANDLERS: Record<string, (p: P) => Promise<string | void>> = {
   },
   "captcha.publish": async () => captcha.publish(),
   "antiraid.unlock": async () => antiRaid.unlock(true),
+  "social.check": async (p) => social.check({ feedId: p.feedId ? String(p.feedId) : undefined, force: true }),
+  "stats.refresh": async () => { await stats.tick(true); return "aktualisiert"; },
   "poll.publish": async (p) => polls.publish(String(p.pollId)),
   "poll.render": async (p) => polls.publish(String(p.pollId)),
   "rr.publish": async (p) => rr.publish(String(p.panelId)),
