@@ -6,6 +6,7 @@
  * 3. Legt beim allerersten Start Rollen, Rechte und das Owner-Konto an (SEED_OWNER_*).
  * 4. Startet den Next.js-Server.
  */
+/* eslint-disable @typescript-eslint/no-require-imports -- CommonJS-Startdatei für Passenger */
 "use strict";
 const fs = require("node:fs");
 const path = require("node:path");
