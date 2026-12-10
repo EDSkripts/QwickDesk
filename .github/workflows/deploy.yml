@@ -35,6 +35,15 @@ jobs:
       - run: npm run build
       - run: node scripts/build-deploy.mjs
 
+      - name: Paket prüfen (keine Symlinks, Pflichtdateien vorhanden)
+        run: |
+          links=$(find .deploy -type l | head -5)
+          if [ -n "$links" ]; then echo "Symlinks im Paket (Plesk übernimmt sie nicht):"; echo "$links"; exit 1; fi
+          for f in start.cjs server.js seed.mjs node_modules/next/package.json node_modules/mariadb/package.json; do
+            test -e ".deploy/$f" || { echo "Fehlt: $f"; exit 1; }
+          done
+          ls .deploy/.next/node_modules
+
       - name: Paket in Branch `deploy` übernehmen
         run: |
           git config user.name "github-actions[bot]"

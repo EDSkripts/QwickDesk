@@ -15,7 +15,8 @@ if (!existsSync(path.join(standalone, "server.js"))) throw new Error("Kein Stand
 
 rmSync(out, { recursive: true, force: true });
 mkdirSync(out, { recursive: true });
-cpSync(standalone, out, { recursive: true });
+// dereference: Next legt in .next/node_modules Symlinks an (z. B. @prisma/client-<hash>) – Plesk-Git übernimmt sie nicht
+cpSync(standalone, out, { recursive: true, dereference: true });
 // Standalone kopiert keine statischen Assets und keine lokale .env
 cpSync(".next/static", path.join(out, ".next/static"), { recursive: true });
 if (existsSync("public")) cpSync("public", path.join(out, "public"), { recursive: true });
