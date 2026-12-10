@@ -1,0 +1,26 @@
+# VPS-Betrieb: ergänzt docker-compose.yml um Caddy (HTTPS, Let's Encrypt automatisch).
+#   docker compose -f docker-compose.yml -f deploy/vps/docker-compose.vps.yml up -d --build
+# Die Webseite ist nur noch über Caddy erreichbar, Port 3000 wird nicht mehr nach außen geöffnet.
+services:
+  web:
+    ports: !reset []
+
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    environment:
+      DOMAIN: ${DOMAIN:?DOMAIN fehlt}
+    volumes:
+      - ./deploy/vps/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on:
+      - web
+
+volumes:
+  caddy_data:
+  caddy_config:

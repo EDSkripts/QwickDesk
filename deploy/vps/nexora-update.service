@@ -1,0 +1,9 @@
+[Unit]
+Description=NEXORA: Update von GitHub holen und neu starten
+After=docker.service network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=/bin/bash /opt/nexora/deploy/vps/update.sh
+TimeoutStartSec=1800

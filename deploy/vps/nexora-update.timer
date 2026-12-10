@@ -1,0 +1,9 @@
+[Unit]
+Description=NEXORA: alle 2 Minuten auf neue Commits prüfen
+
+[Timer]
+OnBootSec=1min
+OnUnitActiveSec=2min
+
+[Install]
+WantedBy=timers.target
