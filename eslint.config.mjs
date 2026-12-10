@@ -12,6 +12,9 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    // Deploy-Paket (Build-Ausgabe) und lokale Daten
+    ".deploy/**",
+    ".data/**",
   ]),
 ]);
 
