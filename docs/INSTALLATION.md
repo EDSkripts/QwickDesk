@@ -3,7 +3,9 @@
 ## Voraussetzungen
 
 - **Docker-Variante:** Docker Engine ≥ 24 mit Compose v2.
-- **Manuell:** Node.js 24, PostgreSQL 16/17, für Backups `pg_dump` derselben Hauptversion.
+- **Manuell:** Node.js 22/24, MariaDB 10.11 (oder MySQL 8), für Backups `mariadb-dump`.
+- **Plesk (Webhosting):** siehe [PLESK.md](PLESK.md).
+- **Lokale Datenbank ohne Installation:** offizielles MariaDB-ZIP (Windows, 10.11) von archive.mariadb.org nach `.data/mariadb-bin` entpacken, dann `npm run db:local`.
 
 ## A) Docker (empfohlen)
 
@@ -16,7 +18,7 @@
    - `APP_ENCRYPTION_KEY` – `node -e "console.log(require('crypto').randomBytes(32).toString('base64'))"`
    - `POSTGRES_PASSWORD` – starkes Passwort
    - `SEED_OWNER_EMAIL`, `SEED_OWNER_USERNAME`, `SEED_OWNER_PASSWORD` – erster Owner-Account (min. 10 Zeichen, Groß/Klein/Zahl)
-   - `DATABASE_URL` muss nicht angepasst werden – Compose setzt sie für alle Container auf `db:5432`.
+   - `DATABASE_URL` muss nicht angepasst werden – Compose setzt sie für alle Container auf `db:3306`.
 3. Starten:
    ```bash
    docker compose up -d --build

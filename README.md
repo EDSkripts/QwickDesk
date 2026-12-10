@@ -9,7 +9,7 @@ Team-Management-Plattform mit Web-Dashboard und Discord-Bot: Team, Rollen & Rech
 | **web** | `npm run start` | Next.js-Dashboard + öffentliche Landingpage, Auth, API |
 | **bot** | `npm run bot` | discord.js-Bot: Slash-Commands, Ticket-/Bewerbungs-Sync, Outbox-Verarbeitung |
 | **worker** | `npm run worker` | Webhook-Report-Queue, Erinnerungen, Aufbewahrungsfristen |
-| **db** | PostgreSQL 17 | einzige Quelle der Wahrheit |
+| **db** | MariaDB 10.11 | einzige Quelle der Wahrheit |
 
 ## Schnellstart (Docker)
 
@@ -25,7 +25,7 @@ Danach `http://<host>:3000/login` öffnen und mit dem Owner-Account anmelden. De
 ```bash
 npm install
 cp .env.example .env
-npm run db:local            # eingebettetes PostgreSQL auf Port 54329 (separates Terminal)
+npm run db:local            # lokales MariaDB auf Port 33069 (separates Terminal, siehe docs/INSTALLATION.md)
 npx prisma migrate deploy && npm run db:seed
 npm run dev                 # http://localhost:3000
 npm run bot                 # optional, benötigt Discord-Token

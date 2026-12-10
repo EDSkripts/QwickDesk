@@ -6,7 +6,7 @@
 
 | Dienst | Befehl | Hinweis |
 |---|---|---|
-| `db` | postgres:17-alpine | Volume `pgdata`, Healthcheck `pg_isready` |
+| `db` | mariadb:10.11 | Volume `dbdata`, Healthcheck `healthcheck.sh` |
 | `migrate` | `prisma migrate deploy && npm run db:seed` | einmalig, alle App-Dienste warten auf erfolgreichen Abschluss |
 | `web` | `npm run start` | Port `${WEB_PORT:-3000}`, Healthcheck `/api/health` |
 | `bot` | `npm run bot` | ohne Token beendet er sich mit klarer Meldung und wird neu gestartet |
@@ -63,7 +63,7 @@ Je Prozess eine Unit, z. B. `/etc/systemd/system/nexora-web.service`:
 ```ini
 [Unit]
 Description=NEXORA Web
-After=network.target postgresql.service
+After=network.target mariadb.service
 
 [Service]
 WorkingDirectory=/opt/nexora

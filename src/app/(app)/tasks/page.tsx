@@ -19,7 +19,7 @@ export default async function TasksPage({ searchParams }: PageArgs) {
   const where: Prisma.TaskWhereInput = {
     ...(scope === "mine" ? { assigneeId: user.id } : scope === "created" ? { creatorId: user.id } : {}),
     ...(category ? { category } : {}),
-    ...(q ? { OR: [{ title: { contains: q, mode: "insensitive" } }, { description: { contains: q, mode: "insensitive" } }] } : {}),
+    ...(q ? { OR: [{ title: { contains: q } }, { description: { contains: q } }] } : {}),
     // Erledigte/abgebrochene nur der letzten 30 Tage, damit das Board übersichtlich bleibt
     AND: [{ OR: [{ status: { in: ["OPEN", "IN_PROGRESS", "WAITING"] } }, { updatedAt: { gte: daysAgo(30) } }] }],
   };

@@ -16,7 +16,7 @@ const schema = z.object({
 });
 
 export const saveDepartment = secureAction("departments.manage", schema, async (input, user) => {
-  const dup = await db.department.findFirst({ where: { name: { equals: input.name, mode: "insensitive" }, ...(input.id ? { NOT: { id: input.id } } : {}) } });
+  const dup = await db.department.findFirst({ where: { name: { equals: input.name }, ...(input.id ? { NOT: { id: input.id } } : {}) } });
   if (dup) throw new ActionError("Eine Abteilung mit diesem Namen existiert bereits.");
   const data = { name: input.name, description: input.description || null, color: input.color, leadId: input.leadId || null };
   await db.$transaction(async (tx) => {

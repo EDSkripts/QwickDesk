@@ -1,10 +1,10 @@
 /**
- * Datensicherung: PostgreSQL-Dump (gzip) + Kopie der hochgeladenen Dateien.
+ * Datensicherung: MariaDB-Dump (gzip) + Kopie der hochgeladenen Dateien.
  *
  *   npm run backup                → backups/<Zeitstempel>/{database.sql.gz, uploads/}
  *   BACKUP_DIR=/mnt/backup npm run backup
  *
- * Benötigt pg_dump (PostgreSQL-Client-Tools) im PATH oder PG_DUMP_PATH.
+ * Benötigt mariadb-dump (bzw. mysqldump) im PATH oder DB_DUMP_PATH. Auf Plesk zusätzlich den Plesk-Backup-Manager nutzen.
  * Wiederherstellung: siehe docs/BACKUP.md
  */
 import "dotenv/config";
@@ -21,27 +21,25 @@ const BACKUP_DIR = path.resolve(process.env.BACKUP_DIR ?? "backups");
 const KEEP = Math.max(1, Number(process.env.BACKUP_KEEP ?? 14));
 const UPLOAD_DIR = path.resolve(process.env.UPLOAD_DIR ?? "./storage/uploads");
 
-function findPgDump() {
-  if (process.env.PG_DUMP_PATH) return process.env.PG_DUMP_PATH;
-  // Lokale Entwicklung: pg_dump aus embedded-postgres verwenden, falls vorhanden
-  const embedded = ["windows-x64", "linux-x64", "darwin-arm64", "darwin-x64", "linux-arm64"]
-    .map((p) => path.resolve("node_modules", "@embedded-postgres", p, "native", "bin", process.platform === "win32" ? "pg_dump.exe" : "pg_dump"))
-    .find(existsSync);
-  return embedded ?? "pg_dump";
+function findDump() {
+  if (process.env.DB_DUMP_PATH) return process.env.DB_DUMP_PATH;
+  // Lokale Entwicklung: mariadb-dump aus .data/mariadb-bin verwenden, falls vorhanden
+  const local = path.resolve(".data/mariadb-bin/bin", process.platform === "win32" ? "mariadb-dump.exe" : "mariadb-dump");
+  return existsSync(local) ? local : "mariadb-dump";
 }
 
 async function dumpDatabase(target: string) {
   const url = process.env.DATABASE_URL;
   if (!url) throw new Error("DATABASE_URL fehlt");
   const u = new URL(url);
-  const args = ["--no-owner", "--no-privileges", "--format=plain", "-h", u.hostname, "-p", u.port || "5432", "-U", decodeURIComponent(u.username), u.pathname.slice(1)];
+  const args = ["--single-transaction", "--routines", "--default-character-set=utf8mb4", "-h", u.hostname, "-P", u.port || "3306", "-u", decodeURIComponent(u.username), u.pathname.slice(1)];
   // Passwort über Umgebungsvariable – erscheint nicht in der Prozessliste
-  const child = spawn(findPgDump(), args, { env: { ...process.env, PGPASSWORD: decodeURIComponent(u.password) }, stdio: ["ignore", "pipe", "pipe"] });
+  const child = spawn(findDump(), args, { env: { ...process.env, MYSQL_PWD: decodeURIComponent(u.password) }, stdio: ["ignore", "pipe", "pipe"] });
   let stderr = "";
   child.stderr.on("data", (d) => (stderr += d));
   const done = new Promise<void>((resolve, reject) => {
-    child.on("error", (e) => reject(new Error(`pg_dump konnte nicht gestartet werden (${e.message}). PG_DUMP_PATH setzen oder PostgreSQL-Client installieren.`)));
-    child.on("close", (code) => (code === 0 ? resolve() : reject(new Error(`pg_dump beendet mit Code ${code}: ${stderr.trim().slice(0, 300)}`))));
+    child.on("error", (e) => reject(new Error(`mariadb-dump konnte nicht gestartet werden (${e.message}). DB_DUMP_PATH setzen oder MariaDB-Client installieren.`)));
+    child.on("close", (code) => (code === 0 ? resolve() : reject(new Error(`mariadb-dump beendet mit Code ${code}: ${stderr.trim().slice(0, 300)}`))));
   });
   await Promise.all([pipeline(child.stdout, createGzip({ level: 9 }), createWriteStream(target)), done]);
 }

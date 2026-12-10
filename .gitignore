@@ -47,3 +47,7 @@ storage/
 src/generated/
 backups/
 !.env.example
+
+# Deploy-Paket (wird von GitHub Actions gebaut) und Server-Konfiguration
+.deploy/
+nexora.env

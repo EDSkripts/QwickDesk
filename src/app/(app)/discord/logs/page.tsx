@@ -19,7 +19,7 @@ export default async function DiscordLogsPage({ searchParams }: PageArgs) {
   const status = sp(params, "status");
   const page = Math.max(1, Number(sp(params, "page") ?? 1) || 1);
   const q = sp(params, "q");
-  const where: Prisma.DiscordOutboxWhereInput = { ...(status ? { status: status as never } : {}), ...(q ? { type: { contains: q, mode: "insensitive" } } : {}) };
+  const where: Prisma.DiscordOutboxWhereInput = { ...(status ? { status: status as never } : {}), ...(q ? { type: { contains: q } } : {}) };
   const [jobs, total, events] = await Promise.all([
     db.discordOutbox.findMany({ where, orderBy: { createdAt: "desc" }, skip: (page - 1) * PAGE_SIZE, take: PAGE_SIZE }),
     db.discordOutbox.count({ where }),

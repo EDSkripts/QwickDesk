@@ -23,7 +23,7 @@ export default async function DocumentsPage({ searchParams }: PageArgs) {
     AND: [
       documentWhere(user),
       categoryId ? { categoryId } : {},
-      q ? { OR: [{ title: { contains: q, mode: "insensitive" } }, { description: { contains: q, mode: "insensitive" } }, { content: { contains: q, mode: "insensitive" } }] } : {},
+      q ? { OR: [{ title: { contains: q } }, { description: { contains: q } }, { content: { contains: q } }] } : {},
     ],
   };
   const [docs, categories, roles] = await Promise.all([

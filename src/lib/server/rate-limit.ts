@@ -7,14 +7,14 @@ import { db } from "./db";
 export async function rateLimit(key: string, limit: number, windowSeconds: number): Promise<{ ok: boolean; retryAfter: number }> {
   const now = new Date();
   const resetAt = new Date(now.getTime() + windowSeconds * 1000);
-  const rows = await db.$queryRaw<{ count: number; resetAt: Date }[]>`
-    INSERT INTO "RateLimitBucket" ("key", "count", "resetAt")
+  // Atomar hochzählen. MariaDB wertet die SET-Liste von links nach rechts aus: count wird mit dem alten resetAt verglichen.
+  await db.$executeRaw`
+    INSERT INTO RateLimitBucket (\`key\`, \`count\`, resetAt)
     VALUES (${key}, 1, ${resetAt})
-    ON CONFLICT ("key") DO UPDATE SET
-      "count" = CASE WHEN "RateLimitBucket"."resetAt" < ${now} THEN 1 ELSE "RateLimitBucket"."count" + 1 END,
-      "resetAt" = CASE WHEN "RateLimitBucket"."resetAt" < ${now} THEN ${resetAt} ELSE "RateLimitBucket"."resetAt" END
-    RETURNING "count", "resetAt"`;
-  const row = rows[0];
+    ON DUPLICATE KEY UPDATE
+      \`count\` = IF(resetAt < ${now}, 1, \`count\` + 1),
+      resetAt = IF(resetAt < ${now}, ${resetAt}, resetAt)`;
+  const row = (await db.rateLimitBucket.findUnique({ where: { key } }))!;
   const retryAfter = Math.max(0, Math.ceil((new Date(row.resetAt).getTime() - now.getTime()) / 1000));
   return { ok: row.count <= limit, retryAfter };
 }

@@ -109,7 +109,7 @@ export async function taskAutocomplete(i: AutocompleteInteraction) {
   const linked = await linkedUser(i.user.id);
   if (!linked) return i.respond([]);
   const q = String(i.options.getFocused() ?? "");
-  const tasks = await db.task.findMany({ where: { assigneeId: linked.id, status: { in: ["OPEN", "IN_PROGRESS", "WAITING"] }, ...(q ? { title: { contains: q, mode: "insensitive" } } : {}) }, take: 25, orderBy: { updatedAt: "desc" } });
+  const tasks = await db.task.findMany({ where: { assigneeId: linked.id, status: { in: ["OPEN", "IN_PROGRESS", "WAITING"] }, ...(q ? { title: { contains: q } } : {}) }, take: 25, orderBy: { updatedAt: "desc" } });
   await i.respond(tasks.map((t) => ({ name: t.title.slice(0, 100), value: t.id })));
 }
 

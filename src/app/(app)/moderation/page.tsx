@@ -21,7 +21,7 @@ export default async function ModerationPage({ searchParams }: PageArgs) {
   const page = Math.max(1, Number(sp(params, "page") ?? 1) || 1);
   const where: Prisma.ModCaseWhereInput = {
     ...(type ? { type } : {}),
-    ...(q ? { OR: [{ targetId: q }, { targetTag: { contains: q, mode: "insensitive" } }, { moderatorTag: { contains: q, mode: "insensitive" } }, { reason: { contains: q, mode: "insensitive" } }, ...(/^\d{1,9}$/.test(q) ? [{ number: Number(q) }] : [])] } : {}),
+    ...(q ? { OR: [{ targetId: q }, { targetTag: { contains: q } }, { moderatorTag: { contains: q } }, { reason: { contains: q } }, ...(/^\d{1,9}$/.test(q) ? [{ number: Number(q) }] : [])] } : {}),
   };
   const weekAgo = new Date();
   weekAgo.setDate(weekAgo.getDate() - 7);

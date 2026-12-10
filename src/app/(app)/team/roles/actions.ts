@@ -20,7 +20,7 @@ const roleSchema = z.object({
 
 export const saveRole = secureAction("roles.manage", roleSchema, async (input, user) => {
   assertRoleBelow(user, input.position, "eine Rolle mit dieser Rangstufe");
-  const dup = await db.role.findFirst({ where: { name: { equals: input.name, mode: "insensitive" }, ...(input.id ? { NOT: { id: input.id } } : {}) } });
+  const dup = await db.role.findFirst({ where: { name: { equals: input.name }, ...(input.id ? { NOT: { id: input.id } } : {}) } });
   if (dup) throw new ActionError("Eine Rolle mit diesem Namen existiert bereits.");
 
   const data = { name: input.name, description: input.description || null, color: input.color, position: input.position, discordRoleId: input.discordRoleId ?? null };

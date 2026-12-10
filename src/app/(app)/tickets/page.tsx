@@ -52,8 +52,8 @@ export default async function TicketsPage({ searchParams }: PageArgs) {
       ? {
           OR: [
             ...(qNum ? [{ number: qNum }] : []),
-            { subject: { contains: q, mode: "insensitive" as const } },
-            { creatorName: { contains: q, mode: "insensitive" as const } },
+            { subject: { contains: q } },
+            { creatorName: { contains: q } },
             { creatorDiscordId: { contains: q } },
           ],
         }

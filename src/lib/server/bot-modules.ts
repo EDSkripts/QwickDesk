@@ -9,7 +9,7 @@ export async function reloadModules() {
 }
 
 export async function loadModule<K extends ModuleKey>(key: K): Promise<{ enabled: boolean; config: ModuleConfig<K>; updatedAt: Date | null }> {
-  const m = await db.botModule.findUnique({ where: { key } });
+  const m = await db.botModule.findUnique({ where: { key: key as string } });
   return { enabled: m?.enabled ?? false, config: parseModuleConfig(key, m?.config), updatedAt: m?.updatedAt ?? null };
 }
 

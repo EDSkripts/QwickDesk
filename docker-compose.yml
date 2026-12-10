@@ -1,5 +1,5 @@
 # NEXORA – Produktionsbetrieb
-#   cp .env.example .env   # Werte ausfüllen (POSTGRES_PASSWORD, APP_URL, APP_ENCRYPTION_KEY, …)
+#   cp .env.example .env   # Werte ausfüllen (DB_PASSWORD, APP_URL, APP_ENCRYPTION_KEY, …)
 #   docker compose up -d --build
 name: nexora
 
@@ -8,7 +8,7 @@ x-app: &app
   image: nexora:latest
   env_file: .env
   environment:
-    DATABASE_URL: postgresql://nexora:${POSTGRES_PASSWORD:?POSTGRES_PASSWORD fehlt}@db:5432/nexora
+    DATABASE_URL: mysql://nexora:${DB_PASSWORD:?DB_PASSWORD fehlt}@db:3306/nexora
     UPLOAD_DIR: /data/uploads
     BACKUP_DIR: /data/backups
   volumes:
@@ -21,17 +21,18 @@ x-app: &app
 
 services:
   db:
-    image: postgres:17-alpine
+    image: mariadb:10.11
     restart: unless-stopped
+    command: ["--character-set-server=utf8mb4", "--collation-server=utf8mb4_unicode_ci"]
     environment:
-      POSTGRES_USER: nexora
-      POSTGRES_DB: nexora
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD fehlt}
-      POSTGRES_INITDB_ARGS: --encoding=UTF8 --locale=C
+      MARIADB_USER: nexora
+      MARIADB_DATABASE: nexora
+      MARIADB_PASSWORD: ${DB_PASSWORD:?DB_PASSWORD fehlt}
+      MARIADB_RANDOM_ROOT_PASSWORD: "1"
     volumes:
-      - pgdata:/var/lib/postgresql/data
+      - dbdata:/var/lib/mysql
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U nexora -d nexora"]
+      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
       interval: 5s
       timeout: 5s
       retries: 20
@@ -65,6 +66,6 @@ services:
     command: ["npm", "run", "worker"]
 
 volumes:
-  pgdata:
+  dbdata:
   uploads:
   backups:

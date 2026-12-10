@@ -45,15 +45,16 @@ export async function dailyCounts(table: "Ticket" | "Application" | "Task" | "Sy
   const since = startOfDay(addDays(new Date(), -(days - 1)));
   const allowedCols = new Set(["createdAt", "submittedAt", "closedAt", "completedAt"]);
   if (!allowedCols.has(dateColumn)) throw new Error("Ungültige Spalte");
-  const rows = await db.$queryRawUnsafe<{ day: Date; count: bigint }[]>(
-    `SELECT date_trunc('day', "${dateColumn}" AT TIME ZONE 'Europe/Berlin') AS day, COUNT(*)::bigint AS count
-     FROM "${table}" WHERE "${dateColumn}" >= $1 GROUP BY 1 ORDER BY 1`,
-    since,
-  );
-  const map = new Map(rows.map((r) => [new Date(r.day).toISOString().slice(0, 10), Number(r.count)]));
+  // Tageszuordnung (Europe/Berlin) hier statt in SQL: MariaDB-Hoster haben oft keine Zeitzonentabellen.
+  const rows = await db.$queryRawUnsafe<{ d: Date }[]>(`SELECT \`${dateColumn}\` AS d FROM \`${table}\` WHERE \`${dateColumn}\` >= ?`, since);
+  const berlinDay = new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Berlin" });
+  const map = new Map<string, number>();
+  for (const r of rows) {
+    const k = berlinDay.format(new Date(r.d));
+    map.set(k, (map.get(k) ?? 0) + 1);
+  }
   return Array.from({ length: days }, (_, i) => {
     const d = addDays(since, i);
-    const key = new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate())).toISOString().slice(0, 10);
-    return { date: d, count: map.get(key) ?? 0 };
+    return { date: d, count: map.get(berlinDay.format(new Date(d.getTime() + 12 * 3_600_000))) ?? 0 };
   });
 }

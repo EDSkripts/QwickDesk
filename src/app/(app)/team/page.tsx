@@ -29,10 +29,10 @@ export default async function TeamPage({ searchParams }: PageArgs) {
       ...(q
         ? {
             OR: [
-              { username: { contains: q, mode: "insensitive" } },
-              { firstName: { contains: q, mode: "insensitive" } },
-              { lastName: { contains: q, mode: "insensitive" } },
-              { email: { contains: q, mode: "insensitive" } },
+              { username: { contains: q } },
+              { firstName: { contains: q } },
+              { lastName: { contains: q } },
+              { email: { contains: q } },
               { discordId: { contains: q } },
             ],
           }

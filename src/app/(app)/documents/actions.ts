@@ -63,7 +63,7 @@ export const deleteDocumentAttachment = secureAction("documents.manage", z.objec
 });
 
 export const saveDocumentCategory = secureAction("documents.manage", z.object({ id: z.string().optional(), name: z.string().trim().min(2).max(60) }), async (input) => {
-  const dup = await db.documentCategory.findFirst({ where: { name: { equals: input.name, mode: "insensitive" }, ...(input.id ? { id: { not: input.id } } : {}) } });
+  const dup = await db.documentCategory.findFirst({ where: { name: { equals: input.name }, ...(input.id ? { id: { not: input.id } } : {}) } });
   if (dup) throw new ActionError("Kategorie existiert bereits.");
   if (input.id) await db.documentCategory.update({ where: { id: input.id }, data: { name: input.name } });
   else await db.documentCategory.create({ data: { name: input.name, position: await db.documentCategory.count() } });

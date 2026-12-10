@@ -32,7 +32,7 @@ export default async function AuditPage({ searchParams }: PageArgs) {
     ...(moduleName ? { module: moduleName } : {}),
     ...(source ? { source: source as never } : {}),
     ...(days > 0 ? { createdAt: { gte: daysAgo(days) } } : {}),
-    ...(q ? { OR: [{ summary: { contains: q, mode: "insensitive" } }, { actorLabel: { contains: q, mode: "insensitive" } }, { entityId: q }] } : {}),
+    ...(q ? { OR: [{ summary: { contains: q } }, { actorLabel: { contains: q } }, { entityId: q }] } : {}),
   };
   const [logs, total, modules] = await Promise.all([
     db.auditLog.findMany({ where, orderBy: { createdAt: "desc" }, skip: (page - 1) * PAGE_SIZE, take: PAGE_SIZE }),

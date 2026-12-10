@@ -50,7 +50,7 @@ export const createMember = secureAction("team.manage", memberSchema, async (inp
   assertRoleBelow(user, role.position);
 
   const exists = await db.user.findFirst({
-    where: { OR: [{ email: input.email }, { username: { equals: input.username, mode: "insensitive" } }, ...(input.discordId ? [{ discordId: input.discordId }] : [])] },
+    where: { OR: [{ email: input.email }, { username: { equals: input.username } }, ...(input.discordId ? [{ discordId: input.discordId }] : [])] },
   });
   if (exists) throw new ActionError("E-Mail, Benutzername oder Discord-ID ist bereits vergeben.");
 
@@ -124,7 +124,7 @@ export const updateMember = secureAction("team.manage", memberSchema.extend({ me
   const dup = await db.user.findFirst({
     where: {
       id: { not: member.userId },
-      OR: [{ email: input.email }, { username: { equals: input.username, mode: "insensitive" } }, ...(input.discordId ? [{ discordId: input.discordId }] : [])],
+      OR: [{ email: input.email }, { username: { equals: input.username } }, ...(input.discordId ? [{ discordId: input.discordId }] : [])],
     },
   });
   if (dup) throw new ActionError("E-Mail, Benutzername oder Discord-ID ist bereits vergeben.");

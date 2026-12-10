@@ -2,7 +2,9 @@ import {
   ActionRowBuilder, ButtonBuilder, ButtonStyle, EmbedBuilder, ModalBuilder, StringSelectMenuBuilder, TextInputBuilder, TextInputStyle,
   type ButtonInteraction, type ChatInputCommandInteraction, type ModalSubmitInteraction, type StringSelectMenuInteraction,
 } from "discord.js";
-import type { ApplicationQuestion, ApplicationStatus } from "@/generated/prisma/client";
+import type { ApplicationQuestion as ApplicationQuestionRow, ApplicationStatus } from "@/generated/prisma/client";
+
+type ApplicationQuestion = Omit<ApplicationQuestionRow, "options"> & { options: string[] };
 import { db } from "@/lib/server/db";
 import { LABELS, applicationNo } from "@/lib/format";
 import { ApplicationError, questionsFor, setApplicationStatus, submitApplication, validateAnswer } from "@/lib/services/applications";

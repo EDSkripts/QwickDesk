@@ -6,7 +6,7 @@ const nextConfig: NextConfig = {
   cacheComponents: false,
   output: "standalone",
   poweredByHeader: false,
-  serverExternalPackages: ["@node-rs/argon2", "discord.js", "pg"],
+  serverExternalPackages: ["@node-rs/argon2", "discord.js", "mariadb"],
   experimental: {
     serverActions: { bodySizeLimit: "2mb" },
   },

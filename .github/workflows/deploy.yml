@@ -1,0 +1,54 @@
+# Baut NEXORA bei jedem Push auf main und legt das fertige Paket im Branch `deploy` ab.
+# Plesk ruft den Branch `deploy` per Webhook ab und startet die App neu (siehe docs/PLESK.md).
+name: Build & Deploy
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: deploy
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    env:
+      # Nur für prisma generate / Build – es wird keine Verbindung aufgebaut
+      DATABASE_URL: mysql://build:build@127.0.0.1:3306/build
+      NEXT_TELEMETRY_DISABLED: "1"
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+
+      - run: npm ci --no-audit --no-fund
+      - run: npm run lint
+      - run: npx vitest run
+      - run: npm run build
+      - run: node scripts/build-deploy.mjs
+
+      - name: Paket in Branch `deploy` übernehmen
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          if git ls-remote --exit-code --heads origin deploy >/dev/null; then
+            git fetch --depth 1 origin deploy
+            git worktree add ../out deploy
+          else
+            git worktree add --orphan -b deploy ../out
+          fi
+          # Inhalt vollständig ersetzen (.git der Worktree bleibt erhalten)
+          find ../out -mindepth 1 -maxdepth 1 ! -name .git -exec rm -rf {} +
+          cp -a .deploy/. ../out/
+          cd ../out
+          git add -A -f
+          git commit -q -m "Deploy ${GITHUB_SHA::7}: ${{ github.event.head_commit.message && 'Build von main' || 'manueller Build' }}"
+          git push origin deploy

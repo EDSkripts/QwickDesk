@@ -28,7 +28,7 @@ export default async function ApplicationsPage({ searchParams }: PageArgs) {
     ...(status && (STATUSES as readonly string[]).includes(status) ? { status: status as never } : {}),
     ...(positionId ? { positionId } : {}),
     ...(q
-      ? { OR: [...(qNum ? [{ number: qNum }] : []), { applicantName: { contains: q, mode: "insensitive" as const } }, { applicantDiscordTag: { contains: q, mode: "insensitive" as const } }, { applicantDiscordId: { contains: q } }] }
+      ? { OR: [...(qNum ? [{ number: qNum }] : []), { applicantName: { contains: q } }, { applicantDiscordTag: { contains: q } }, { applicantDiscordId: { contains: q } }] }
       : {}),
   };
 

@@ -7,7 +7,7 @@ RUN apk add --no-cache libc6-compat
 COPY package.json package-lock.json prisma.config.ts ./
 COPY prisma ./prisma
 # Platzhalter nur für "prisma generate" während des Builds – wird zur Laufzeit überschrieben
-ENV DATABASE_URL=postgresql://build:build@localhost:5432/build
+ENV DATABASE_URL=mysql://build:build@localhost:3306/build
 RUN npm ci --no-audit --no-fund
 
 FROM deps AS build
@@ -18,8 +18,8 @@ RUN npm run build
 
 FROM node:24-alpine AS runtime
 WORKDIR /app
-# postgresql17-client: pg_dump für npm run backup · ffmpeg: Wartemusik im Support-Warteraum
-RUN apk add --no-cache libc6-compat tini postgresql17-client ffmpeg \
+# mariadb-client: mariadb-dump für npm run backup · ffmpeg: Wartemusik im Support-Warteraum
+RUN apk add --no-cache libc6-compat tini mariadb-client ffmpeg \
  && addgroup -S nexora && adduser -S nexora -G nexora
 ENV NODE_ENV=production NEXT_TELEMETRY_DISABLED=1 FFMPEG_PATH=/usr/bin/ffmpeg PORT=3000 HOSTNAME=0.0.0.0 UPLOAD_DIR=/data/uploads BACKUP_DIR=/data/backups
 COPY --from=build --chown=nexora:nexora /app ./

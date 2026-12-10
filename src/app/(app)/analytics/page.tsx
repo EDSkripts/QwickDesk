@@ -71,11 +71,11 @@ async function TicketStats({ days, since }: { days: number; since: Date }) {
     db.ticket.groupBy({ by: ["status"], _count: true }),
     db.ticket.groupBy({ by: ["categoryId"], where: { createdAt: { gte: since } }, _count: true }),
     db.ticketCategory.findMany(),
-    db.$queryRaw<{ avg: number | null }[]>`SELECT AVG(EXTRACT(EPOCH FROM ("closedAt" - "createdAt")) * 1000)::float AS avg FROM "Ticket" WHERE "closedAt" IS NOT NULL AND "createdAt" >= ${since}`,
+    db.$queryRaw<{ avg: number | null }[]>`SELECT CAST(AVG(TIMESTAMPDIFF(MICROSECOND, createdAt, closedAt)) / 1000 AS DOUBLE) AS avg FROM Ticket WHERE closedAt IS NOT NULL AND createdAt >= ${since}`,
     db.$queryRaw<{ avg: number | null }[]>`
-      SELECT AVG(EXTRACT(EPOCH FROM (m.first - t."createdAt")) * 1000)::float AS avg
-      FROM "Ticket" t JOIN (SELECT "ticketId", MIN("createdAt") AS first FROM "TicketMessage" WHERE "isStaff" = true AND source <> 'SYSTEM' GROUP BY "ticketId") m ON m."ticketId" = t.id
-      WHERE t."createdAt" >= ${since}`,
+      SELECT CAST(AVG(TIMESTAMPDIFF(MICROSECOND, t.createdAt, m.first)) / 1000 AS DOUBLE) AS avg
+      FROM Ticket t JOIN (SELECT ticketId, MIN(createdAt) AS first FROM TicketMessage WHERE isStaff = 1 AND source <> 'SYSTEM' GROUP BY ticketId) m ON m.ticketId = t.id
+      WHERE t.createdAt >= ${since}`,
     db.ticketMessage.groupBy({ by: ["authorUserId"], where: { isStaff: true, source: { not: "SYSTEM" }, authorUserId: { not: null }, createdAt: { gte: since } }, _count: true, orderBy: { _count: { authorUserId: "desc" } }, take: 8 }),
   ]);
   const staffUsers = await db.user.findMany({ where: { id: { in: staff.map((s) => s.authorUserId!) } } });
@@ -115,7 +115,7 @@ async function ApplicationStats({ days, since }: { days: number; since: Date }) 
     db.application.groupBy({ by: ["positionId"], where: { submittedAt: { gte: since } }, _count: true }),
     db.applicationPosition.findMany(),
     db.application.groupBy({ by: ["status"], where: { decidedAt: { gte: since }, status: { in: ["ACCEPTED", "REJECTED"] } }, _count: true }),
-    db.$queryRaw<{ avg: number | null }[]>`SELECT AVG(EXTRACT(EPOCH FROM ("decidedAt" - "submittedAt")) * 1000)::float AS avg FROM "Application" WHERE "decidedAt" >= ${since}`,
+    db.$queryRaw<{ avg: number | null }[]>`SELECT CAST(AVG(TIMESTAMPDIFF(MICROSECOND, submittedAt, decidedAt)) / 1000 AS DOUBLE) AS avg FROM Application WHERE decidedAt >= ${since}`,
   ]);
   const total = perDay.reduce((a, r) => a + r.count, 0);
   const acc = decided.find((d) => d.status === "ACCEPTED")?._count ?? 0;

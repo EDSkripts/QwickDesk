@@ -58,7 +58,7 @@ export const DEFAULT_SETTINGS: SettingsMap = {
 };
 
 export async function getSetting<K extends keyof SettingsMap>(key: K): Promise<SettingsMap[K]> {
-  const row = await db.setting.findUnique({ where: { key } });
+  const row = await db.setting.findUnique({ where: { key: key as string } });
   const def = DEFAULT_SETTINGS[key];
   if (!row) return def;
   return { ...def, ...(row.value as object) } as SettingsMap[K];

@@ -1,7 +1,7 @@
 # Architektur
 
 ```
-Browser ──► Next.js (web) ──► PostgreSQL ◄── Bot (discord.js) ◄──► Discord
+Browser ──► Next.js (web) ──► MariaDB ◄── Bot (discord.js) ◄──► Discord
                  │                 ▲  ▲
                  │                 │  └── Worker (Reports, Erinnerungen, Aufbewahrung) ──► DISCORD_WEBHOOK_URL
                  └─ DiscordOutbox ─┘

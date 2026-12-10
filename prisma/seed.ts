@@ -130,7 +130,8 @@ async function main() {
   console.log("[seed] Fertig.");
 }
 
-main()
+/** Als Promise exportiert, damit deploy/start.cjs auf das Ende warten kann. */
+export default main()
   .then(() => db.$disconnect())
   .catch(async (e) => {
     console.error(e);

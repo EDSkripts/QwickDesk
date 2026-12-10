@@ -11,5 +11,5 @@ export function canSeeDocument(user: CurrentUser, doc: { allowedRoleIds: string[
 
 export function documentWhere(user: CurrentUser): Prisma.DocumentWhereInput {
   if (can(user.access, "documents.manage")) return {};
-  return { OR: [{ allowedRoleIds: { isEmpty: true } }, { allowedRoleIds: { has: user.role.id } }] };
+  return { OR: [{ allowedRoleIds: { equals: [] } }, { allowedRoleIds: { array_contains: user.role.id } }] };
 }

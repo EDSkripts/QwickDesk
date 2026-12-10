@@ -45,7 +45,7 @@ export async function loginAction(_prev: FormState, formData: FormData): Promise
 
   const sec = await getSetting("security");
   const user = await db.user.findFirst({
-    where: { OR: [{ email: ident }, { username: { equals: identifier, mode: "insensitive" } }] },
+    where: { OR: [{ email: ident }, { username: { equals: identifier } }] },
   });
 
   if (!user || !user.passwordHash || !user.loginEnabled) {

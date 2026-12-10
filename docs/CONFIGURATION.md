@@ -7,7 +7,7 @@ Alle Werte stehen in `.env` (Vorlage: `.env.example`). `.env` wird nie committet
 | Variable | Pflicht | Beschreibung |
 |---|---|---|
 | `APP_URL` | ja | Öffentliche Basis-URL ohne `/`. Wird für Links, CSRF-Origin-Prüfung und OAuth-Redirect genutzt. |
-| `DATABASE_URL` | ja | PostgreSQL-Verbindung (in Docker automatisch gesetzt). |
+| `DATABASE_URL` | ja | MariaDB-/MySQL-Verbindung `mysql://…` (in Docker automatisch gesetzt). |
 | `APP_ENCRYPTION_KEY` | ja | 32 Byte Base64. Verschlüsselt im Dashboard gespeicherte Secrets (Bot-Token). **Nicht ändern**, sonst sind gespeicherte Secrets unlesbar (dann neu eintragen). |
 | `DISCORD_WEBHOOK_URL` | für Reports | Webhook für automatische System-Reports. Ohne Wert werden Reports als „übersprungen“ protokolliert. |
 | `DISCORD_BOT_TOKEN` | für Bot | Alternativ verschlüsselt im Dashboard (Discord → Einstellungen); der Dashboard-Wert hat Vorrang. |

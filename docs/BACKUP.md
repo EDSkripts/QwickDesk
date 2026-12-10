@@ -4,12 +4,12 @@
 
 ```bash
 npm run backup                          # manuell
-docker compose exec web npm run backup  # im Container (pg_dump ist im Image enthalten)
+docker compose exec web npm run backup  # im Container (mariadb-dump ist im Image enthalten)
 ```
 
 Ergebnis: `BACKUP_DIR/<Zeitstempel>/database.sql.gz` und `BACKUP_DIR/<Zeitstempel>/uploads/`. Es werden die neuesten `BACKUP_KEEP` (Standard 14) Sicherungen behalten, ältere gelöscht. Erfolg und Fehler werden als System-Ereignis protokolliert (und – falls aktiviert – als Report gemeldet). Bei einem Fehler endet das Skript mit Exit-Code 1.
 
-`pg_dump` muss zur Server-Hauptversion passen. Ist es nicht im `PATH`, `PG_DUMP_PATH` setzen. Das lokale Entwicklungs-PostgreSQL (`npm run db:local`) bringt kein `pg_dump` mit – lokal schlägt das Backup daher erwartungsgemäß fehl.
+Benötigt `mariadb-dump` (bzw. `mysqldump`). Ist es nicht im `PATH`, `DB_DUMP_PATH` setzen. Lokal wird `mariadb-dump` aus `.data/mariadb-bin` verwendet. Auf Plesk zusätzlich den **Backup-Manager** von Plesk nutzen (sichert Datenbank und Dateien).
 
 ### Automatisieren (Cron auf dem Host)
 
@@ -27,8 +27,8 @@ Backups zusätzlich **außerhalb** des Servers aufbewahren (z. B. `rsync`/`resti
    ```
 2. Datenbank leeren und Dump einspielen:
    ```bash
-   docker compose exec -T db psql -U nexora -d postgres -c "DROP DATABASE nexora WITH (FORCE);" -c "CREATE DATABASE nexora OWNER nexora;"
-   gunzip -c backups/<Zeitstempel>/database.sql.gz | docker compose exec -T db psql -U nexora -d nexora
+   docker compose exec -T db mariadb -u root -p -e "DROP DATABASE nexora; CREATE DATABASE nexora CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;"
+   gunzip -c backups/<Zeitstempel>/database.sql.gz | docker compose exec -T db mariadb -u nexora -p nexora
    ```
    (Bei Docker liegt das Backup im Volume `backups`; z. B. mit `docker compose cp web:/data/backups/<Zeitstempel> ./restore` herausholen.)
 3. Uploads zurückkopieren:
