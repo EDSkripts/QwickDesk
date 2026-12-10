@@ -32,7 +32,8 @@ await build({
   format: "esm",
   target: "node20",
   tsconfig: "tsconfig.json",
-  external: ["@node-rs/argon2", "mariadb", "@prisma/client", "@prisma/adapter-mariadb"],
+  // Nur Pakete, die im Standalone-Paket sicher auf oberster Ebene liegen (mariadb, natives argon2); Rest wird eingebündelt
+  external: ["@node-rs/argon2", "mariadb"],
   // Gebündelte CommonJS-Teile (z. B. dotenv) brauchen require
   banner: { js: 'import { createRequire as __cr } from "node:module"; const require = __cr(import.meta.url);' },
   logLevel: "warning",
