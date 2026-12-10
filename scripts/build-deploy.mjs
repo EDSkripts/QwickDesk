@@ -6,8 +6,24 @@
  *   npm run build && node scripts/build-deploy.mjs
  */
 import { build } from "esbuild";
-import { cpSync, existsSync, mkdirSync, rmSync, writeFileSync } from "node:fs";
+import { cpSync, existsSync, lstatSync, mkdirSync, readdirSync, realpathSync, rmSync, writeFileSync } from "node:fs";
 import path from "node:path";
+
+/** Ersetzt alle Symlinks unter dir durch echte Kopien ihres Ziels (cpSync mit dereference greift nicht verschachtelt). */
+function materializeSymlinks(dir) {
+  let n = 0;
+  for (const e of readdirSync(dir, { withFileTypes: true })) {
+    const p = path.join(dir, e.name);
+    if (lstatSync(p).isSymbolicLink()) {
+      const target = realpathSync(p);
+      rmSync(p, { force: true });
+      cpSync(target, p, { recursive: true, dereference: true });
+      n++;
+      if (lstatSync(p).isDirectory()) n += materializeSymlinks(p);
+    } else if (e.isDirectory()) n += materializeSymlinks(p);
+  }
+  return n;
+}
 
 const out = path.resolve(".deploy");
 const standalone = path.resolve(".next/standalone");
@@ -17,6 +33,8 @@ rmSync(out, { recursive: true, force: true });
 mkdirSync(out, { recursive: true });
 // dereference: Next legt in .next/node_modules Symlinks an (z. B. @prisma/client-<hash>) – Plesk-Git übernimmt sie nicht
 cpSync(standalone, out, { recursive: true, dereference: true });
+const links = materializeSymlinks(out);
+if (links) console.log(`  ${links} Symlink(s) durch echte Ordner ersetzt`);
 // Standalone kopiert keine statischen Assets und keine lokale .env
 cpSync(".next/static", path.join(out, ".next/static"), { recursive: true });
 if (existsSync("public")) cpSync("public", path.join(out, "public"), { recursive: true });
