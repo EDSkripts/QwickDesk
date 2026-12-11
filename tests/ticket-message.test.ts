@@ -45,3 +45,14 @@ describe("isCopyableAttachment", () => {
     expect(isCopyableAttachment({ ...ok, size: 500 * 1024 * 1024 })).toBe(false);
   });
 });
+
+describe("sniffImageMime", () => {
+  it("erkennt Bildtypen am Inhalt statt an Discords Angabe", async () => {
+    const { sniffImageMime } = await import("@/lib/server/discord-attachments");
+    expect(sniffImageMime(Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a]))).toBe("image/png");
+    expect(sniffImageMime(Buffer.from([0xff, 0xd8, 0xff, 0xe0]))).toBe("image/jpeg");
+    expect(sniffImageMime(Buffer.from("GIF89a"))).toBe("image/gif");
+    expect(sniffImageMime(Buffer.concat([Buffer.from("RIFF"), Buffer.alloc(4), Buffer.from("WEBP")]))).toBe("image/webp");
+    expect(sniffImageMime(Buffer.from("<html>"))).toBeNull();
+  });
+});

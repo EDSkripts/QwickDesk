@@ -186,6 +186,7 @@ client.once(Events.ClientReady, async (c) => {
       antiRaid.sweep();
       void stats.tick().catch((e) => recordError("bot", e, "Statistik-Kanäle"));
       void social.check().catch((e) => recordError("bot", e, "Social-Feeds"));
+      void tickets.syncAllTicketChannelNames().catch((e) => recordError("bot", e, "Ticketstatus im Kanalnamen"));
     }, 60_000),
   ];
 });

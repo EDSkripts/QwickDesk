@@ -17,6 +17,7 @@ import { COLORS, appUrl, ctx, getGuild, reloadSettings, settings } from "./conte
 import { actorFor, isTicketStaff, linkedUser } from "./perms";
 import { renderPanel } from "@/lib/bot/panel-data";
 import { webMessageParts } from "@/lib/bot/ticket-message";
+import { createRenameLimiter, ticketChannelName } from "@/lib/bot/ticket-channel-name";
 
 const MAX_OPEN_PER_USER = 3;
 const STATUS_COLOR: Record<TicketStatus, number> = { OPEN: COLORS.brand, IN_PROGRESS: COLORS.warning, WAITING: COLORS.violet, CLOSED: COLORS.neutral, ARCHIVED: COLORS.neutral };
@@ -139,7 +140,7 @@ export async function ensureTicketChannel(ticketId: string): Promise<TextChannel
     ...[t.creatorDiscordId, ...t.extraDiscordIds].filter((x): x is string => !!x).map((id) => ({ id, allow, type: OverwriteType.Member })),
   ];
   const channel = await guild.channels.create({
-    name: `ticket-${String(t.number).padStart(4, "0")}-${slug(t.creatorName)}`,
+    name: ticketChannelName(`ticket-${String(t.number).padStart(4, "0")}-${slug(t.creatorName)}`, t.status),
     type: ChannelType.GuildText,
     parent,
     topic: `${ticketNo(t.number)} · ${t.category.label} · ${t.subject}`.slice(0, 1024),
@@ -294,18 +295,41 @@ export async function applyStatusInDiscord(ticketId: string, status: TicketStatu
 
   if (status === "CLOSED") {
     for (const id of members) await ch.permissionOverwrites.edit(id, { SendMessages: false }, { type: OverwriteType.Member }).catch(() => undefined);
-    await ch.setName(ch.name.replace(/^ticket-/, "closed-")).catch(() => undefined);
+    await syncTicketChannelName(t.id);
     await ch.send({ components: [ticketButtons(t.id, true)] });
     await postTranscript(t.id, `Geschlossen von ${actorLabel}${reason ? ` – ${reason}` : ""}`);
   } else if (status === "ARCHIVED") {
     await postTranscript(t.id, `Archiviert von ${actorLabel}`);
     await ch.delete(`Ticket ${ticketNo(t.number)} archiviert`).catch(() => undefined);
     await db.ticket.update({ where: { id: t.id }, data: { discordChannelId: null } });
-  } else if (OPEN_STATUSES.includes(status) && ch.name.startsWith("closed-")) {
+  } else if (OPEN_STATUSES.includes(status) && ch.name.includes("closed-")) {
     for (const id of members) await ch.permissionOverwrites.edit(id, { SendMessages: true }, { type: OverwriteType.Member }).catch(() => undefined);
-    await ch.setName(ch.name.replace(/^closed-/, "ticket-")).catch(() => undefined);
+    await syncTicketChannelName(t.id);
     await ch.send({ components: [ticketButtons(t.id)] });
+  } else {
+    await syncTicketChannelName(t.id);
   }
+}
+
+// ───────────── Status im Kanalnamen ─────────────
+
+const renameLimiter = createRenameLimiter();
+
+/** Kanalnamen an den Ticketstatus anpassen (🟢/🟡/🔵/🔴). Discord erlaubt 2 Umbenennungen pro 10 Min. – sonst holt das der minütliche Abgleich nach. */
+export async function syncTicketChannelName(ticketId: string) {
+  const t = await db.ticket.findUnique({ where: { id: ticketId }, select: { status: true, discordChannelId: true } });
+  if (!t?.discordChannelId || t.status === "ARCHIVED") return;
+  const ch = await ctx.client!.channels.fetch(t.discordChannelId).catch(() => null);
+  if (ch?.type !== ChannelType.GuildText) return;
+  const want = ticketChannelName(ch.name, t.status);
+  if (ch.name === want || !renameLimiter.tryTake(ch.id)) return;
+  await ch.setName(want, "Ticketstatus").catch((e) => recordError("bot", e, "Ticketkanal umbenennen"));
+}
+
+/** Sicherheitsnetz: alle Ticketkanäle mit Status abgleichen (auch Änderungen ohne Bot-Beteiligung). */
+export async function syncAllTicketChannelNames() {
+  const open = await db.ticket.findMany({ where: { discordChannelId: { not: null }, status: { not: "ARCHIVED" } }, select: { id: true } });
+  for (const t of open) await syncTicketChannelName(t.id);
 }
 
 /** Transcript in den Transcript-Kanal posten und – wenn möglich – dem Ersteller per DM senden. Nie doppelt pro Schließvorgang. */
@@ -345,9 +369,11 @@ export async function onMessage(message: Message) {
     authorUserId: linked?.id ?? null, authorAvatarUrl: message.author.displayAvatarURL({ size: 64 }),
     externalAttachments: await Promise.all([...message.attachments.values()].slice(0, 10).map(async (a) => {
       const mimeType = (a.contentType ?? "application/octet-stream").split(";")[0].trim().toLowerCase();
-      return { filename: a.name, url: a.url, size: a.size, mimeType, storagePath: await copyDiscordAttachment({ url: a.url, filename: a.name, mimeType, size: a.size }) };
+      const local = await copyDiscordAttachment({ url: a.url, filename: a.name, mimeType, size: a.size });
+      return { filename: a.name, url: a.url, size: a.size, mimeType: local?.mimeType ?? mimeType, storagePath: local?.storagePath ?? null };
     })),
   });
+  await syncTicketChannelName(t.id);
 }
 
 export async function onMessageUpdate(message: Message | PartialMessage) {
@@ -394,6 +420,7 @@ export async function deliverWebMessage(messageId: string) {
     sent ??= msg;
   }
   await db.ticketMessage.update({ where: { id: m.id }, data: { discordMessageId: sent!.id, syncStatus: "SYNCED", syncError: null } });
+  await syncTicketChannelName(m.ticketId);
   return "gesendet";
 }
 
