@@ -5,7 +5,7 @@ import { NextResponse, type NextRequest } from "next/server";
  * Die verbindliche Prüfung (gültige, nicht widerrufene Session + Rechte) erfolgt serverseitig
  * im Data Access Layer jeder Seite/Action/Route.
  */
-const PUBLIC_PATHS = ["/", "/login", "/forgot-password", "/reset-password", "/forbidden"];
+const PUBLIC_PATHS = ["/", "/bewerben", "/login", "/forgot-password", "/reset-password", "/forbidden"];
 const PUBLIC_PREFIXES = ["/api/auth/", "/api/health"];
 
 export function proxy(request: NextRequest) {

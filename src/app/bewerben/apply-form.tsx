@@ -1,0 +1,88 @@
+"use client";
+
+import Link from "next/link";
+import { useActionState } from "react";
+import { CheckCircle2, Loader2 } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
+import { Checkbox } from "@/components/ui/checkbox";
+import { applyAction, type ApplyState } from "./actions";
+
+type Q = { id: string; label: string; placeholder: string | null; type: string; required: boolean; options: string[]; minLength: number | null; maxLength: number | null };
+
+export function ApplyForm({ positionId, questions, retentionDays }: { positionId: string; questions: Q[]; retentionDays: number }) {
+  const [state, action, pending] = useActionState<ApplyState, FormData>(applyAction, undefined);
+  const v = state?.values ?? {};
+
+  if (state?.done) {
+    return (
+      <div className="flex flex-col items-center py-6 text-center">
+        <CheckCircle2 className="size-12 text-success" />
+        <h2 className="mt-4 text-xl font-semibold">Danke für deine Bewerbung!</h2>
+        {state.done.number !== "—" && (
+          <p className="mt-2 text-sm text-muted-foreground">
+            Deine Bewerbung <span className="font-medium text-foreground">{state.done.number}</span>
+            {state.done.position && <> als <span className="font-medium text-foreground">{state.done.position}</span></>} ist eingegangen.
+          </p>
+        )}
+        <p className="mt-2 max-w-sm text-sm text-muted-foreground">Das Team schaut sie sich an und meldet sich über Discord bei dir.</p>
+        <Button asChild variant="outline" className="mt-6 rounded-full"><Link href="/">Zur Startseite</Link></Button>
+      </div>
+    );
+  }
+
+  return (
+    <form action={action} className="space-y-5">
+      <input type="hidden" name="positionId" value={positionId} />
+      {/* Honeypot – für Menschen unsichtbar */}
+      <div aria-hidden className="absolute -left-[9999px] h-0 w-0 overflow-hidden">
+        <label>Website<input name="website" tabIndex={-1} autoComplete="off" /></label>
+      </div>
+
+      <Field id="discord" label="Dein Discord-Benutzername" required hint="Darüber meldet sich das Team bei dir – z. B. maxmuster">
+        <Input id="discord" name="discord" defaultValue={v.discord} required maxLength={40} autoComplete="off" spellCheck={false} placeholder="maxmuster" className="h-10 sm:max-w-xs" />
+      </Field>
+
+      {questions.map((q) => (
+        <Field key={q.id} id={`q_${q.id}`} label={q.label} required={q.required}
+          hint={q.minLength ? `mindestens ${q.minLength} Zeichen` : undefined}>
+          {q.type === "LONG_TEXT" ? (
+            <Textarea id={`q_${q.id}`} name={`q_${q.id}`} defaultValue={v[`q_${q.id}`]} required={q.required} minLength={q.minLength ?? undefined} maxLength={q.maxLength ?? 4000} placeholder={q.placeholder ?? undefined} className="min-h-28" />
+          ) : q.type === "SELECT" && q.options.length ? (
+            <select id={`q_${q.id}`} name={`q_${q.id}`} required={q.required} defaultValue={v[`q_${q.id}`] ?? ""}
+              className="h-10 w-full rounded-lg border border-input bg-transparent px-2.5 text-sm outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 dark:bg-input/30">
+              <option value="" disabled>Bitte wählen …</option>
+              {q.options.map((o) => <option key={o} value={o}>{o}</option>)}
+            </select>
+          ) : (
+            <Input id={`q_${q.id}`} name={`q_${q.id}`} defaultValue={v[`q_${q.id}`]} required={q.required} inputMode={q.type === "NUMBER" ? "decimal" : undefined}
+              minLength={q.minLength ?? undefined} maxLength={q.maxLength ?? 4000} placeholder={q.placeholder ?? undefined} className="h-10" />
+          )}
+        </Field>
+      ))}
+
+      <label className="flex cursor-pointer items-start gap-2.5 text-sm text-muted-foreground">
+        <Checkbox key={state?.attempt ?? 0} name="consent" defaultChecked={v.consent === "on"} required className="mt-0.5" />
+        <span>Ich bin einverstanden, dass das Team meine Angaben zur Bearbeitung der Bewerbung speichert. Sie werden nach spätestens {retentionDays} Tagen gelöscht.</span>
+      </label>
+
+      {state?.error && <p role="alert" className="rounded-lg border border-destructive/30 bg-destructive/10 px-3 py-2 text-sm text-destructive">{state.error}</p>}
+
+      <Button type="submit" className="h-10 w-full rounded-full sm:w-auto sm:px-8" disabled={pending}>
+        {pending && <Loader2 className="animate-spin" />} Bewerbung absenden
+      </Button>
+    </form>
+  );
+}
+
+function Field({ id, label, required, hint, children }: { id: string; label: string; required?: boolean; hint?: string; children: React.ReactNode }) {
+  return (
+    <div className="space-y-2">
+      <Label htmlFor={id}>{label}{required && <span className="text-destructive"> *</span>}</Label>
+      {children}
+      {hint && <p className="text-xs text-muted-foreground">{hint}</p>}
+    </div>
+  );
+}

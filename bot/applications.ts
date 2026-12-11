@@ -140,9 +140,10 @@ async function applicationEmbed(applicationId: string) {
     .setTitle(`📋 Bewerbung ${applicationNo(a.number)} – ${a.jobPosition.name}`)
     .setColor(STATUS_COLOR[a.status])
     .addFields(
-      { name: "Bewerber", value: a.applicantDiscordId ? `<@${a.applicantDiscordId}>` : a.applicantName, inline: true },
+      { name: "Bewerber", value: a.applicantDiscordId ? `<@${a.applicantDiscordId}>` : a.applicantDiscordTag ? `Discord: \`${a.applicantDiscordTag}\`${a.applicantName.toLowerCase() !== a.applicantDiscordTag ? `\n${a.applicantName}` : ""}` : a.applicantName, inline: true },
       { name: "Status", value: LABELS.applicationStatus[a.status], inline: true },
       { name: "Antworten", value: `${a._count.answers} Felder – im Dashboard einsehbar`, inline: true },
+      ...(a.source === "WEB" ? [{ name: "Eingang", value: "🌐 über die Webseite (Discord-Name nicht verifiziert)", inline: false }] : []),
     )
     .setTimestamp(a.submittedAt);
   return { a, payload: { embeds: [embed], components: [decisionRow(a.id, a.status)] } };
