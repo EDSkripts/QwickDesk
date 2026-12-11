@@ -30,6 +30,7 @@ export type ThreadMessage = {
   authorUserId: string | null; hasAvatar: boolean; avatarUrl: string | null; syncStatus: string; syncError: string | null; attachments: Att[];
 };
 
+const isImage = (a: Att) => /^image\/(png|jpeg|gif|webp)$/.test(a.mimeType);
 const kb = (n: number) => (n > 1024 * 1024 ? `${(n / 1024 / 1024).toFixed(1)} MB` : `${Math.max(1, Math.round(n / 1024))} KB`);
 
 export function CreateTicketButton({ categories }: { categories: { id: string; label: string }[] }) {
@@ -234,10 +235,20 @@ function MessageRow({ m }: { m: ThreadMessage }) {
           {m.syncStatus === "PENDING" && <span className="inline-flex items-center gap-1 text-muted-foreground"><Loader2 className="size-3 animate-spin" /> wird an Discord gesendet</span>}
           {m.syncStatus === "FAILED" && <span className="inline-flex items-center gap-1 text-destructive" title={m.syncError ?? undefined}><AlertTriangle className="size-3" /> Discord-Sync fehlgeschlagen</span>}
         </div>
-        <p className="mt-1 whitespace-pre-wrap break-words text-sm leading-relaxed">{m.content}</p>
-        {m.attachments.length > 0 && (
+        {!(m.content === "(Anhang)" && m.attachments.length > 0) && <p className="mt-1 whitespace-pre-wrap break-words text-sm leading-relaxed">{m.content}</p>}
+        {m.attachments.some(isImage) && (
           <div className="mt-2 flex flex-wrap gap-2">
-            {m.attachments.map((a) => (
+            {m.attachments.filter(isImage).map((a) => (
+              <a key={a.id} href={`/api/files/${a.id}`} target="_blank" rel="noreferrer" title={`${a.filename} · ${kb(a.size)}`} className="block overflow-hidden rounded-lg border bg-muted/30 transition hover:opacity-90">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src={`/api/files/${a.id}`} alt={a.filename} loading="lazy" className="max-h-72 max-w-full object-contain sm:max-w-sm" />
+              </a>
+            ))}
+          </div>
+        )}
+        {m.attachments.some((a) => !isImage(a)) && (
+          <div className="mt-2 flex flex-wrap gap-2">
+            {m.attachments.filter((a) => !isImage(a)).map((a) => (
               <a key={a.id} href={`/api/files/${a.id}`} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1 text-xs text-muted-foreground hover:text-foreground">
                 <Paperclip className="size-3" /> {a.filename} <span className="opacity-60">{kb(a.size)}</span>
               </a>

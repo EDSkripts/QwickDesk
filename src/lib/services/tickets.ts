@@ -66,7 +66,7 @@ export async function createTicket(input: {
 export async function addTicketMessage(input: {
   ticketId: string; content: string; source: Source; authorName: string; authorUserId?: string | null; authorDiscordId?: string | null;
   authorAvatarUrl?: string | null; isStaff: boolean; discordMessageId?: string | null; attachmentIds?: string[];
-  externalAttachments?: { filename: string; url: string; size: number; mimeType: string }[];
+  externalAttachments?: { filename: string; url: string; size: number; mimeType: string; storagePath?: string | null }[];
 }) {
   const ticket = await db.ticket.findUnique({ where: { id: input.ticketId } });
   if (!ticket) throw new TicketError("Ticket nicht gefunden.");
@@ -81,7 +81,7 @@ export async function addTicketMessage(input: {
           isStaff: input.isStaff, discordMessageId: input.discordMessageId ?? null,
           syncStatus: input.source === "WEB" && ticket.discordChannelId ? "PENDING" : input.source === "DISCORD" ? "SYNCED" : "NOT_REQUIRED",
           ...(input.externalAttachments?.length
-            ? { attachments: { create: input.externalAttachments.map((a) => ({ filename: a.filename.slice(0, 160), externalUrl: a.url, size: a.size, mimeType: a.mimeType })) } }
+            ? { attachments: { create: input.externalAttachments.map((a) => ({ filename: a.filename.slice(0, 160), externalUrl: a.url, storagePath: a.storagePath ?? null, size: a.size, mimeType: a.mimeType })) } }
             : {}),
         },
       });

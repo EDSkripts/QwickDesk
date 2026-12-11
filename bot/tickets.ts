@@ -8,6 +8,7 @@ import type { TicketStatus } from "@/generated/prisma/client";
 import { db } from "@/lib/server/db";
 import { recordEvent, recordError } from "@/lib/server/events";
 import { readStoredFile } from "@/lib/server/storage";
+import { copyDiscordAttachment } from "@/lib/server/discord-attachments";
 import { LABELS, ticketNo } from "@/lib/format";
 import {
   OPEN_STATUSES, TicketError, addTicketMessage, assignTicket, buildTranscript, createTicket, setTicketStatus,
@@ -15,6 +16,7 @@ import {
 import { COLORS, appUrl, ctx, getGuild, reloadSettings, settings } from "./context";
 import { actorFor, isTicketStaff, linkedUser } from "./perms";
 import { renderPanel } from "@/lib/bot/panel-data";
+import { webMessageParts } from "@/lib/bot/ticket-message";
 
 const MAX_OPEN_PER_USER = 3;
 const STATUS_COLOR: Record<TicketStatus, number> = { OPEN: COLORS.brand, IN_PROGRESS: COLORS.warning, WAITING: COLORS.violet, CLOSED: COLORS.neutral, ARCHIVED: COLORS.neutral };
@@ -341,7 +343,10 @@ export async function onMessage(message: Message) {
     ticketId: t.id, content: message.content || "(Anhang)", source: "DISCORD", isStaff: staff, discordMessageId: message.id,
     authorName: message.member?.displayName ?? message.author.globalName ?? message.author.username, authorDiscordId: message.author.id,
     authorUserId: linked?.id ?? null, authorAvatarUrl: message.author.displayAvatarURL({ size: 64 }),
-    externalAttachments: [...message.attachments.values()].slice(0, 10).map((a) => ({ filename: a.name, url: a.url, size: a.size, mimeType: a.contentType ?? "application/octet-stream" })),
+    externalAttachments: await Promise.all([...message.attachments.values()].slice(0, 10).map(async (a) => {
+      const mimeType = (a.contentType ?? "application/octet-stream").split(";")[0].trim().toLowerCase();
+      return { filename: a.name, url: a.url, size: a.size, mimeType, storagePath: await copyDiscordAttachment({ url: a.url, filename: a.name, mimeType, size: a.size }) };
+    })),
   });
 }
 
@@ -381,11 +386,14 @@ export async function deliverWebMessage(messageId: string) {
   for (const a of m.attachments) {
     if (a.storagePath) files.push(new AttachmentBuilder(await readStoredFile(a.storagePath), { name: a.filename }));
   }
-  const sent = await ch.send({
-    embeds: [new EmbedBuilder().setAuthor({ name: `${m.authorName} · ${m.isStaff ? "Team" : "Nutzer"} (Dashboard)` }).setDescription(m.content.slice(0, 4096)).setColor(m.isStaff ? COLORS.brand : COLORS.neutral).setTimestamp(m.createdAt)],
-    files,
-  });
-  await db.ticketMessage.update({ where: { id: m.id }, data: { discordMessageId: sent.id, syncStatus: "SYNCED", syncError: null } });
+  // Normale Nachricht statt Einbettung; Erwähnungen aus dem Dashboard-Text pingen niemanden.
+  const parts = webMessageParts(m.authorName, m.isStaff, m.content);
+  let sent: { id: string } | null = null;
+  for (let i = 0; i < parts.length; i++) {
+    const msg = await ch.send({ content: parts[i], files: i === parts.length - 1 ? files : [], allowedMentions: { parse: [] } });
+    sent ??= msg;
+  }
+  await db.ticketMessage.update({ where: { id: m.id }, data: { discordMessageId: sent!.id, syncStatus: "SYNCED", syncError: null } });
   return "gesendet";
 }
 
