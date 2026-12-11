@@ -1,0 +1,37 @@
+import { NextResponse, type NextRequest } from "next/server";
+import { cookies } from "next/headers";
+import { actorOf, getCurrentUser, hasPerm } from "@/lib/auth/dal";
+import { safeEqual } from "@/lib/server/crypto";
+import { recordEvent } from "@/lib/server/events";
+import { enqueueDiscord } from "@/lib/server/notify";
+import { connectTikTok } from "@/lib/server/social-api";
+
+const STATE_COOKIE = "nexora_tiktok_state";
+
+/** Rücksprung von TikTok: state prüfen, Code gegen Schlüssel tauschen, verschlüsselt am Feed speichern. */
+export async function GET(req: NextRequest) {
+  const base = process.env.APP_URL ?? req.url;
+  const back = (q: string) => NextResponse.redirect(new URL(`/bot/social?${q}`, base));
+  const jar = await cookies();
+  const stored = jar.get(STATE_COOKIE)?.value ?? "";
+  jar.delete({ name: STATE_COOKIE, path: "/api/social/tiktok" });
+  const [expected, feedId] = stored.split(".");
+  const state = req.nextUrl.searchParams.get("state") ?? "";
+  const code = req.nextUrl.searchParams.get("code");
+
+  const user = await getCurrentUser();
+  if (!user) return NextResponse.redirect(new URL("/login", base));
+  if (!hasPerm(user, "bot.configure")) return NextResponse.redirect(new URL("/forbidden", base));
+  if (!expected || !feedId || !state || !safeEqual(expected, state)) return back("tiktok=failed");
+  if (!code) return back("tiktok=denied");
+
+  try {
+    const account = await connectTikTok(feedId, code);
+    await recordEvent({ type: "social_tiktok_connected", category: "bot", module: "Social Media", actor: actorOf(user), source: "WEB", report: false, summary: `TikTok-Konto${account ? ` „${account}“` : ""} verbunden`, audit: { action: "update", entityType: "SocialFeed", entityId: feedId } });
+    await enqueueDiscord("social.check", { feedId }, `social-check:${feedId}:${Math.floor(Date.now() / 5_000)}`);
+    return back("tiktok=connected");
+  } catch (e) {
+    await recordEvent({ type: "social_tiktok_failed", category: "bot", module: "Social Media", actor: actorOf(user), source: "WEB", severity: "WARNING", report: false, summary: `TikTok-Verbindung fehlgeschlagen: ${e instanceof Error ? e.message.slice(0, 200) : "Fehler"}` });
+    return back("tiktok=failed");
+  }
+}

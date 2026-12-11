@@ -197,7 +197,7 @@ export const MODULES = {
   embeds: { label: "Embed-Nachrichten", icon: "PanelsTopLeft", description: "Gestaltete Nachrichten erstellen, senden und später bearbeiten.", schema: embedsSchema },
   statsChannels: { label: "Statistik-Kanäle", icon: "ChartNoAxesColumn", description: "Sprachkanäle, deren Name live Zahlen anzeigt (Mitglieder, Tickets …).", schema: statsChannelsSchema },
   tempChannels: { label: "Temporäre Kanäle", icon: "AudioLines", description: "„Join to create“: eigener Sprachkanal, der sich selbst wieder löscht.", schema: tempChannelsSchema },
-  social: { label: "Social-Media-Benachrichtigungen", icon: "Radio", description: "Neue YouTube-Videos, Twitch-Streams und RSS-Beiträge automatisch posten.", schema: socialSchema },
+  social: { label: "Social-Media-Benachrichtigungen", icon: "Radio", description: "Neue YouTube-Videos, Twitch-Streams, Instagram-Beiträge, TikToks und RSS-Beiträge automatisch posten.", schema: socialSchema },
   antiRaid: { label: "Anti-Raid & Spam-Schutz", icon: "ShieldExclamationPoint", description: "Raid-Erkennung mit Lockdown, Kontoalter-Filter, Spam- und Mention-Schutz.", schema: antiRaidSchema },
   waitingRoom: { label: "Support-Warteraum", icon: "Headphones", description: "Warteschleife mit Musik, Team-Benachrichtigung und Übernahme per Klick.", schema: waitingRoomSchema },
   captcha: { label: "Captcha-Verifizierung", icon: "ScanFace", description: "Neue Mitglieder bestätigen per Bild-Captcha, dass sie Menschen sind.", schema: captchaSchema },

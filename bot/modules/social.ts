@@ -2,6 +2,8 @@ import { db } from "@/lib/server/db";
 import { fillTemplate } from "@/lib/bot/modules";
 import { newSince, parseFeed, type FeedItem } from "@/lib/bot/feeds";
 import { recordError } from "@/lib/server/events";
+import { fetchInstagram, fetchTikTok } from "@/lib/server/social-api";
+import { isExternalFeed, isTokenPlatform } from "@/lib/bot/social-platforms";
 import { textChannel } from "./common";
 import { cfg, enabled } from "./state";
 
@@ -41,6 +43,11 @@ async function checkOne(f: Awaited<ReturnType<typeof db.socialFeed.findMany>>[nu
     if (s && !f.isLive && s.id !== f.lastItemId) post = [{ id: s.id, title: s.title, url: `https://twitch.tv/${f.source}`, author: s.user_name, game: s.game_name }];
     isLive = !!s;
     if (s) lastItemId = s.id;
+  } else if (isTokenPlatform(f.platform) && !isExternalFeed(f.platform, f.source)) {
+    // Instagram/TikTok über die offizielle API (Zugangsschlüssel am Feed)
+    const items = f.platform === "INSTAGRAM" ? await fetchInstagram(f) : await fetchTikTok(f);
+    post = newSince(items, f.lastItemId);
+    if (items[0]) lastItemId = items[0].id;
   } else {
     const url = f.platform === "YOUTUBE" ? `https://www.youtube.com/feeds/videos.xml?channel_id=${encodeURIComponent(f.source)}` : f.source;
     const items = parseFeed(await fetchText(url));
@@ -66,7 +73,8 @@ export async function check(opts: { feedId?: string; force?: boolean } = {}) {
     try { await checkOne(f); ok++; } catch (e) {
       const msg = (e instanceof Error ? e.message : String(e)).slice(0, 300);
       await db.socialFeed.update({ where: { id: f.id }, data: { lastCheckedAt: new Date(), lastError: msg } }).catch(() => undefined);
-      if (!/TWITCH_CLIENT/.test(msg)) await recordError("bot", e, `Social-Feed „${f.name}“`);
+      // Fehlende Zugangsdaten sind Konfiguration, kein Systemfehler
+      if (!/TWITCH_CLIENT|TIKTOK_CLIENT|Zugangsschlüssel|nicht verbunden|neu verbinden|neu eintragen/.test(msg)) await recordError("bot", e, `Social-Feed „${f.name}“`);
     }
   }
   return `${ok}/${feeds.length} Feeds geprüft`;

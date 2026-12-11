@@ -62,7 +62,7 @@ Alle Module liegen unter **Bot-Einstellungen** (`/bot`) und sind nur mit dem Rec
 | Embed-Nachrichten | gesendete Nachrichten werden beim Speichern aktualisiert |
 | Statistik-Kanäle | Discord erlaubt nur 2 Umbenennungen pro 10 Minuten – Intervall ≥ 10 Min. |
 | Temporäre Kanäle | Hub-Sprachkanal → eigener Kanal, wird gelöscht, sobald er leer ist |
-| Social Media | YouTube (Kanal-ID `UC…`) und RSS ohne Zugangsdaten; Twitch nur mit `TWITCH_CLIENT_ID`/`TWITCH_CLIENT_SECRET` |
+| Social Media | YouTube (Kanal-ID `UC…`) und RSS ohne Zugangsdaten; Twitch nur mit `TWITCH_CLIENT_ID`/`TWITCH_CLIENT_SECRET`; Instagram mit Zugangsschlüssel am Feed; TikTok mit `TIKTOK_CLIENT_KEY`/`TIKTOK_CLIENT_SECRET` + „Mit TikTok verbinden“ (siehe unten). Instagram/TikTok gehen alternativ über eine Feed-URL (z. B. rss.app) |
 | Anti-Raid | Lockdown setzt `Nachrichten senden` für @everyone und stellt den vorherigen Zustand wieder her |
 | Support-Warteraum | Musik via ffmpeg (`FFMPEG_PATH`, im Docker-Image enthalten); nur Musik mit Nutzungsrechten hochladen |
 | Captcha | Rolle „Unverifiziert“ darf nur den Verifizierungskanal sehen; Nachricht unter *Captcha → Veröffentlichen* |
@@ -95,6 +95,27 @@ ${APP_URL}/api/auth/discord/callback
 | Einladungen werden nicht zugeordnet | Bot hat nicht „Server verwalten“ |
 | Keine Wartemusik | Keine Titel in der Playlist, ffmpeg fehlt oder Bot darf nicht „Verbinden“/„Sprechen“ |
 | Twitch-Feed meldet Fehler | `TWITCH_CLIENT_ID`/`TWITCH_CLIENT_SECRET` fehlen in der `.env` |
+| Instagram-Feed: „Zugangsschlüssel abgelaufen“ | Neuen Schlüssel in der Meta-App erzeugen und im Feed eintragen |
+| TikTok-Feed: „nicht verbunden“ / „neu verbinden“ | In der Feed-Liste „Mit TikTok verbinden“ klicken |
 | Commands fehlen | `bot:deploy-commands` nicht ausgeführt oder falsche `DISCORD_GUILD_ID` |
 | `Missing Permissions` bei Rollen | Bot-Rolle steht unter der Zielrolle |
 | Bot-Status im Dashboard „offline“ | Kein Heartbeat seit > 90 Sekunden – Bot-Logs prüfen |
+
+## Instagram und TikTok
+
+Instagram und TikTok bieten keine offenen Feeds. Der Bot nutzt deshalb ihre offiziellen Schnittstellen.
+Alle Zugangsschlüssel werden mit `APP_ENCRYPTION_KEY` verschlüsselt gespeichert und nie im Browser angezeigt.
+
+**Instagram** (Instagram API mit Instagram-Login, Konto muss Business oder Creator sein):
+1. Auf developers.facebook.com eine App anlegen, Typ „Business“, Produkt „Instagram“ → „API-Einrichtung mit Instagram-Login“.
+2. Das Instagram-Konto als Tester hinzufügen und dort „Zugangsschlüssel generieren“.
+3. Im Dashboard unter Bot-Einstellungen → Social Media → „+ Instagram“: Namen, Kanal und Zugangsschlüssel eintragen.
+4. Der Schlüssel gilt 60 Tage. Der Bot erneuert ihn automatisch, solange der Feed aktiv ist.
+
+**TikTok** (Display API):
+1. Auf developers.tiktok.com eine App anlegen mit den Produkten „Login Kit“ und „Display API“ und den Scopes `user.info.basic` und `video.list`.
+2. Als Redirect-URI `${APP_URL}/api/social/tiktok/callback` eintragen. Die App muss von TikTok freigegeben sein, im Sandbox-Modus nur für eingetragene Test-Konten.
+3. `TIKTOK_CLIENT_KEY` und `TIKTOK_CLIENT_SECRET` in die `.env` eintragen und den Stack neu starten.
+4. Im Dashboard „+ TikTok“, speichern und in der Liste auf „Mit TikTok verbinden“ klicken.
+
+**Ohne App:** Bei beiden kann statt des Namens eine Feed-URL eines RSS-Dienstes eingetragen werden (z. B. rss.app). Dann ist kein Schlüssel nötig.

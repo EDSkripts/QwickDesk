@@ -1078,10 +1078,10 @@ model TempChannel {
 
 model SocialFeed {
   id            String    @id @default(cuid())
-  /// YOUTUBE | TWITCH | RSS
+  /// YOUTUBE | TWITCH | RSS | INSTAGRAM | TIKTOK
   platform      String@db.Text
   name          String@db.Text
-  /// YouTube-Kanal-ID, Twitch-Login oder Feed-URL
+  /// YouTube-Kanal-ID, Twitch-Login, Instagram-/TikTok-Name oder Feed-URL
   source        String@db.Text
   channelId     String@db.Text
   message       String@db.Text
@@ -1091,6 +1091,12 @@ model SocialFeed {
   isLive        Boolean   @default(false)
   lastCheckedAt DateTime?
   lastError     String?@db.Text
+  /// Instagram/TikTok: verschlüsselte Zugangsschlüssel (AES-GCM, nie im Browser)
+  accessTokenEnc  String?   @db.Text
+  refreshTokenEnc String?   @db.Text
+  tokenExpiresAt  DateTime?
+  /// Name des verbundenen Kontos (Anzeige)
+  accountName     String?   @db.Text
   createdAt     DateTime  @default(now())
 }
 
