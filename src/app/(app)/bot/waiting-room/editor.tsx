@@ -106,7 +106,7 @@ export function WaitingRoomEditor({ initial, channels, roles, audio, waiting, st
                 {audio.map((a) => (
                   <li key={a.id} className="rounded-lg border p-2">
                     <div className="flex items-center justify-between gap-2 text-sm">
-                      <label className="flex min-w-0 items-center gap-2"><input type="checkbox" className="accent-[#4f8cff]" checked={inList.includes(a.id)} onChange={(e) => toggle(a.id, e.target.checked)} /><span className="truncate">{a.name}</span></label>
+                      <label className="flex min-w-0 items-center gap-2"><input type="checkbox" className="accent-white" checked={inList.includes(a.id)} onChange={(e) => toggle(a.id, e.target.checked)} /><span className="truncate">{a.name}</span></label>
                       <span className="flex shrink-0 items-center gap-1 text-xs text-muted-foreground">{(a.size / 1024 / 1024).toFixed(1)} MB <AssetDeleteButton asset={a} /></span>
                     </div>
                     <audio controls preload="none" src={`/api/bot/assets/${a.id}`} className="mt-2 h-8 w-full" />

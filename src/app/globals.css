@@ -5,10 +5,10 @@
 @custom-variant dark (&:is(.dark *));
 
 /*
- * NEXORA Design System
- * ────────────────────
- * Tiefes Navy-Anthrazit, feine Haarlinien statt schwerer Schatten, weiße Primär-Aktionen,
- * ein einziger Akzent („Maavim Blue“) für Fokus, aktive Navigation und Daten.
+ * maavim Design System – „the next chapter“
+ * ─────────────────────────────────────────
+ * Wie das Logo: tiefes Schwarz, reines Weiß, neutrale Grautöne ohne Farbstich.
+ * Einziger Effekt ist ein feiner diagonaler Lichtstreifen (.mv-streak). Farbe nur für Status (Erfolg, Warnung, Fehler).
  */
 
 @theme inline {
@@ -16,8 +16,9 @@
   --color-foreground: var(--foreground);
   --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
-  --font-heading: var(--font-jakarta);
-  --font-brand: var(--font-jakarta);
+  --font-heading: var(--font-montserrat);
+  --font-brand: var(--font-montserrat);
+  --font-wordmark: var(--font-wordmark);
   --color-sidebar-ring: var(--sidebar-ring);
   --color-sidebar-border: var(--sidebar-border);
   --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
@@ -64,43 +65,43 @@
 :root,
 .dark {
   color-scheme: dark;
-  --background: #07090e;
-  --surface: #0a0e15;
-  --foreground: #eef1f6;
-  --card: #0d121a;
-  --card-foreground: #eef1f6;
-  --popover: #111722;
-  --popover-foreground: #eef1f6;
-  --primary: #f1f4f9;
-  --primary-foreground: #0b0f16;
-  --secondary: #161d29;
-  --secondary-foreground: #e4e9f1;
-  --muted: #141a25;
-  --muted-foreground: #8b95a7;
-  --accent: #172030;
-  --accent-foreground: #eef1f6;
+  --background: #000000;
+  --surface: #060606;
+  --foreground: #f2f2f2;
+  --card: #0b0b0b;
+  --card-foreground: #f2f2f2;
+  --popover: #111111;
+  --popover-foreground: #f2f2f2;
+  --primary: #f5f5f5;
+  --primary-foreground: #000000;
+  --secondary: #161616;
+  --secondary-foreground: #e8e8e8;
+  --muted: #131313;
+  --muted-foreground: #8c8c8c;
+  --accent: #1a1a1a;
+  --accent-foreground: #f2f2f2;
   --destructive: #f0525f;
-  --border: rgb(148 163 184 / 0.1);
-  --input: rgb(148 163 184 / 0.14);
-  --ring: #4f8cff;
-  --brand: #4f8cff;
-  --brand-foreground: #ffffff;
+  --border: rgb(255 255 255 / 0.08);
+  --input: rgb(255 255 255 / 0.12);
+  --ring: #d9d9d9;
+  --brand: #ededed;
+  --brand-foreground: #000000;
   --success: #2fc77a;
   --warning: #f5a524;
-  --chart-1: #4f8cff;
-  --chart-2: #2fc77a;
+  --chart-1: #e5e5e5;
+  --chart-2: #8f8f8f;
   --chart-3: #f5a524;
-  --chart-4: #a78bfa;
+  --chart-4: #2fc77a;
   --chart-5: #f0525f;
   --radius: 0.75rem;
-  --sidebar: #090c12;
-  --sidebar-foreground: #c9d1de;
-  --sidebar-primary: #4f8cff;
-  --sidebar-primary-foreground: #ffffff;
-  --sidebar-accent: #121925;
-  --sidebar-accent-foreground: #f4f6fa;
-  --sidebar-border: rgb(148 163 184 / 0.08);
-  --sidebar-ring: #4f8cff;
+  --sidebar: #050505;
+  --sidebar-foreground: #c7c7c7;
+  --sidebar-primary: #ffffff;
+  --sidebar-primary-foreground: #000000;
+  --sidebar-accent: #141414;
+  --sidebar-accent-foreground: #ffffff;
+  --sidebar-border: rgb(255 255 255 / 0.07);
+  --sidebar-ring: #d9d9d9;
 }
 
 @layer base {
@@ -120,11 +121,11 @@
     letter-spacing: -0.025em;
   }
   ::selection {
-    background: rgb(79 140 255 / 0.35);
+    background: rgb(255 255 255 / 0.22);
   }
   * {
     scrollbar-width: thin;
-    scrollbar-color: rgb(148 163 184 / 0.18) transparent;
+    scrollbar-color: rgb(255 255 255 / 0.14) transparent;
   }
 }
 
@@ -135,7 +136,7 @@
     background-image: linear-gradient(180deg, rgb(255 255 255 / 0.025), transparent 40%);
   }
   .nx-glass {
-    background: rgb(13 18 26 / 0.72);
+    background: rgb(8 8 8 / 0.72);
     backdrop-filter: saturate(140%) blur(16px);
     -webkit-backdrop-filter: saturate(140%) blur(16px);
   }
@@ -143,13 +144,48 @@
     @apply transition-colors duration-200;
   }
   .nx-hover:hover {
-    @apply border-[rgb(148_163_184_/_0.2)];
+    @apply border-[rgb(255_255_255_/_0.18)];
   }
   .nx-kicker {
     @apply text-[11px] font-medium text-muted-foreground;
   }
   .nx-num {
     font-variant-numeric: tabular-nums;
+  }
+
+  /* Schriftzug „maavim“ wie im Logo: rund, fett, klein geschrieben, mit weichem Glanz */
+  .mv-wordmark {
+    font-family: var(--font-wordmark), var(--font-montserrat), sans-serif;
+    font-weight: 700;
+    letter-spacing: -0.035em;
+    line-height: 1;
+    color: #fff;
+    text-shadow: 0 0 18px rgb(255 255 255 / 0.18);
+  }
+  /* Gesperrte Unterzeile („the next chapter“) */
+  .mv-tagline {
+    font-family: var(--font-montserrat), sans-serif;
+    font-weight: 400;
+    letter-spacing: 0.55em;
+    text-transform: lowercase;
+    color: rgb(255 255 255 / 0.32);
+  }
+  /* Diagonaler Lichtstreifen aus dem Logo: heller Kern mit weichem Schein */
+  .mv-streak {
+    position: absolute;
+    width: 2px;
+    transform: rotate(14deg);
+    background: linear-gradient(180deg, transparent, rgb(255 255 255 / 0.95) 45%, rgb(255 255 255 / 0.55) 70%, transparent);
+    box-shadow: 0 0 12px 1px rgb(255 255 255 / 0.25), 0 0 60px 18px rgb(255 255 255 / 0.05);
+    border-radius: 9999px;
+    pointer-events: none;
+  }
+  @keyframes mv-streak-in {
+    from { opacity: 0; clip-path: inset(0 0 100% 0); }
+    to { opacity: 1; clip-path: inset(0 0 0 0); }
+  }
+  .mv-streak-animate {
+    animation: mv-streak-in 1.4s cubic-bezier(0.22, 1, 0.36, 1) both;
   }
 }
 

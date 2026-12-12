@@ -28,7 +28,7 @@ function Compose({ users, open, onOpenChange, preset }: { users: U[]; open: bool
         <Input value={filter} onChange={(e) => setFilter(e.target.value)} placeholder="Filtern …" className="mb-2 h-8" />
         <div className="grid max-h-40 gap-1 overflow-y-auto rounded-lg border p-2 sm:grid-cols-2">
           {shown.map((u) => (
-            <label key={u.id} className="flex items-center gap-2 text-sm"><input type="checkbox" name="recipientIds" value={u.id} defaultChecked={preset?.id === u.id} className="accent-[#4f8cff]" /> {u.name}</label>
+            <label key={u.id} className="flex items-center gap-2 text-sm"><input type="checkbox" name="recipientIds" value={u.id} defaultChecked={preset?.id === u.id} className="accent-white" /> {u.name}</label>
           ))}
           {!shown.length && <span className="text-xs text-muted-foreground">Keine Treffer</span>}
         </div>

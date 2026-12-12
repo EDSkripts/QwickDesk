@@ -110,7 +110,7 @@ export function ApplicationSidebar({ app, staff, perms }: {
         <FormRow label="Weitere Teilnehmer">
           <div className="grid max-h-40 gap-1 overflow-y-auto rounded-lg border p-2">
             {staff.map((s) => (
-              <label key={s.id} className="flex items-center gap-2 text-sm"><input type="checkbox" name="participantIds" value={s.id} className="accent-[#4f8cff]" /> {s.name}</label>
+              <label key={s.id} className="flex items-center gap-2 text-sm"><input type="checkbox" name="participantIds" value={s.id} className="accent-white" /> {s.name}</label>
             ))}
           </div>
         </FormRow>

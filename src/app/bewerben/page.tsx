@@ -19,7 +19,7 @@ export default async function ApplyPage({ searchParams }: { searchParams: Promis
   return (
     <main className="relative min-h-svh overflow-hidden">
       <div aria-hidden className="pointer-events-none absolute inset-0">
-        <div className="absolute left-1/2 top-[-25%] h-[640px] w-[1000px] -translate-x-1/2 rounded-full bg-[radial-gradient(closest-side,rgb(79_140_255/0.14),transparent)]" />
+        <div className="absolute left-1/2 top-[-25%] h-[640px] w-[1000px] -translate-x-1/2 rounded-full bg-[radial-gradient(closest-side,rgb(255_255_255/0.04),transparent)]" />
       </div>
       <header className="relative z-10 mx-auto flex w-full max-w-3xl items-center justify-between px-6 pt-6">
         <Link href="/"><Logo /></Link>

@@ -31,7 +31,7 @@ export type CalEvent = {
 };
 
 const CAT_STYLE: Record<string, string> = {
-  MEETING: "border-l-[#4f8cff] bg-[#4f8cff]/12 text-[#b9d0ff]",
+  MEETING: "border-l-white bg-white/10 text-white",
   TEAM_EVENT: "border-l-[#2fc77a] bg-[#2fc77a]/12 text-[#9be6bd]",
   INTERVIEW: "border-l-[#a78bfa] bg-[#a78bfa]/12 text-[#d3c5fd]",
   INTERNAL: "border-l-[#f5a524] bg-[#f5a524]/12 text-[#fbd38d]",

@@ -272,7 +272,7 @@ function TaskSheet({ task, newStatus, users, categories, selfId, onClose }: {
                 </FormRow>
                 <FormRow label="Fortschritt">
                   <div className="flex items-center gap-3">
-                    <input type="range" name="progress" min={0} max={100} step={5} defaultValue={task?.progress ?? 0} className="flex-1 accent-[#4f8cff]"
+                    <input type="range" name="progress" min={0} max={100} step={5} defaultValue={task?.progress ?? 0} className="flex-1 accent-white"
                       onChange={(e) => { const out = e.currentTarget.nextElementSibling; if (out) out.textContent = `${e.currentTarget.value}%`; }} />
                     <span className="nx-num w-10 text-right text-sm">{task?.progress ?? 0}%</span>
                   </div>

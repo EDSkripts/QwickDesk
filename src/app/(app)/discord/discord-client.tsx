@@ -50,7 +50,7 @@ function RolePicker({ name, roles, value }: { name: string; roles: DRole[]; valu
     <div className="grid max-h-44 gap-1 overflow-y-auto rounded-lg border p-2 sm:grid-cols-2">
       {roles.map((r) => (
         <label key={r.id} className="flex items-center gap-2 text-sm">
-          <input type="checkbox" name={name} value={r.id} defaultChecked={value.includes(r.id)} className="accent-[#4f8cff]" />
+          <input type="checkbox" name={name} value={r.id} defaultChecked={value.includes(r.id)} className="accent-white" />
           <span className="size-2 rounded-full" style={{ background: r.color }} /> {r.name}
         </label>
       ))}

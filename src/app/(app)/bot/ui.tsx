@@ -110,7 +110,7 @@ export function RoleMulti({ value, onChange, roles }: { value: string[]; onChang
     <div className="grid max-h-48 gap-1 overflow-y-auto rounded-lg border p-2 sm:grid-cols-2">
       {roles.map((r) => (
         <label key={r.id} className="flex items-center gap-2 rounded px-1 py-0.5 text-sm hover:bg-white/[0.03]">
-          <input type="checkbox" checked={value.includes(r.id)} onChange={(e) => onChange(e.target.checked ? [...value, r.id] : value.filter((x) => x !== r.id))} className="accent-[#4f8cff]" />
+          <input type="checkbox" checked={value.includes(r.id)} onChange={(e) => onChange(e.target.checked ? [...value, r.id] : value.filter((x) => x !== r.id))} className="accent-white" />
           <span className="size-2 rounded-full" style={{ background: r.color }} /> {r.name}
         </label>
       ))}
@@ -127,7 +127,7 @@ export function ChannelMulti({ value, onChange, channels, kind = "text" }: { val
     <div className="grid max-h-48 gap-1 overflow-y-auto rounded-lg border p-2 sm:grid-cols-2">
       {opts.map((c) => (
         <label key={c.id} className="flex items-center gap-2 rounded px-1 py-0.5 text-sm hover:bg-white/[0.03]">
-          <input type="checkbox" checked={value.includes(c.id)} onChange={(e) => onChange(e.target.checked ? [...value, c.id] : value.filter((x) => x !== c.id))} className="accent-[#4f8cff]" />
+          <input type="checkbox" checked={value.includes(c.id)} onChange={(e) => onChange(e.target.checked ? [...value, c.id] : value.filter((x) => x !== c.id))} className="accent-white" />
           {c.type === "voice" ? "🔊" : "#"} {c.name}
         </label>
       ))}

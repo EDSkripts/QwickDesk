@@ -47,7 +47,7 @@ export function DocumentEditButton({ doc, categories, roles }: { doc?: Doc; cate
         <FormRow label="Sichtbar für Rollen" hint="Keine Auswahl = alle mit Dokumentzugriff. Dokument-Manager sehen immer alles.">
           <div className="grid max-h-40 gap-1 overflow-y-auto rounded-lg border p-2 sm:grid-cols-2">
             {roles.map((r) => (
-              <label key={r.id} className="flex items-center gap-2 text-sm"><input type="checkbox" name="allowedRoleIds" value={r.id} defaultChecked={doc?.allowedRoleIds.includes(r.id)} className="accent-[#4f8cff]" /> {r.name}</label>
+              <label key={r.id} className="flex items-center gap-2 text-sm"><input type="checkbox" name="allowedRoleIds" value={r.id} defaultChecked={doc?.allowedRoleIds.includes(r.id)} className="accent-white" /> {r.name}</label>
             ))}
           </div>
         </FormRow>

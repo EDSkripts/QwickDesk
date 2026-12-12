@@ -34,7 +34,7 @@ export function CardSettings({ card, onChange, assets }: { card: Card; onChange:
             <ColorField label="Hintergrundfarbe" value={card.backgroundColor} onChange={(v) => set({ backgroundColor: v })} />
             <ColorField label="Farbe der Überlagerung" value={card.overlayColor} onChange={(v) => set({ overlayColor: v })} />
             <FormRow label={`Deckkraft der Überlagerung: ${card.overlayOpacity} %`}>
-              <Input type="range" min={0} max={100} step={5} value={card.overlayOpacity} onChange={(e) => set({ overlayOpacity: Number(e.target.value) })} className="h-9 px-0 accent-[#4f8cff]" />
+              <Input type="range" min={0} max={100} step={5} value={card.overlayOpacity} onChange={(e) => set({ overlayOpacity: Number(e.target.value) })} className="h-9 px-0 accent-white" />
             </FormRow>
           </div>
           <ToggleRow label="Zierstreifen links und rechts" checked={card.stripes} onChange={(v) => set({ stripes: v })} />

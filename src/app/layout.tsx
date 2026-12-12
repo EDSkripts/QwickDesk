@@ -1,13 +1,14 @@
 import type { Metadata, Viewport } from "next";
-import { Geist, Geist_Mono, Plus_Jakarta_Sans } from "next/font/google";
+import { Geist, Geist_Mono, Montserrat, Montserrat_Alternates } from "next/font/google";
 import { Toaster } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import "./globals.css";
 
 const geistSans = Geist({ variable: "--font-geist-sans", subsets: ["latin"] });
 const geistMono = Geist_Mono({ variable: "--font-geist-mono", subsets: ["latin"] });
-// Schrift des Maavim-Modding-Schriftzugs (maavim-modding.com)
-const jakarta = Plus_Jakarta_Sans({ variable: "--font-jakarta", subsets: ["latin"], weight: ["500", "600", "700", "800"] });
+// Schriften des maavim-Logos: runder Schriftzug (Montserrat Alternates) und gesperrte Unterzeile (Montserrat)
+const montserrat = Montserrat({ variable: "--font-montserrat", subsets: ["latin"], weight: ["300", "400", "500", "600", "700"] });
+const wordmark = Montserrat_Alternates({ variable: "--font-wordmark", subsets: ["latin"], weight: ["600", "700"] });
 
 export const metadata: Metadata = {
   title: { default: "Maavim Modding Team", template: "%s · Maavim Modding Team" },
@@ -16,13 +17,13 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: "#07090e",
+  themeColor: "#000000",
   colorScheme: "dark",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="de" className={`dark ${geistSans.variable} ${geistMono.variable} ${jakarta.variable} h-full antialiased`}>
+    <html lang="de" className={`dark ${geistSans.variable} ${geistMono.variable} ${montserrat.variable} ${wordmark.variable} h-full antialiased`}>
       <body className="min-h-full">
         <TooltipProvider delayDuration={250}>{children}</TooltipProvider>
         <Toaster position="bottom-right" />

@@ -101,7 +101,7 @@ export default async function DashboardPage() {
               data={(["NEW", "IN_REVIEW", "INTERVIEW", "ACCEPTED", "REJECTED", "ON_HOLD"] as const).map((s, i) => ({
                 name: LABELS.applicationStatus[s],
                 value: appByStatus.find((a) => a.status === s)?._count ?? 0,
-                color: ["#4f8cff", "#f5a524", "#a78bfa", "#2fc77a", "#f0525f", "#64748b"][i],
+                color: ["#e5e5e5", "#f5a524", "#a78bfa", "#2fc77a", "#f0525f", "#64748b"][i],
               }))}
             />
           </Panel>

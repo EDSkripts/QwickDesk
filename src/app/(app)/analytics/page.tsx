@@ -22,7 +22,7 @@ const TABS = [
   { key: "activity", label: "Aktivität" },
 ] as const;
 const RANGES = [7, 30, 90] as const;
-const COLORS = ["#4f8cff", "#2fc77a", "#f5a524", "#a78bfa", "#f0525f", "#38bdf8", "#94a3b8"];
+const COLORS = ["#e5e5e5", "#2fc77a", "#f5a524", "#a78bfa", "#f0525f", "#38bdf8", "#94a3b8"];
 
 const day = (d: Date) => format(d, "dd.MM.", { locale: de });
 function merge(...series: { key: string; rows: { date: Date; count: number }[] }[]) {
