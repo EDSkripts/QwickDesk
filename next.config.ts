@@ -9,6 +9,8 @@ const nextConfig: NextConfig = {
   serverExternalPackages: ["@node-rs/argon2", "discord.js", "mariadb"],
   experimental: {
     serverActions: { bodySizeLimit: "2mb" },
+    // Bewerbungen mit Anhängen (max. 50 MB) laufen durch den Proxy – Standard wären 10 MB
+    proxyClientMaxBodySize: "55mb",
   },
   turbopack: {
     rules: {

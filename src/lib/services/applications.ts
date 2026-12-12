@@ -3,6 +3,7 @@ import { db } from "@/lib/server/db";
 import { recordEvent, type Actor } from "@/lib/server/events";
 import { enqueueDiscord, notifyPermission, notifyUsers } from "@/lib/server/notify";
 import { getSetting } from "@/lib/server/settings";
+import { deleteStoredFile } from "@/lib/server/storage";
 import { LABELS, applicationNo, displayName } from "@/lib/format";
 
 /**
@@ -35,6 +36,8 @@ export function validateAnswer(q: { label: string; type: string; required: boole
 export async function submitApplication(input: {
   positionId: string; applicantName: string; applicantDiscordId?: string | null; applicantDiscordTag?: string | null;
   answers: Record<string, string>; source: Source;
+  /** bereits gespeicherte Dateien (storeFile) – werden mit der Bewerbung verknüpft */
+  attachments?: { storagePath: string; mimeType: string; size: number; filename: string }[];
 }) {
   const position = await db.applicationPosition.findUnique({ where: { id: input.positionId } });
   if (!position || !position.active) throw new ApplicationError("Diese Position nimmt derzeit keine Bewerbungen an.");
@@ -60,6 +63,7 @@ export async function submitApplication(input: {
             .filter((q) => (input.answers[q.id] ?? "").trim())
             .map((q, i) => ({ questionId: q.id, questionLabel: q.label, value: input.answers[q.id]!.trim().slice(0, 4000), sortOrder: i })),
         },
+        ...(input.attachments?.length ? { attachments: { create: input.attachments } } : {}),
       },
     });
     await recordEvent(
@@ -165,10 +169,20 @@ export async function assignApplication(input: { applicationId: string; assignee
   });
 }
 
-/** DSGVO: Antworten entfernen, Name/Discord-Daten pseudonymisieren, Status und Statistik bleiben erhalten. */
+/** Entfernt alle Anhänge einer Bewerbung (Datenbank + Dateien). */
+export async function deleteApplicationFiles(applicationId: string) {
+  const atts = await db.attachment.findMany({ where: { applicationId }, select: { id: true, storagePath: true } });
+  if (!atts.length) return 0;
+  await db.attachment.deleteMany({ where: { id: { in: atts.map((a) => a.id) } } });
+  await Promise.all(atts.map((a) => deleteStoredFile(a.storagePath)));
+  return atts.length;
+}
+
+/** DSGVO: Antworten und Anhänge entfernen, Name/Discord-Daten pseudonymisieren, Status und Statistik bleiben erhalten. */
 export async function anonymizeApplication(applicationId: string, actor: Actor) {
   const a = await db.application.findUnique({ where: { id: applicationId } });
   if (!a || a.anonymizedAt) return;
+  await deleteApplicationFiles(applicationId);
   await db.$transaction(async (tx) => {
     await tx.applicationAnswer.deleteMany({ where: { applicationId } });
     await tx.applicationReview.updateMany({ where: { applicationId, type: { in: ["NOTE", "MESSAGE"] } }, data: { content: "[anonymisiert]" } });

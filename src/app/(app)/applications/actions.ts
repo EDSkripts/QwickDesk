@@ -9,7 +9,7 @@ import { recordEvent } from "@/lib/server/events";
 import { enqueueDiscord } from "@/lib/server/notify";
 import { applicationNo, ticketNo } from "@/lib/format";
 import { TicketError, createTicket } from "@/lib/services/tickets";
-import { ApplicationError, addApplicationNote, anonymizeApplication, assignApplication, setApplicationStatus } from "@/lib/services/applications";
+import { ApplicationError, addApplicationNote, anonymizeApplication, assignApplication, deleteApplicationFiles, setApplicationStatus } from "@/lib/services/applications";
 
 async function wrap<T>(fn: () => Promise<T>) {
   try {
@@ -54,6 +54,7 @@ export const anonymizeApplicationAction = secureAction("applications.decide", z.
 export const deleteApplication = secureAction("applications.decide", z.object({ applicationId: z.string(), confirm: z.literal("LÖSCHEN", { message: "Bitte LÖSCHEN eingeben" }) }), async ({ applicationId }, user) => {
   const a = await db.application.findUnique({ where: { id: applicationId }, include: { jobPosition: true } });
   if (!a) throw new ActionError("Bewerbung nicht gefunden.");
+  await deleteApplicationFiles(a.id);
   await db.$transaction(async (tx) => {
     await tx.application.delete({ where: { id: a.id } });
     await recordEvent(

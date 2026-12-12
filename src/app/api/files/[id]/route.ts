@@ -16,6 +16,7 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ id: 
   if (att.ticketMessageId) allowed = hasPerm(user, "tickets.view");
   else if (att.taskId) allowed = hasPerm(user, "tasks.view");
   else if (att.document) allowed = canSeeDocument(user, att.document);
+  else if (att.applicationId) allowed = hasPerm(user, "applications.view");
   // noch nicht zugeordnete Anhänge (z. B. Entwurf einer Ticketantwort) sieht nur der Hochladende
   else allowed = att.uploadedById === user.id;
   if (!allowed) return NextResponse.json({ error: "Keine Berechtigung" }, { status: 403 });
@@ -25,7 +26,7 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ id: 
     return NextResponse.json({ error: "Datei nicht verfügbar" }, { status: 404 });
   }
   const data = await readStoredFile(att.storagePath);
-  const inline = att.mimeType.startsWith("image/") || att.mimeType === "application/pdf";
+  const inline = att.mimeType.startsWith("image/") || att.mimeType.startsWith("video/") || att.mimeType.startsWith("audio/") || att.mimeType === "application/pdf";
   const download = req.nextUrl.searchParams.has("download");
   return new NextResponse(new Uint8Array(data), {
     headers: {

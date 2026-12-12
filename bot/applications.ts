@@ -133,8 +133,9 @@ function decisionRow(applicationId: string, status: ApplicationStatus) {
 }
 
 async function applicationEmbed(applicationId: string) {
-  const a = await db.application.findUnique({ where: { id: applicationId }, include: { jobPosition: true, assignee: true, _count: { select: { answers: true } } } });
+  const a = await db.application.findUnique({ where: { id: applicationId }, include: { jobPosition: true, assignee: true, _count: { select: { answers: true } }, attachments: { select: { filename: true, mimeType: true }, take: 5 } } });
   if (!a) return null;
+  const fileIcon = (m: string) => (m.startsWith("video/") ? "🎬" : m.startsWith("image/") ? "🖼️" : m.startsWith("audio/") ? "🎵" : m === "application/pdf" ? "📄" : "📎");
   // Bewusst ohne Antworten: diese sind nur im geschützten Dashboard einsehbar.
   const embed = new EmbedBuilder()
     .setTitle(`📋 Bewerbung ${applicationNo(a.number)} – ${a.jobPosition.name}`)
@@ -143,6 +144,7 @@ async function applicationEmbed(applicationId: string) {
       { name: "Bewerber", value: a.applicantDiscordId ? `<@${a.applicantDiscordId}>` : a.applicantDiscordTag ? `Discord: \`${a.applicantDiscordTag}\`${a.applicantName.toLowerCase() !== a.applicantDiscordTag ? `\n${a.applicantName}` : ""}` : a.applicantName, inline: true },
       { name: "Status", value: LABELS.applicationStatus[a.status], inline: true },
       { name: "Antworten", value: `${a._count.answers} Felder – im Dashboard einsehbar`, inline: true },
+      ...(a.attachments.length ? [{ name: `Anhänge (${a.attachments.length})`, value: a.attachments.map((f) => `${fileIcon(f.mimeType)} ${f.filename.replace(/[\\`*_~|]/g, "")}`).join("\n").slice(0, 1000) + "\n– im Dashboard einsehbar", inline: false }] : []),
       ...(a.source === "WEB" ? [{ name: "Eingang", value: a.applicantDiscordId ? "🌐 über die Webseite · Discord-Mitgliedschaft geprüft" : "🌐 über die Webseite (Discord-Name nicht verifiziert)", inline: false }] : []),
     )
     .setTimestamp(a.submittedAt);

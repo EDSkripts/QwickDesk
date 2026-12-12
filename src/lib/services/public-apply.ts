@@ -9,7 +9,8 @@ import { getSetting } from "@/lib/server/settings";
 import { ApplicationError, questionsFor, submitApplication } from "@/lib/services/applications";
 import { DiscordCheckUnavailable, fetchGuildMember } from "@/lib/server/discord-member";
 import { applicationNo } from "@/lib/format";
-import { publicApplicationSchema, statusLookupSchema } from "@/lib/public-application";
+import { checkApplyFiles, publicApplicationSchema, statusLookupSchema } from "@/lib/public-application";
+import { deleteStoredFile, storeFile, UploadError } from "@/lib/server/storage";
 
 const OPEN = ["NEW", "IN_REVIEW", "INTERVIEW", "ON_HOLD"] as const;
 export const reqList = (s: string | null) => (s ?? "").split("\n").map((l) => l.trim()).filter(Boolean).slice(0, 15);
@@ -30,7 +31,7 @@ export async function publicPositions() {
   return { positions: withQuestions, retentionDays: privacy.applicationRetentionDays };
 }
 
-export type SubmitInput = { positionId: unknown; discordId: unknown; consent: boolean; requirementsConfirmed: boolean; website: unknown; answers: Record<string, string> };
+export type SubmitInput = { positionId: unknown; discordId: unknown; consent: boolean; requirementsConfirmed: boolean; website: unknown; answers: Record<string, string>; files?: File[] };
 export type SubmitResult = { ok: true; number: string; position: string; discord: string } | { ok: false; error: string };
 
 export async function submitPublicApplication(input: SubmitInput, ip: string): Promise<SubmitResult> {
@@ -43,6 +44,10 @@ export async function submitPublicApplication(input: SubmitInput, ip: string): P
   const position = await db.applicationPosition.findFirst({ where: { id: positionId, active: true }, select: { requirements: true, name: true } });
   if (!position) return { ok: false, error: "Diese Position nimmt gerade keine Bewerbungen an." };
   if (position.requirements?.trim() && !input.requirementsConfirmed) return { ok: false, error: "Bitte bestätige, dass du die Bewerbungskriterien erfüllst." };
+
+  const files = (input.files ?? []).filter((f) => f.name !== "");
+  const fileError = checkApplyFiles(files);
+  if (fileError) return { ok: false, error: fileError };
 
   const [ipLimit, idLimit] = await Promise.all([rateLimit(`apply:ip:${ip}`, 5, 60 * 60), rateLimit(`apply:id:${discordId}`, 3, 24 * 60 * 60)]);
   if (!ipLimit.ok || !idLimit.ok) return { ok: false, error: "Zu viele Bewerbungen in kurzer Zeit. Bitte versuche es später noch einmal." };
@@ -62,11 +67,15 @@ export async function submitPublicApplication(input: SubmitInput, ip: string): P
 
   const answers: Record<string, string> = {};
   for (const [k, v] of Object.entries(input.answers ?? {}).slice(0, 60)) if (typeof v === "string") answers[k.slice(0, 40)] = v.slice(0, 4000);
+  // Dateien erst nach allen anderen Prüfungen speichern; bei einem Fehler wieder entfernen.
+  const stored: Awaited<ReturnType<typeof storeFile>>[] = [];
   try {
-    const app = await submitApplication({ positionId, applicantName: member.displayName, applicantDiscordId: member.id, applicantDiscordTag: member.username.toLowerCase(), answers, source: "WEB" });
+    for (const f of files) stored.push(await storeFile(f, { applicationOnly: true, maxBytes: 50 * 1024 * 1024 }));
+    const app = await submitApplication({ positionId, applicantName: member.displayName, applicantDiscordId: member.id, applicantDiscordTag: member.username.toLowerCase(), answers, source: "WEB", attachments: stored });
     return { ok: true, number: applicationNo(app.number), position: position.name, discord: member.username };
   } catch (e) {
-    if (e instanceof ApplicationError) return { ok: false, error: e.message };
+    await Promise.all(stored.map((s) => deleteStoredFile(s.storagePath)));
+    if (e instanceof ApplicationError || e instanceof UploadError) return { ok: false, error: e.message };
     throw e;
   }
 }

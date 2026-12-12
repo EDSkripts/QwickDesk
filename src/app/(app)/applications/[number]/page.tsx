@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ArrowLeft, CalendarClock } from "lucide-react";
+import { ArrowLeft, CalendarClock, Download, FileText, Paperclip } from "lucide-react";
 import { hasPerm, requirePermission } from "@/lib/auth/dal";
 import { db } from "@/lib/server/db";
 import { Field, Panel, Pill, StatusPill } from "@/components/common/page";
@@ -24,6 +24,7 @@ export default async function ApplicationDetailPage({ params }: PageArgs<{ numbe
     include: {
       jobPosition: true, assignee: true, decidedBy: true,
       answers: { orderBy: { sortOrder: "asc" } },
+      attachments: { orderBy: { createdAt: "asc" } },
       reviews: { orderBy: { createdAt: "desc" }, include: { author: true } },
       events: { orderBy: { startAt: "asc" } },
     },
@@ -63,6 +64,34 @@ export default async function ApplicationDetailPage({ params }: PageArgs<{ numbe
               </dl>
             )}
           </Panel>
+
+          {app.attachments.length > 0 && (
+            <Panel title="Anhänge" description={`${app.attachments.length} ${app.attachments.length === 1 ? "Datei" : "Dateien"} vom Bewerber`}>
+              <ul className="space-y-4">
+                {app.attachments.map((f) => {
+                  const url = `/api/files/${f.id}`;
+                  return (
+                    <li key={f.id} className="rounded-xl border p-3">
+                      <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
+                        <span className="flex min-w-0 items-center gap-2">
+                          {f.mimeType.startsWith("image/") || f.mimeType.startsWith("video/") ? <Paperclip className="size-4 shrink-0 text-muted-foreground" /> : <FileText className="size-4 shrink-0 text-muted-foreground" />}
+                          <a href={url} target="_blank" rel="noopener" className="truncate font-medium hover:underline">{f.filename}</a>
+                          <span className="shrink-0 text-xs text-muted-foreground">{fileSize(f.size)}</span>
+                        </span>
+                        <a href={`${url}?download`} className="inline-flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground"><Download className="size-3.5" /> Herunterladen</a>
+                      </div>
+                      {f.mimeType.startsWith("image/") && (
+                        // eslint-disable-next-line @next/next/no-img-element
+                        <a href={url} target="_blank" rel="noopener"><img src={url} alt={f.filename} className="mt-3 max-h-80 rounded-lg border object-contain" /></a>
+                      )}
+                      {f.mimeType.startsWith("video/") && <video src={url} controls preload="metadata" className="mt-3 max-h-96 w-full rounded-lg border bg-black" />}
+                      {f.mimeType.startsWith("audio/") && <audio src={url} controls preload="none" className="mt-3 w-full" />}
+                    </li>
+                  );
+                })}
+              </ul>
+            </Panel>
+          )}
 
           <Panel title="Verlauf & Notizen">
             <ApplicationNotes applicationId={app.id} canAdd={hasPerm(user, "applications.edit") && !app.anonymizedAt} />
@@ -119,4 +148,9 @@ export default async function ApplicationDetailPage({ params }: PageArgs<{ numbe
       </div>
     </>
   );
+}
+
+function fileSize(bytes: number) {
+  if (bytes < 1024 * 1024) return `${Math.max(1, Math.round(bytes / 1024))} KB`;
+  return `${(bytes / 1024 / 1024).toFixed(1).replace(".", ",")} MB`;
 }

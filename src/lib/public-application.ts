@@ -57,3 +57,22 @@ export const PUBLIC_STATUS = {
   REJECTED: { label: "Abgelehnt", text: "Leider hat es diesmal nicht geklappt. Danke für dein Interesse – du kannst dich später gern erneut bewerben.", step: 3, tone: "danger" },
 } as const;
 export type PublicStatusKey = keyof typeof PUBLIC_STATUS;
+
+/** Anhänge in Bewerbungen: Grenzen gelten auf beiden Bewerbungsseiten und werden serverseitig geprüft. */
+export const APPLY_FILES = {
+  maxCount: 3,
+  /** Gesamtgröße aller Anhänge einer Bewerbung (der Webserver nimmt max. 60 MB pro Anfrage an) */
+  maxTotalMb: 50,
+  accept: ".pdf,.png,.jpg,.jpeg,.webp,.gif,.mp4,.m4v,.webm,.mov,.mp3,.zip,.docx,.txt",
+  label: "PDF, Bilder (PNG, JPG, WEBP, GIF), Videos (MP4, WEBM, MOV), MP3, ZIP, DOCX oder TXT",
+} as const;
+
+/** Prüft Anzahl und Gesamtgröße – die Typ-/Inhaltsprüfung erfolgt beim Speichern. */
+export function checkApplyFiles(files: { size: number; name: string }[]): string | null {
+  if (files.length > APPLY_FILES.maxCount) return `Bitte höchstens ${APPLY_FILES.maxCount} Dateien anhängen.`;
+  const total = files.reduce((n, f) => n + f.size, 0);
+  if (total > APPLY_FILES.maxTotalMb * 1024 * 1024) return `Deine Anhänge sind zusammen zu groß (max. ${APPLY_FILES.maxTotalMb} MB).`;
+  const empty = files.find((f) => f.size === 0);
+  if (empty) return `„${empty.name}“ ist leer.`;
+  return null;
+}

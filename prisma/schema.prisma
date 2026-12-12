@@ -524,6 +524,7 @@ model Application {
   retentionUntil      DateTime?
   anonymizedAt        DateTime?
   answers             ApplicationAnswer[]
+  attachments         Attachment[]
   reviews             ApplicationReview[]
   events              CalendarEvent[]
 
@@ -777,11 +778,15 @@ model Attachment {
   task            Task?          @relation(fields: [taskId], references: [id], onDelete: Cascade)
   documentId      String?
   document        Document?      @relation(fields: [documentId], references: [id], onDelete: Cascade)
+  /// Anhang einer Bewerbung (PDF, Bilder, Videos …) – nur für Teammitglieder mit Bewerbungsrechten sichtbar
+  applicationId   String?
+  application     Application?   @relation(fields: [applicationId], references: [id], onDelete: Cascade)
   createdAt       DateTime       @default(now())
 
   @@index([ticketMessageId])
   @@index([taskId])
   @@index([documentId])
+  @@index([applicationId])
 }
 
 // ───────────────────────────── Protokolle & Events ─────────────────────────────
