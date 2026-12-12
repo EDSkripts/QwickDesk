@@ -9,6 +9,7 @@ import {
   type PartialGuildMember, type PartialMessage, type PartialUser, type Role, type User, type VoiceState, type DMChannel,
 } from "discord.js";
 import { MOD_LOG_EVENTS, type LogEventKey } from "@/lib/bot/modules";
+import { permissionNameDe } from "@/lib/bot/permission-names";
 import { ctx, guildId } from "../context";
 import { textChannel } from "./common";
 import { cfg, enabled } from "./state";
@@ -238,8 +239,8 @@ export async function onRoleUpdate(o: Role, n: Role) {
   if (o.permissions.bitfield !== n.permissions.bitfield) {
     const added = n.permissions.toArray().filter((p) => !o.permissions.has(p));
     const removed = o.permissions.toArray().filter((p) => !n.permissions.has(p));
-    if (added.length) changes.push(`**Rechte ➕** ${added.join(", ")}`);
-    if (removed.length) changes.push(`**Rechte ➖** ${removed.join(", ")}`);
+    if (added.length) changes.push(`**Rechte ➕** ${added.map(permissionNameDe).join(", ")}`);
+    if (removed.length) changes.push(`**Rechte ➖** ${removed.map(permissionNameDe).join(", ")}`);
   }
   if (!changes.length) return; // nur Position verschoben o. Ä.
   await send("roleUpdate", new EmbedBuilder().setColor(n.color || C.purple).setTitle("🎭 Rolle aktualisiert").setDescription(cut(changes.join("\n"), 3500))
