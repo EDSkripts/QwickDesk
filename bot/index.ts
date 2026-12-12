@@ -8,7 +8,7 @@ import * as apps from "./applications";
 import * as team from "./team";
 import { processOutbox } from "./outbox";
 import { botLog, heartbeat, refreshGuildCache } from "./sync";
-import { reloadModuleState } from "./modules/state";
+import { onModulesReloaded, reloadModuleState } from "./modules/state";
 import * as welcome from "./modules/welcome";
 import * as rr from "./modules/reaction-roles";
 import * as polls from "./modules/polls";
@@ -22,6 +22,9 @@ import * as stats from "./modules/stats";
 import * as tempChannels from "./modules/temp-channels";
 import * as social from "./modules/social";
 import * as waitingRoom from "./modules/waiting-room";
+import * as serverLog from "./modules/server-log";
+import * as honeypot from "./modules/honeypot";
+import * as ai from "./modules/ai";
 
 /**
  * NEXORA Discord-Bot
@@ -32,6 +35,7 @@ const client = new Client({
   intents: [
     GatewayIntentBits.Guilds, GatewayIntentBits.GuildMessages, GatewayIntentBits.MessageContent, GatewayIntentBits.GuildMembers,
     GatewayIntentBits.GuildMessageReactions, GatewayIntentBits.GuildModeration, GatewayIntentBits.GuildInvites, GatewayIntentBits.GuildVoiceStates,
+    GatewayIntentBits.GuildExpressions, // Emoji-Ereignisse für den Server-Log
   ],
   partials: [Partials.Message, Partials.Channel, Partials.Reaction, Partials.User, Partials.GuildMember],
 });
@@ -57,6 +61,7 @@ const COMMANDS: Record<string, (i: import("discord.js").ChatInputCommandInteract
   setup: (i) => team.setupCommand(i),
   umfrage: (i) => polls.command(i),
   invites: (i) => invites.command(i),
+  frage: (i) => ai.command(i),
   ...Object.fromEntries(moderation.MOD_COMMANDS.map((n) => [n, (i: import("discord.js").ChatInputCommandInteraction) => moderation.command(i)])),
 };
 
@@ -108,17 +113,41 @@ client.on(Events.InteractionCreate, async (i) => {
 
 const inGuild = (id: string) => !guildId() || id === guildId();
 client.on(Events.MessageCreate, (m) => void tickets.onMessage(m).catch((e) => recordError("bot", e, "Ticket-Nachricht synchronisieren")));
-// Module: Filter → Spam-Schutz → Auto-Antworten (bricht ab, sobald eine Stufe die Nachricht behandelt hat)
+// Module: Honeypot → Filter → Spam-Schutz → Auto-Antworten → KI (bricht ab, sobald eine Stufe die Nachricht behandelt hat)
 client.on(Events.MessageCreate, (m) => {
   if (!m.inGuild() || m.author.bot || !inGuild(m.guildId)) return;
   void (async () => {
+    if (await honeypot.onMessage(m)) return;
     if (await moderation.filterMessage(m)) return;
     if (await antiRaid.onMessage(m)) return;
-    await automations.onMessage(m);
+    if (await automations.onMessage(m)) return;
+    await ai.onMessage(m).catch((e) => recordError("bot", e, "KI-Assistent"));
   })().catch((e) => recordError("bot", e, "Nachrichten-Module"));
 });
-client.on(Events.MessageUpdate, (_o, m) => void tickets.onMessageUpdate(m).catch((e) => recordError("bot", e, "Ticket-Nachricht aktualisieren")));
-client.on(Events.MessageDelete, (m) => void tickets.onMessageDelete(m.id).catch(() => undefined));
+client.on(Events.MessageUpdate, (o, m) => {
+  void tickets.onMessageUpdate(m).catch((e) => recordError("bot", e, "Ticket-Nachricht aktualisieren"));
+  void serverLog.onMessageUpdate(o, m).catch((e) => recordError("bot", e, "Server-Log: Nachricht bearbeitet"));
+});
+client.on(Events.MessageDelete, (m) => {
+  void tickets.onMessageDelete(m.id).catch(() => undefined);
+  void serverLog.onMessageDelete(m).catch((e) => recordError("bot", e, "Server-Log: Nachricht gelöscht"));
+});
+// Server-Log: übrige Ereignisse
+const logged = <A extends unknown[]>(what: string, fn: (...a: A) => Promise<unknown>) => (...a: A) => void fn(...a).catch((e) => recordError("bot", e, `Server-Log: ${what}`));
+client.on(Events.GuildMemberUpdate, logged("Mitglied geändert", serverLog.onMemberUpdate));
+client.on(Events.UserUpdate, logged("Benutzer geändert", serverLog.onUserUpdate));
+client.on(Events.GuildBanAdd, logged("Bann", serverLog.onBanAdd));
+client.on(Events.GuildBanRemove, logged("Entbannung", serverLog.onBanRemove));
+client.on(Events.GuildRoleCreate, logged("Rolle erstellt", serverLog.onRoleCreate));
+client.on(Events.GuildRoleUpdate, logged("Rolle geändert", serverLog.onRoleUpdate));
+client.on(Events.GuildRoleDelete, logged("Rolle gelöscht", serverLog.onRoleDelete));
+client.on(Events.GuildUpdate, logged("Server geändert", serverLog.onGuildUpdate));
+client.on(Events.GuildEmojiCreate, logged("Emoji", (e) => serverLog.onEmoji("create", e)));
+client.on(Events.GuildEmojiDelete, logged("Emoji", (e) => serverLog.onEmoji("delete", e)));
+client.on(Events.GuildEmojiUpdate, logged("Emoji", (o, n) => serverLog.onEmoji("update", n, o)));
+client.on(Events.ChannelCreate, logged("Kanal erstellt", serverLog.onChannelCreate));
+client.on(Events.ChannelUpdate, logged("Kanal geändert", serverLog.onChannelUpdate));
+client.on(Events.ChannelDelete, logged("Kanal gelöscht", serverLog.onChannelDelete));
 client.on(Events.ChannelDelete, (c) => void tickets.onChannelDelete(c.id).catch((e) => recordError("bot", e, "Ticketkanal gelöscht")));
 client.on(Events.GuildMemberAdd, (m) => {
   if (!inGuild(m.guild.id)) return;
@@ -127,19 +156,25 @@ client.on(Events.GuildMemberAdd, (m) => {
     await invites.onMemberJoin(m).catch((e) => recordError("bot", e, "Einladung zuordnen"));
     const pending = await captcha.onMemberJoin(m);
     await welcome.onMemberJoin(m, { skipRoles: pending });
+    await serverLog.onMemberJoin(m).catch((e) => recordError("bot", e, "Server-Log: Beitritt"));
   })().catch((e) => recordError("bot", e, "Mitglied beigetreten"));
 });
 client.on(Events.GuildMemberRemove, (m) => {
   if (!inGuild(m.guild.id)) return;
   void welcome.onMemberLeave(m).catch((e) => recordError("bot", e, "Abschied"));
   void invites.onMemberLeave(m).catch((e) => recordError("bot", e, "Einladung: verlassen"));
+  void serverLog.onMemberLeave(m).catch((e) => recordError("bot", e, "Server-Log: verlassen"));
 });
-client.on(Events.InviteCreate, (i) => invites.onInviteCreate(i));
+client.on(Events.InviteCreate, (i) => {
+  invites.onInviteCreate(i);
+  void serverLog.onInviteCreate(i).catch((e) => recordError("bot", e, "Server-Log: Einladung"));
+});
 client.on(Events.InviteDelete, (i) => invites.onInviteDelete(i));
 client.on(Events.VoiceStateUpdate, (o, n) => {
   if (!inGuild(n.guild.id)) return;
   void tempChannels.onVoiceState(o, n).catch((e) => recordError("bot", e, "Temporäre Kanäle"));
   void waitingRoom.onVoiceState(o, n).catch((e) => recordError("bot", e, "Support-Warteraum"));
+  void serverLog.onVoiceState(o, n).catch((e) => recordError("bot", e, "Server-Log: Sprachkanal"));
 });
 client.on(Events.ChannelDelete, (c) => void tempChannels.onChannelDelete(c.id).catch(() => undefined));
 client.on(Events.MessageReactionAdd, (r, u) => void rr.onReaction(r, u, true).catch((e) => recordError("bot", e, "Reaktionsrolle vergeben")));
@@ -162,6 +197,8 @@ client.once(Events.ClientReady, async (c) => {
     await waitingRoom.resume().catch((e) => recordError("bot", e, "Warteraum fortsetzen"));
   }
   await refreshGuildCache().catch((e) => recordError("bot", e, "Server-Cache laden"));
+  await honeypot.ensureWarning().catch((e) => recordError("bot", e, "Honeypot-Warnung"));
+  onModulesReloaded(() => honeypot.ensureWarning().catch((e) => recordError("bot", e, "Honeypot-Warnung")));
   await recordEvent({ type: "bot_started", category: "bot", module: "Discord-Bot", actor: SYSTEM_ACTOR, source: "SYSTEM", severity: "SUCCESS", summary: `Bot gestartet als ${c.user.tag}` });
   await botLog(`🟢 Maavim-Modding-Bot gestartet (${c.user.tag})`);
   if (guildId() && !c.guilds.cache.has(guildId()!)) console.warn(`[bot] Der Bot ist nicht auf dem konfigurierten Server ${guildId()} – Einladungslink siehe docs/DISCORD_BOT_SETUP.md`);

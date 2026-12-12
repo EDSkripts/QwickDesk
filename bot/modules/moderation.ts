@@ -11,7 +11,7 @@ import { textChannel } from "./common";
 import { cfg, enabled } from "./state";
 
 type Mod = { id: string | null; tag: string };
-export type ModRequest = { targetId: string; type: Exclude<CaseType, "NOTE">; reason: string; durationMin?: number; deleteDays?: number; moderator: Mod; source: "DISCORD" | "WEB" | "SYSTEM" };
+export type ModRequest = { targetId: string; type: Exclude<CaseType, "NOTE">; reason: string; durationMin?: number; deleteDays?: number; /** Kick per Bann + sofortiger Entbannung (löscht dabei die Nachrichten) */ softban?: boolean; moderator: Mod; source: "DISCORD" | "WEB" | "SYSTEM" };
 
 /** Darf dieses Mitglied moderieren? (Discord-Recht, Mod-Rolle oder Dashboard-Recht bot.moderate) */
 export async function isModerator(member: GuildMember | null | undefined, flag: bigint = PermissionFlagsBits.ModerateMembers) {
@@ -78,7 +78,12 @@ export async function perform(r: ModRequest) {
     case "KICK":
       if (!member?.kickable) throw new Error("Kick nicht möglich – Bot-Rolle zu niedrig oder Mitglied nicht auf dem Server.");
       await dm(guild, r.targetId, "KICK", r.reason);
-      await member.kick(r.reason.slice(0, 400));
+      if (r.softban && member.bannable) {
+        await guild.members.ban(r.targetId, { reason: r.reason.slice(0, 400), deleteMessageSeconds: Math.min(r.deleteDays ?? 1, 7) * 86_400 });
+        await guild.members.unban(r.targetId, "Softban: sofort wieder entbannt").catch(() => undefined);
+      } else {
+        await member.kick(r.reason.slice(0, 400));
+      }
       break;
     case "BAN":
       if (member && !member.bannable) throw new Error("Bann nicht möglich – Bot-Rolle zu niedrig.");

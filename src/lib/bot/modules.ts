@@ -25,6 +25,20 @@ export const welcomeSchema = z.object({
     imageAssetId: z.string().nullable().default(null),
     showAvatar: z.boolean().default(true),
   }).prefault({}),
+  /** Willkommenskarte: als Bild gerendert (Avatar, Name, Mitgliedsnummer). */
+  card: z.object({
+    enabled: z.boolean().default(false),
+    title: text(120, "{username} ist dem Server gerade beigetreten"),
+    subtitle: text(120, "Mitglied #{memberCount}"),
+    font: z.enum(["sans", "serif", "mono"]).default("sans"),
+    textColor: z.string().regex(/^#[0-9a-fA-F]{6}$/).default("#1d6cf2"),
+    accentColor: z.string().regex(/^#[0-9a-fA-F]{6}$/).default("#1d6cf2"),
+    backgroundColor: z.string().regex(/^#[0-9a-fA-F]{6}$/).default("#e5e5e5"),
+    overlayColor: z.string().regex(/^#[0-9a-fA-F]{6}$/).default("#1f1f1f"),
+    overlayOpacity: z.number().int().min(0).max(100).default(85),
+    backgroundAssetId: z.string().nullable().default(null),
+    stripes: z.boolean().default(true),
+  }).prefault({}),
   dm: z.object({
     enabled: z.boolean().default(false),
     message: text(1800, "Hey {username}, schön dass du da bist! Lies dir bitte die Regeln durch."),
@@ -184,6 +198,97 @@ export const captchaSchema = z.object({
   color: color,
 });
 
+/** Server-Log: Ereignisse, die der Bot in den Log- bzw. Moderator-Kanal schreibt. */
+export const LOG_EVENT_GROUPS = [
+  { key: "moderation", label: "Moderations-Ereignisse", mod: true, events: [
+    { key: "memberTimeout", label: "Mitglied stummgeschaltet", def: true },
+    { key: "memberTimeoutRemove", label: "Stummschaltung des Mitglieds aufgehoben", def: true },
+    { key: "modBan", label: "Moderations-Bann", def: true },
+    { key: "modUnban", label: "Moderations-Entbannung", def: true },
+    { key: "memberKick", label: "Mitglied gekickt", def: true },
+    { key: "honeypot", label: "Honeypot ausgelöst", def: true },
+  ] },
+  { key: "messages", label: "Nachrichten-Ereignisse", events: [
+    { key: "messageUpdate", label: "Nachricht aktualisiert", def: false },
+    { key: "messageDelete", label: "Nachricht gelöscht", def: true },
+    { key: "inviteCreate", label: "Einladung erstellt", def: false },
+  ] },
+  { key: "members", label: "Mitglieder-Ereignisse", events: [
+    { key: "nicknameChange", label: "Spitzname geändert", def: false },
+    { key: "memberBan", label: "Mitglied gebannt", def: true },
+    { key: "memberJoin", label: "Mitglied ist dem Server beigetreten", def: false },
+    { key: "memberLeave", label: "Mitglied hat den Server verlassen", def: false },
+    { key: "memberUnban", label: "Mitglied entbannt", def: true },
+    { key: "userUpdate", label: "Benutzer aktualisiert (Name, Avatar)", def: true },
+  ] },
+  { key: "roles", label: "Rollen-Ereignisse", events: [
+    { key: "roleCreate", label: "Rolle erstellt", def: true },
+    { key: "roleUpdate", label: "Rolle aktualisiert", def: true },
+    { key: "roleDelete", label: "Rolle gelöscht", def: true },
+    { key: "memberRoles", label: "Rollen des Mitglieds geändert", def: true },
+  ] },
+  { key: "voice", label: "Sprachkanal-Ereignisse", events: [
+    { key: "voiceJoin", label: "Mitglied ist dem Sprachkanal beigetreten", def: false },
+    { key: "voiceLeave", label: "Mitglied hat den Sprachkanal verlassen", def: false },
+    { key: "voiceMove", label: "Mitglied hat den Sprachkanal gewechselt", def: false },
+  ] },
+  { key: "server", label: "Server-Ereignisse", events: [
+    { key: "guildUpdate", label: "Server bearbeitet", def: true },
+    { key: "emojisUpdate", label: "Emojis aktualisiert", def: true },
+  ] },
+  { key: "channels", label: "Kanal-Ereignisse", events: [
+    { key: "channelCreate", label: "Kanal erstellt", def: true },
+    { key: "channelUpdate", label: "Kanal aktualisiert", def: true },
+    { key: "channelDelete", label: "Kanal gelöscht", def: true },
+  ] },
+] as const;
+export type LogEventKey = (typeof LOG_EVENT_GROUPS)[number]["events"][number]["key"];
+export const LOG_EVENT_KEYS = LOG_EVENT_GROUPS.flatMap((g) => g.events.map((e) => e.key)) as LogEventKey[];
+export const MOD_LOG_EVENTS = new Set<LogEventKey>(LOG_EVENT_GROUPS[0].events.map((e) => e.key));
+
+export const serverLogSchema = z.object({
+  channelId: optId,
+  modChannelId: optId,
+  events: z.object(Object.fromEntries(LOG_EVENT_GROUPS.flatMap((g) => g.events.map((e) => [e.key, z.boolean().default(e.def)]))) as Record<LogEventKey, z.ZodDefault<z.ZodBoolean>>).prefault({}),
+  ignoredChannelIds: ids,
+  ignoreBots: z.boolean().default(true),
+});
+
+export const honeypotSchema = z.object({
+  channelId: optId,
+  action: z.enum(["BAN", "SOFTBAN", "KICK", "TIMEOUT"]).default("SOFTBAN"),
+  deleteDays: z.number().int().min(0).max(7).default(1),
+  timeoutMin: z.number().int().min(1).max(40320).default(1440),
+  exemptRoleIds: ids,
+  warning: z.boolean().default(true),
+  warningText: text(1000, "⚠️ **Nicht in diesen Kanal schreiben!**\nDieser Kanal ist eine Falle für Spam-Bots. Wer hier etwas schreibt, wird automatisch vom Server entfernt."),
+});
+
+export const AI_MODELS = {
+  "claude-opus-5-5": { label: "Claude Opus 5.5 (beste Qualität)", input: 4, output: 20, cacheRead: 0.2 },
+  "claude-sonnet-5-5": { label: "Claude Sonnet 5.5 (schnell, günstiger)", input: 2, output: 10, cacheRead: 0.1 },
+  "claude-haiku-5-5": { label: "Claude Haiku 5.5 (am günstigsten)", input: 0.1, output: 0.5, cacheRead: 0.01 },
+} as const;
+export type AiModel = keyof typeof AI_MODELS;
+
+export const aiSchema = z.object({
+  name: text(60, "Maavim-Modding-Bot"),
+  model: z.enum(Object.keys(AI_MODELS) as [AiModel, ...AiModel[]]).default("claude-opus-5-5"),
+  effort: z.enum(["low", "medium", "high"]).default("low"),
+  instructions: text(4000, "Du bist der hilfsbereite Assistent des Maavim Modding Teams. Antworte freundlich, kurz und auf Deutsch. Nutze zuerst das hinterlegte Wissen. Wenn du etwas nicht sicher weißt, sag das ehrlich und verweise auf ein Support-Ticket."),
+  slashCommand: z.boolean().default(true),
+  answerOnMention: z.boolean().default(true),
+  channelIds: ids,
+  allowedRoleIds: ids,
+  contextMessages: z.number().int().min(0).max(20).default(6),
+  webSearch: z.boolean().default(false),
+  allowedDomains: z.array(z.string().max(100)).max(30).default(["maavim-modding.com"]),
+  maxSearches: z.number().int().min(1).max(10).default(3),
+  cooldownSec: z.number().int().min(0).max(600).default(15),
+  dailyLimit: z.number().int().min(0).max(1000).default(30),
+  maxAnswerChars: z.number().int().min(200).max(4000).default(1800),
+});
+
 // ───────────── Katalog ─────────────
 
 export const MODULES = {
@@ -200,6 +305,9 @@ export const MODULES = {
   social: { label: "Social-Media-Benachrichtigungen", icon: "Radio", description: "Neue YouTube-Videos, Twitch-Streams, Instagram-Beiträge, TikToks und RSS-Beiträge automatisch posten.", schema: socialSchema },
   antiRaid: { label: "Anti-Raid & Spam-Schutz", icon: "ShieldExclamationPoint", description: "Raid-Erkennung mit Lockdown, Kontoalter-Filter, Spam- und Mention-Schutz.", schema: antiRaidSchema },
   waitingRoom: { label: "Support-Warteraum", icon: "Headphones", description: "Warteschleife mit Musik, Team-Benachrichtigung und Übernahme per Klick.", schema: waitingRoomSchema },
+  serverLog: { label: "Server-Log & Moderator-Kanal", icon: "ScrollText", description: "Protokolliert Nachrichten, Mitglieder, Rollen, Kanäle und Moderation in eigene Log-Kanäle.", schema: serverLogSchema },
+  honeypot: { label: "Honeypot-Moderator", icon: "Bug", description: "Fallen-Kanal für Spam-Bots: Wer dort schreibt, wird automatisch entfernt.", schema: honeypotSchema },
+  ai: { label: "KI-Assistent", icon: "Sparkles", description: "Beantwortet Fragen im Discord mit eurem Wissen und optional mit Websuche.", schema: aiSchema },
   captcha: { label: "Captcha-Verifizierung", icon: "ScanFace", description: "Neue Mitglieder bestätigen per Bild-Captcha, dass sie Menschen sind.", schema: captchaSchema },
 } as const;
 

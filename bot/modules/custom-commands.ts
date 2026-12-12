@@ -8,6 +8,7 @@ import { getGuild } from "../context";
 import { COMMANDS } from "../commands";
 import { hex } from "./common";
 import { enabled } from "./state";
+import { AI_COMMAND, aiCommandEnabled } from "./ai";
 
 let lastHash = "";
 
@@ -18,6 +19,7 @@ export async function syncCommands(force = false) {
   const custom = enabled("customCommands") ? await db.customCommand.findMany({ where: { enabled: true }, orderBy: { name: "asc" } }) : [];
   const body = [
     ...COMMANDS,
+    ...(aiCommandEnabled() ? [AI_COMMAND] : []),
     ...custom
       .filter((c) => !(RESERVED_COMMANDS as readonly string[]).includes(c.name))
       .map((c) => new SlashCommandBuilder().setName(c.name).setDescription(c.description.slice(0, 100)).setDMPermission(false).toJSON()),

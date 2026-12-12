@@ -8,7 +8,7 @@
 4. **Bot → Privileged Gateway Intents:** **Message Content Intent** und **Server Members Intent** aktivieren. Ohne sie startet der Bot nicht (`Used disallowed intents`).
 5. Discord-Client: Entwicklermodus aktivieren → Rechtsklick auf den Server → *Server-ID kopieren* → `DISCORD_GUILD_ID`.
 
-Genutzte Intents: `Guilds`, `GuildMessages`, `MessageContent`*, `GuildMembers`*, `GuildMessageReactions`, `GuildModeration`, `GuildInvites`, `GuildVoiceStates` (* privilegiert).
+Genutzte Intents: `Guilds`, `GuildMessages`, `MessageContent`*, `GuildMembers`*, `GuildMessageReactions`, `GuildModeration`, `GuildInvites`, `GuildVoiceStates`, `GuildExpressions` (Emoji-Ereignisse im Server-Log) (* privilegiert).
 
 ## 2. Bot einladen
 
@@ -22,6 +22,7 @@ OAuth2 → URL Generator, Scopes `bot` und `applications.commands`, Berechtigung
 - Mitglieder kicken, Mitglieder bannen, Mitglieder in Timeout setzen (Moderation, Anti-Raid, Captcha)
 - Server verwalten (Einladungsnachverfolgung – nur damit lassen sich Einladungen auslesen)
 - Verbinden, Sprechen, Mitglieder verschieben (Support-Warteraum, temporäre Kanäle)
+- Audit-Log anzeigen (Server-Log: wer hat gebannt, Rollen geändert, Kanäle bearbeitet …)
 
 **Rollenhierarchie:** Die Bot-Rolle muss in den Servereinstellungen **über** allen Rollen stehen, die sie vergeben oder entfernen soll.
 
@@ -119,3 +120,28 @@ Alle Zugangsschlüssel werden mit `APP_ENCRYPTION_KEY` verschlüsselt gespeicher
 4. Im Dashboard „+ TikTok“, speichern und in der Liste auf „Mit TikTok verbinden“ klicken.
 
 **Ohne App:** Bei beiden kann statt des Namens eine Feed-URL eines RSS-Dienstes eingetragen werden (z. B. rss.app). Dann ist kein Schlüssel nötig.
+
+
+## Server-Log & Moderator-Kanal
+
+Bot → Server-Log: Log-Kanal und optional Moderator-Kanal wählen, Ereignisse einzeln an- oder ausschalten.
+Moderations-Ereignisse (Timeout, Bann, Kick, Honeypot) gehen in den Moderator-Kanal. Für „Von …“ braucht der Bot **Audit-Log anzeigen**.
+Ticket-, Statistik- und temporäre Kanäle werden automatisch ausgelassen, damit der Log nicht vollläuft.
+
+## Honeypot-Moderator
+
+Einen Kanal anlegen, in den echte Mitglieder nicht schreiben (z. B. `#nicht-schreiben`), und unter Bot → Honeypot-Moderator auswählen.
+Wer dort schreibt, wird automatisch entfernt (Standard: Softban = Bann + sofortige Entbannung, löscht die Nachrichten des letzten Tages).
+Team-Mitglieder mit Moderationsrechten sind ausgenommen. Der Bot postet einen Warnhinweis in den Kanal.
+
+## Willkommenskarte
+
+Bot → Begrüßung & Abschied → Willkommenskarte: Bild mit Profilbild, Name und Mitgliedsnummer (Farben, Schrift, Deckkraft, eigenes Hintergrundbild).
+Die Vorschau im Dashboard wird mit derselben Funktion gerendert wie die echte Karte. Im Docker-Image liefern `fontconfig` und `ttf-dejavu` die Schriften.
+
+## KI-Assistent
+
+Bot → KI-Assistent: Claude-API-Schlüssel von console.anthropic.com eintragen (wird geprüft und verschlüsselt gespeichert),
+Wissen als Text anlegen oder Webseiten übernehmen, optional Websuche (auf bestimmte Domains begrenzbar).
+Fragen im Discord per `/frage`, durch Erwähnen des Bots oder in eigenen KI-Kanälen. Abklingzeit und Tageslimit pro Person schützen vor hohen Kosten;
+der Verlauf (Frage, Antwort, Tokens) steht im Dashboard. Kosten laufen über das Anthropic-Konto.

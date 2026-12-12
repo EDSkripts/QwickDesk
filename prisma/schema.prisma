@@ -170,56 +170,56 @@ enum QueueStatus {
 // ───────────────────────────── Auth ─────────────────────────────
 
 model User {
-  id            String     @id @default(cuid())
-  email         String     @unique
-  username      String     @unique
-  firstName     String?@db.Text
-  lastName      String?@db.Text
-  passwordHash  String?@db.Text
-  loginEnabled  Boolean    @default(true)
-  status        UserStatus @default(ACTIVE)
-  avatarPath    String?@db.Text
-  discordId     String?    @unique
-  discordName   String?@db.Text
-  roleId        String
-  role          Role       @relation(fields: [roleId], references: [id])
-  failedLogins  Int        @default(0)
-  lockedUntil   DateTime?
-  lastLoginAt   DateTime?
-  lastActiveAt  DateTime?
-  createdAt     DateTime   @default(now())
-  updatedAt     DateTime   @updatedAt
+  id           String     @id @default(cuid())
+  email        String     @unique
+  username     String     @unique
+  firstName    String?    @db.Text
+  lastName     String?    @db.Text
+  passwordHash String?    @db.Text
+  loginEnabled Boolean    @default(true)
+  status       UserStatus @default(ACTIVE)
+  avatarPath   String?    @db.Text
+  discordId    String?    @unique
+  discordName  String?    @db.Text
+  roleId       String
+  role         Role       @relation(fields: [roleId], references: [id])
+  failedLogins Int        @default(0)
+  lockedUntil  DateTime?
+  lastLoginAt  DateTime?
+  lastActiveAt DateTime?
+  createdAt    DateTime   @default(now())
+  updatedAt    DateTime   @updatedAt
 
-  sessions             Session[]
-  resetTokens          PasswordResetToken[]
-  member               TeamMember?
-  ledDepartments       Department[]          @relation("DepartmentLead")
-  ticketsAssigned      Ticket[]              @relation("TicketAssignee")
-  ticketsClosed        Ticket[]              @relation("TicketClosedBy")
-  ticketMessages       TicketMessage[]
-  ticketNotes          TicketNote[]
-  ticketAssignments    TicketAssignment[]    @relation("AssignmentAssignee")
-  ticketAssignmentsBy  TicketAssignment[]    @relation("AssignmentBy")
-  applicationsAssigned Application[]         @relation("ApplicationAssignee")
-  applicationsDecided  Application[]         @relation("ApplicationDecider")
-  applicationReviews   ApplicationReview[]
-  eventsCreated        CalendarEvent[]
-  eventParticipations  EventParticipant[]
-  tasksCreated         Task[]                @relation("TaskCreator")
-  tasksAssigned        Task[]                @relation("TaskAssignee")
-  taskComments         TaskComment[]
-  absences             Absence[]             @relation("AbsenceUser")
-  absencesReviewed     Absence[]             @relation("AbsenceReviewer")
-  announcements        Announcement[]
-  announcementReads    AnnouncementRead[]
-  messagesSent         InternalMessage[]     @relation("MessageSender")
-  messagesReceived     InternalMessage[]     @relation("MessageRecipient")
-  documents            Document[]
-  attachments          Attachment[]
-  notifications        Notification[]
+  sessions              Session[]
+  resetTokens           PasswordResetToken[]
+  member                TeamMember?
+  ledDepartments        Department[]         @relation("DepartmentLead")
+  ticketsAssigned       Ticket[]             @relation("TicketAssignee")
+  ticketsClosed         Ticket[]             @relation("TicketClosedBy")
+  ticketMessages        TicketMessage[]
+  ticketNotes           TicketNote[]
+  ticketAssignments     TicketAssignment[]   @relation("AssignmentAssignee")
+  ticketAssignmentsBy   TicketAssignment[]   @relation("AssignmentBy")
+  applicationsAssigned  Application[]        @relation("ApplicationAssignee")
+  applicationsDecided   Application[]        @relation("ApplicationDecider")
+  applicationReviews    ApplicationReview[]
+  eventsCreated         CalendarEvent[]
+  eventParticipations   EventParticipant[]
+  tasksCreated          Task[]               @relation("TaskCreator")
+  tasksAssigned         Task[]               @relation("TaskAssignee")
+  taskComments          TaskComment[]
+  absences              Absence[]            @relation("AbsenceUser")
+  absencesReviewed      Absence[]            @relation("AbsenceReviewer")
+  announcements         Announcement[]
+  announcementReads     AnnouncementRead[]
+  messagesSent          InternalMessage[]    @relation("MessageSender")
+  messagesReceived      InternalMessage[]    @relation("MessageRecipient")
+  documents             Document[]
+  attachments           Attachment[]
+  notifications         Notification[]
   memberRecordsAuthored MemberRecord[]       @relation("RecordAuthor")
-  auditLogs            AuditLog[]            @relation("AuditActor")
-  auditLogsTarget      AuditLog[]            @relation("AuditTarget")
+  auditLogs             AuditLog[]           @relation("AuditActor")
+  auditLogsTarget       AuditLog[]           @relation("AuditTarget")
 
   @@index([roleId])
   @@index([status])
@@ -232,8 +232,8 @@ model Session {
   user       User      @relation(fields: [userId], references: [id], onDelete: Cascade)
   remember   Boolean   @default(false)
   expiresAt  DateTime
-  ip         String?@db.Text
-  userAgent  String?@db.Text
+  ip         String?   @db.Text
+  userAgent  String?   @db.Text
   createdAt  DateTime  @default(now())
   lastSeenAt DateTime  @default(now())
   revokedAt  DateTime?
@@ -266,9 +266,9 @@ model LoginAttempt {
 }
 
 model RateLimitBucket {
-  key       String   @id
-  count     Int
-  resetAt   DateTime
+  key     String   @id
+  count   Int
+  resetAt DateTime
 }
 
 // ───────────────────────────── RBAC ─────────────────────────────
@@ -276,12 +276,12 @@ model RateLimitBucket {
 model Role {
   id            String           @id @default(cuid())
   name          String           @unique
-  description   String?@db.Text
+  description   String?          @db.Text
   color         String           @default("#64748b") @db.Text
   /// höher = mächtiger. Owner = 1000. Nutzer können nur Rollen unterhalb ihrer eigenen verwalten.
   position      Int              @default(0)
   isSystem      Boolean          @default(false)
-  discordRoleId String?@db.Text
+  discordRoleId String?          @db.Text
   createdAt     DateTime         @default(now())
   updatedAt     DateTime         @updatedAt
   users         User[]
@@ -290,9 +290,9 @@ model Role {
 
 model Permission {
   key         String           @id
-  label       String@db.Text
-  group       String@db.Text
-  description String?@db.Text
+  label       String           @db.Text
+  group       String           @db.Text
+  description String?          @db.Text
   roles       RolePermission[]
 }
 
@@ -310,7 +310,7 @@ model RolePermission {
 model Department {
   id          String       @id @default(cuid())
   name        String       @unique
-  description String?@db.Text
+  description String?      @db.Text
   color       String       @default("#3b82f6") @db.Text
   leadId      String?
   lead        User?        @relation("DepartmentLead", fields: [leadId], references: [id], onDelete: SetNull)
@@ -328,9 +328,9 @@ model TeamMember {
   status           MemberStatus   @default(ACTIVE)
   joinedAt         DateTime       @default(now())
   leftAt           DateTime?
-  responsibilities String?@db.Text
-  notes            String?@db.Text
-  internalInfo     String?@db.Text
+  responsibilities String?        @db.Text
+  notes            String?        @db.Text
+  internalInfo     String?        @db.Text
   createdAt        DateTime       @default(now())
   updatedAt        DateTime       @updatedAt
   records          MemberRecord[]
@@ -344,11 +344,11 @@ model MemberRecord {
   memberId   String
   member     TeamMember       @relation(fields: [memberId], references: [id], onDelete: Cascade)
   type       MemberRecordType
-  title      String@db.Text
-  content    String?@db.Text
+  title      String           @db.Text
+  content    String?          @db.Text
   rating     Int?
-  fromRole   String?@db.Text
-  toRole     String?@db.Text
+  fromRole   String?          @db.Text
+  toRole     String?          @db.Text
   authorId   String?
   author     User?            @relation("RecordAuthor", fields: [authorId], references: [id], onDelete: SetNull)
   occurredAt DateTime         @default(now())
@@ -362,14 +362,14 @@ model MemberRecord {
 model TicketCategory {
   id                String   @id @default(cuid())
   key               String   @unique
-  label             String@db.Text
-  description       String?@db.Text
-  emoji             String?@db.Text
-  discordCategoryId String?@db.Text
+  label             String   @db.Text
+  description       String?  @db.Text
+  emoji             String?  @db.Text
+  discordCategoryId String?  @db.Text
   /// Discord-Rollen, die Tickets dieser Kategorie sehen dürfen (zusätzlich zu den globalen Support-Rollen)
-  supportRoleIds    Json @default("[]")
+  supportRoleIds    Json     @default("[]")
   /// Ausführlicher Text im Ticket-Panel (mehrzeilig)
-  panelText         String?@db.Text
+  panelText         String?  @db.Text
   /// Kapazität für die Auslastungsanzeige (0 = keine Anzeige)
   maxOpen           Int      @default(0)
   /// Bei voller Auslastung keine neuen Tickets in dieser Kategorie annehmen
@@ -380,34 +380,34 @@ model TicketCategory {
 }
 
 model Ticket {
-  id                String             @id @default(cuid())
-  number            Int                @unique @default(autoincrement())
-  subject           String@db.Text
-  description       String?@db.Text
-  categoryId        String
-  category          TicketCategory     @relation(fields: [categoryId], references: [id])
-  status            TicketStatus       @default(OPEN)
-  priority          Priority           @default(NORMAL)
-  source            Source             @default(DISCORD)
-  creatorDiscordId  String?
-  creatorName       String@db.Text
-  creatorUserId     String?@db.Text
-  assigneeId        String?
-  assignee          User?              @relation("TicketAssignee", fields: [assigneeId], references: [id], onDelete: SetNull)
+  id               String             @id @default(cuid())
+  number           Int                @unique @default(autoincrement())
+  subject          String             @db.Text
+  description      String?            @db.Text
+  categoryId       String
+  category         TicketCategory     @relation(fields: [categoryId], references: [id])
+  status           TicketStatus       @default(OPEN)
+  priority         Priority           @default(NORMAL)
+  source           Source             @default(DISCORD)
+  creatorDiscordId String?
+  creatorName      String             @db.Text
+  creatorUserId    String?            @db.Text
+  assigneeId       String?
+  assignee         User?              @relation("TicketAssignee", fields: [assigneeId], references: [id], onDelete: SetNull)
   /// zusätzliche Discord-Nutzer mit Zugriff auf den Ticketkanal (/ticket-add)
-  extraDiscordIds   Json           @default("[]")
-  discordChannelId  String?            @unique
-  closedAt          DateTime?
-  closedById        String?
-  closedBy          User?              @relation("TicketClosedBy", fields: [closedById], references: [id], onDelete: SetNull)
-  closeReason       String?@db.Text
-  archivedAt        DateTime?
-  transcriptPath    String?@db.Text
-  createdAt         DateTime           @default(now())
-  updatedAt         DateTime           @updatedAt
-  messages          TicketMessage[]
-  notes             TicketNote[]
-  assignments       TicketAssignment[]
+  extraDiscordIds  Json               @default("[]")
+  discordChannelId String?            @unique
+  closedAt         DateTime?
+  closedById       String?
+  closedBy         User?              @relation("TicketClosedBy", fields: [closedById], references: [id], onDelete: SetNull)
+  closeReason      String?            @db.Text
+  archivedAt       DateTime?
+  transcriptPath   String?            @db.Text
+  createdAt        DateTime           @default(now())
+  updatedAt        DateTime           @updatedAt
+  messages         TicketMessage[]
+  notes            TicketNote[]
+  assignments      TicketAssignment[]
 
   @@index([status])
   @@index([assigneeId])
@@ -422,14 +422,14 @@ model TicketMessage {
   source           Source
   authorUserId     String?
   authorUser       User?        @relation(fields: [authorUserId], references: [id], onDelete: SetNull)
-  authorDiscordId  String?@db.Text
-  authorName       String@db.Text
-  authorAvatarUrl  String?@db.Text
-  content          String@db.Text
+  authorDiscordId  String?      @db.Text
+  authorName       String       @db.Text
+  authorAvatarUrl  String?      @db.Text
+  content          String       @db.Text
   /// Discord-Nachrichten-ID – eindeutig, verhindert doppelte Spiegelung (Idempotenz).
   discordMessageId String?      @unique
   syncStatus       SyncStatus   @default(NOT_REQUIRED)
-  syncError        String?@db.Text
+  syncError        String?      @db.Text
   isStaff          Boolean      @default(false)
   createdAt        DateTime     @default(now())
   editedAt         DateTime?
@@ -460,7 +460,7 @@ model TicketNote {
   ticket    Ticket   @relation(fields: [ticketId], references: [id], onDelete: Cascade)
   authorId  String?
   author    User?    @relation(fields: [authorId], references: [id], onDelete: SetNull)
-  content   String@db.Text
+  content   String   @db.Text
   createdAt DateTime @default(now())
 
   @@index([ticketId])
@@ -471,10 +471,10 @@ model TicketNote {
 model ApplicationPosition {
   id            String                @id @default(cuid())
   key           String                @unique
-  name          String@db.Text
-  description   String?@db.Text
+  name          String                @db.Text
+  description   String?               @db.Text
   active        Boolean               @default(true)
-  discordRoleId String?@db.Text
+  discordRoleId String?               @db.Text
   position      Int                   @default(0)
   applications  Application[]
   questions     ApplicationQuestion[]
@@ -482,11 +482,11 @@ model ApplicationPosition {
 
 model ApplicationQuestion {
   id          String               @id @default(cuid())
-  label       String@db.Text
-  placeholder String?@db.Text
+  label       String               @db.Text
+  placeholder String?              @db.Text
   type        QuestionType         @default(SHORT_TEXT)
   required    Boolean              @default(true)
-  options     Json             @default("[]")
+  options     Json                 @default("[]")
   minLength   Int?
   maxLength   Int?
   /// null = gilt für alle Positionen
@@ -499,31 +499,31 @@ model ApplicationQuestion {
 }
 
 model Application {
-  id                 String              @id @default(cuid())
-  number             Int                 @unique @default(autoincrement())
-  positionId         String
-  jobPosition        ApplicationPosition @relation(fields: [positionId], references: [id])
-  applicantName      String@db.Text
-  applicantDiscordId String?
-  applicantDiscordTag String?@db.Text
-  status             ApplicationStatus   @default(NEW)
-  source             Source              @default(DISCORD)
-  assigneeId         String?
-  assignee           User?               @relation("ApplicationAssignee", fields: [assigneeId], references: [id], onDelete: SetNull)
-  decision           String?@db.Text
-  decidedAt          DateTime?
-  decidedById        String?
-  decidedBy          User?               @relation("ApplicationDecider", fields: [decidedById], references: [id], onDelete: SetNull)
-  discordMessageId   String?@db.Text
-  discordChannelId   String?@db.Text
-  submittedAt        DateTime            @default(now())
-  updatedAt          DateTime            @updatedAt
+  id                  String              @id @default(cuid())
+  number              Int                 @unique @default(autoincrement())
+  positionId          String
+  jobPosition         ApplicationPosition @relation(fields: [positionId], references: [id])
+  applicantName       String              @db.Text
+  applicantDiscordId  String?
+  applicantDiscordTag String?             @db.Text
+  status              ApplicationStatus   @default(NEW)
+  source              Source              @default(DISCORD)
+  assigneeId          String?
+  assignee            User?               @relation("ApplicationAssignee", fields: [assigneeId], references: [id], onDelete: SetNull)
+  decision            String?             @db.Text
+  decidedAt           DateTime?
+  decidedById         String?
+  decidedBy           User?               @relation("ApplicationDecider", fields: [decidedById], references: [id], onDelete: SetNull)
+  discordMessageId    String?             @db.Text
+  discordChannelId    String?             @db.Text
+  submittedAt         DateTime            @default(now())
+  updatedAt           DateTime            @updatedAt
   /// DSGVO: Zeitpunkt, ab dem die personenbezogenen Antworten gelöscht/anonymisiert werden
-  retentionUntil     DateTime?
-  anonymizedAt       DateTime?
-  answers            ApplicationAnswer[]
-  reviews            ApplicationReview[]
-  events             CalendarEvent[]
+  retentionUntil      DateTime?
+  anonymizedAt        DateTime?
+  answers             ApplicationAnswer[]
+  reviews             ApplicationReview[]
+  events              CalendarEvent[]
 
   @@index([status])
   @@index([applicantDiscordId])
@@ -537,8 +537,8 @@ model ApplicationAnswer {
   questionId    String?
   question      ApplicationQuestion? @relation(fields: [questionId], references: [id], onDelete: SetNull)
   /// Snapshot der Frage zum Zeitpunkt der Bewerbung
-  questionLabel String@db.Text
-  value         String@db.Text
+  questionLabel String               @db.Text
+  value         String               @db.Text
   sortOrder     Int                  @default(0)
 
   @@index([applicationId])
@@ -550,9 +550,9 @@ model ApplicationReview {
   application   Application        @relation(fields: [applicationId], references: [id], onDelete: Cascade)
   authorId      String?
   author        User?              @relation(fields: [authorId], references: [id], onDelete: SetNull)
-  authorName    String?@db.Text
+  authorName    String?            @db.Text
   type          ReviewType
-  content       String?@db.Text
+  content       String?            @db.Text
   fromStatus    ApplicationStatus?
   toStatus      ApplicationStatus?
   source        Source             @default(WEB)
@@ -565,9 +565,9 @@ model ApplicationReview {
 
 model CalendarEvent {
   id                 String             @id @default(cuid())
-  title              String@db.Text
-  description        String?@db.Text
-  location           String?@db.Text
+  title              String             @db.Text
+  description        String?            @db.Text
+  location           String?            @db.Text
   startAt            DateTime
   endAt              DateTime
   allDay             Boolean            @default(false)
@@ -611,11 +611,11 @@ model EventParticipant {
 
 model Task {
   id          String        @id @default(cuid())
-  title       String@db.Text
-  description String?@db.Text
+  title       String        @db.Text
+  description String?       @db.Text
   status      TaskStatus    @default(OPEN)
   priority    Priority      @default(NORMAL)
-  category    String?@db.Text
+  category    String?       @db.Text
   dueAt       DateTime?
   progress    Int           @default(0)
   /// Sortierung innerhalb einer Kanban-Spalte
@@ -641,7 +641,7 @@ model TaskComment {
   task      Task     @relation(fields: [taskId], references: [id], onDelete: Cascade)
   authorId  String?
   author    User?    @relation(fields: [authorId], references: [id], onDelete: SetNull)
-  content   String@db.Text
+  content   String   @db.Text
   createdAt DateTime @default(now())
 
   @@index([taskId])
@@ -657,11 +657,11 @@ model Absence {
   status     AbsenceStatus @default(PENDING)
   startDate  DateTime
   endDate    DateTime
-  reason     String?@db.Text
+  reason     String?       @db.Text
   reviewerId String?
   reviewer   User?         @relation("AbsenceReviewer", fields: [reviewerId], references: [id], onDelete: SetNull)
   reviewedAt DateTime?
-  reviewNote String?@db.Text
+  reviewNote String?       @db.Text
   createdAt  DateTime      @default(now())
   updatedAt  DateTime      @updatedAt
 
@@ -673,8 +673,8 @@ model Absence {
 
 model Announcement {
   id            String               @id @default(cuid())
-  title         String@db.Text
-  content       String@db.Text
+  title         String               @db.Text
+  content       String               @db.Text
   priority      AnnouncementPriority @default(NORMAL)
   pinned        Boolean              @default(false)
   notifyDiscord Boolean              @default(false)
@@ -705,8 +705,8 @@ model InternalMessage {
   sender             User?     @relation("MessageSender", fields: [senderId], references: [id], onDelete: SetNull)
   recipientId        String
   recipient          User      @relation("MessageRecipient", fields: [recipientId], references: [id], onDelete: Cascade)
-  subject            String@db.Text
-  body               String@db.Text
+  subject            String    @db.Text
+  body               String    @db.Text
   important          Boolean   @default(false)
   readAt             DateTime?
   deletedBySender    Boolean   @default(false)
@@ -721,10 +721,10 @@ model Notification {
   id        String    @id @default(cuid())
   userId    String
   user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
-  type      String@db.Text
-  title     String@db.Text
-  body      String?@db.Text
-  link      String?@db.Text
+  type      String    @db.Text
+  title     String    @db.Text
+  body      String?   @db.Text
+  link      String?   @db.Text
   readAt    DateTime?
   createdAt DateTime  @default(now())
 
@@ -742,13 +742,13 @@ model DocumentCategory {
 
 model Document {
   id             String            @id @default(cuid())
-  title          String@db.Text
-  description    String?@db.Text
-  content        String?@db.Text
+  title          String            @db.Text
+  description    String?           @db.Text
+  content        String?           @db.Text
   categoryId     String?
   category       DocumentCategory? @relation(fields: [categoryId], references: [id], onDelete: SetNull)
   /// leer = alle Teammitglieder mit documents.view; sonst nur diese Rollen-IDs
-  allowedRoleIds Json          @default("[]")
+  allowedRoleIds Json              @default("[]")
   authorId       String?
   author         User?             @relation(fields: [authorId], references: [id], onDelete: SetNull)
   version        Int               @default(1)
@@ -761,11 +761,11 @@ model Document {
 
 model Attachment {
   id              String         @id @default(cuid())
-  filename        String@db.Text
+  filename        String         @db.Text
   /// relativer Pfad im Upload-Verzeichnis (zufälliger Name) – oder null bei externen Discord-Anhängen
-  storagePath     String?@db.Text
-  externalUrl     String?@db.Text
-  mimeType        String@db.Text
+  storagePath     String?        @db.Text
+  externalUrl     String?        @db.Text
+  mimeType        String         @db.Text
   size            Int
   uploadedById    String?
   uploadedBy      User?          @relation(fields: [uploadedById], references: [id], onDelete: SetNull)
@@ -788,7 +788,7 @@ model AuditLog {
   id           String   @id @default(cuid())
   actorId      String?
   actor        User?    @relation("AuditActor", fields: [actorId], references: [id], onDelete: SetNull)
-  actorLabel   String@db.Text
+  actorLabel   String   @db.Text
   source       Source
   module       String
   action       String
@@ -796,10 +796,10 @@ model AuditLog {
   entityId     String?
   targetUserId String?
   targetUser   User?    @relation("AuditTarget", fields: [targetUserId], references: [id], onDelete: SetNull)
-  summary      String@db.Text
+  summary      String   @db.Text
   oldValue     Json?
   newValue     Json?
-  ip           String?@db.Text
+  ip           String?  @db.Text
   createdAt    DateTime @default(now())
 
   @@index([createdAt])
@@ -813,12 +813,12 @@ model AuditLog {
 model SystemEvent {
   id         String        @id @default(cuid())
   type       String
-  category   String@db.Text
-  module     String@db.Text
+  category   String        @db.Text
+  module     String        @db.Text
   severity   Severity      @default(INFO)
-  actorLabel String@db.Text
+  actorLabel String        @db.Text
   source     Source
-  summary    String@db.Text
+  summary    String        @db.Text
   /// nur nicht-sensible, für den Report freigegebene Felder
   fields     Json          @default("[]")
   result     String        @default("Erfolgreich") @db.Text
@@ -837,7 +837,7 @@ model WebhookQueue {
   attempts      Int         @default(0)
   nextAttemptAt DateTime    @default(now())
   lockedUntil   DateTime?
-  lastError     String?@db.Text
+  lastError     String?     @db.Text
   sentAt        DateTime?
   createdAt     DateTime    @default(now())
   updatedAt     DateTime    @updatedAt
@@ -848,7 +848,7 @@ model WebhookQueue {
 /// Aufträge für den Discord-Bot (Web → Discord). Der Bot arbeitet sie idempotent ab.
 model DiscordOutbox {
   id            String      @id @default(cuid())
-  type          String@db.Text
+  type          String      @db.Text
   payload       Json
   /// verhindert doppelte Aufträge für dasselbe Ereignis
   dedupeKey     String?     @unique
@@ -856,7 +856,7 @@ model DiscordOutbox {
   attempts      Int         @default(0)
   nextAttemptAt DateTime    @default(now())
   lockedUntil   DateTime?
-  lastError     String?@db.Text
+  lastError     String?     @db.Text
   result        Json?
   processedAt   DateTime?
   createdAt     DateTime    @default(now())
@@ -868,8 +868,8 @@ model DiscordOutbox {
 
 model DiscordGuild {
   id          String   @id
-  name        String@db.Text
-  iconUrl     String?@db.Text
+  name        String   @db.Text
+  iconUrl     String?  @db.Text
   memberCount Int?
   /// zwischengespeicherte Kanäle/Rollen für die Auswahl in den Einstellungen
   channels    Json     @default("[]")
@@ -879,60 +879,60 @@ model DiscordGuild {
 }
 
 model DiscordSettings {
-  id                      String   @id @default("default")
-  guildId                 String?@db.Text
+  id                    String    @id @default("default")
+  guildId               String?   @db.Text
   /// AES-256-GCM verschlüsselt (APP_ENCRYPTION_KEY). Wird nie an den Client gesendet.
-  botTokenEnc             String?@db.Text
-  clientId                String?@db.Text
-  ticketCategoryId        String?@db.Text
-  ticketLogChannelId      String?@db.Text
-  transcriptChannelId     String?@db.Text
-  applicationChannelId    String?@db.Text
-  notificationChannelId   String?@db.Text
-  calendarChannelId       String?@db.Text
-  announcementChannelId   String?@db.Text
-  logChannelId            String?@db.Text
-  supportRoleIds          Json @default("[]")
-  teamRoleIds             Json @default("[]")
-  panelChannelId          String?@db.Text
-  panelMessageId          String?@db.Text
-  panelTitle              String   @default("Support & Anliegen") @db.Text
-  panelDescription        String   @default("Wähle unten eine Kategorie aus, um ein privates Ticket mit unserem Team zu eröffnen.") @db.Text
-  panelColor              String   @default("#3b82f6") @db.Text
-  panelRules              String   @default("Tickets nur für ernstgemeinte Anfragen öffnen\nDoppelte Tickets werden ohne Rückmeldung geschlossen\nUnser Team meldet sich so schnell wie möglich") @db.Text
-  panelSignature          String   @default("— Das **Maavim Modding Team** 🚀") @db.Text
-  panelShowLoad           Boolean  @default(true)
-  panelLoadText           String   @default("Hier siehst du die aktuelle Auslastung unserer Tickets. Bei hoher Auslastung kann es zu längeren Bearbeitungszeiten kommen. Ein Ticket kannst du trotzdem jederzeit eröffnen.") @db.Text
-  panelShowLogo           Boolean  @default(true)
-  panelBannerAssetId      String?@db.Text
-  panelUpdatedAt          DateTime?
-  notifyTickets           Boolean  @default(true)
-  notifyApplications      Boolean  @default(true)
-  notifyEvents            Boolean  @default(true)
-  notifyTasks             Boolean  @default(true)
-  notifyAnnouncements     Boolean  @default(true)
-  roleSyncEnabled         Boolean  @default(false)
-  dmApplicants            Boolean  @default(true)
-  updatedAt               DateTime @updatedAt
+  botTokenEnc           String?   @db.Text
+  clientId              String?   @db.Text
+  ticketCategoryId      String?   @db.Text
+  ticketLogChannelId    String?   @db.Text
+  transcriptChannelId   String?   @db.Text
+  applicationChannelId  String?   @db.Text
+  notificationChannelId String?   @db.Text
+  calendarChannelId     String?   @db.Text
+  announcementChannelId String?   @db.Text
+  logChannelId          String?   @db.Text
+  supportRoleIds        Json      @default("[]")
+  teamRoleIds           Json      @default("[]")
+  panelChannelId        String?   @db.Text
+  panelMessageId        String?   @db.Text
+  panelTitle            String    @default("Support & Anliegen") @db.Text
+  panelDescription      String    @default("Wähle unten eine Kategorie aus, um ein privates Ticket mit unserem Team zu eröffnen.") @db.Text
+  panelColor            String    @default("#3b82f6") @db.Text
+  panelRules            String    @default("Tickets nur für ernstgemeinte Anfragen öffnen\nDoppelte Tickets werden ohne Rückmeldung geschlossen\nUnser Team meldet sich so schnell wie möglich") @db.Text
+  panelSignature        String    @default("— Das **Maavim Modding Team** 🚀") @db.Text
+  panelShowLoad         Boolean   @default(true)
+  panelLoadText         String    @default("Hier siehst du die aktuelle Auslastung unserer Tickets. Bei hoher Auslastung kann es zu längeren Bearbeitungszeiten kommen. Ein Ticket kannst du trotzdem jederzeit eröffnen.") @db.Text
+  panelShowLogo         Boolean   @default(true)
+  panelBannerAssetId    String?   @db.Text
+  panelUpdatedAt        DateTime?
+  notifyTickets         Boolean   @default(true)
+  notifyApplications    Boolean   @default(true)
+  notifyEvents          Boolean   @default(true)
+  notifyTasks           Boolean   @default(true)
+  notifyAnnouncements   Boolean   @default(true)
+  roleSyncEnabled       Boolean   @default(false)
+  dmApplicants          Boolean   @default(true)
+  updatedAt             DateTime  @updatedAt
 }
 
 model BotStatus {
   id            String    @id @default("bot")
   online        Boolean   @default(false)
-  botTag        String?@db.Text
-  version       String?@db.Text
+  botTag        String?   @db.Text
+  version       String?   @db.Text
   startedAt     DateTime?
   lastHeartbeat DateTime?
   ping          Int?
   guildCount    Int?
-  lastError     String?@db.Text
+  lastError     String?   @db.Text
   updatedAt     DateTime  @updatedAt
 }
 
 model Setting {
   key         String   @id
   value       Json
-  updatedById String?@db.Text
+  updatedById String?  @db.Text
   updatedAt   DateTime @updatedAt
 }
 
@@ -942,11 +942,11 @@ model Setting {
 model BotAsset {
   id           String   @id @default(cuid())
   kind         String // image | audio @db.Text
-  name         String@db.Text
-  mime         String@db.Text
+  name         String   @db.Text
+  mime         String   @db.Text
   size         Int
-  storagePath  String@db.Text
-  uploadedById String?@db.Text
+  storagePath  String   @db.Text
+  uploadedById String?  @db.Text
   createdAt    DateTime @default(now())
 }
 
@@ -955,20 +955,20 @@ model BotModule {
   key         String   @id
   enabled     Boolean  @default(false)
   config      Json     @default("{}")
-  updatedById String?@db.Text
+  updatedById String?  @db.Text
   updatedAt   DateTime @updatedAt
 }
 
 model ReactionRolePanel {
   id          String   @id @default(cuid())
-  name        String@db.Text
-  channelId   String?@db.Text
-  messageId   String?@db.Text
+  name        String   @db.Text
+  channelId   String?  @db.Text
+  messageId   String?  @db.Text
   /// BUTTONS | SELECT | REACTIONS
   mode        String   @default("BUTTONS") @db.Text
   /// Nur eine Rolle aus diesem Panel gleichzeitig
   exclusive   Boolean  @default(false)
-  title       String@db.Text
+  title       String   @db.Text
   description String   @default("") @db.Text
   color       String   @default("#3b82f6") @db.Text
   /// [{ roleId, emoji?, label, description? }]
@@ -981,12 +981,12 @@ model ModCase {
   id           String    @id @default(cuid())
   number       Int       @unique @default(autoincrement())
   /// WARN | TIMEOUT | UNTIMEOUT | KICK | BAN | UNBAN | NOTE | AUTOMOD
-  type         String@db.Text
+  type         String    @db.Text
   targetId     String
-  targetTag    String@db.Text
-  moderatorId  String?@db.Text
-  moderatorTag String@db.Text
-  reason       String?@db.Text
+  targetTag    String    @db.Text
+  moderatorId  String?   @db.Text
+  moderatorTag String    @db.Text
+  reason       String?   @db.Text
   durationMs   Int?
   expiresAt    DateTime?
   active       Boolean   @default(true)
@@ -1001,13 +1001,13 @@ model ModCase {
 model CustomCommand {
   id             String   @id @default(cuid())
   name           String   @unique
-  description    String@db.Text
-  response       String@db.Text
+  description    String   @db.Text
+  response       String   @db.Text
   embed          Boolean  @default(false)
-  embedTitle     String?@db.Text
+  embedTitle     String?  @db.Text
   color          String   @default("#3b82f6") @db.Text
   ephemeral      Boolean  @default(false)
-  allowedRoleIds Json @default("[]")
+  allowedRoleIds Json     @default("[]")
   enabled        Boolean  @default(true)
   uses           Int      @default(0)
   createdAt      DateTime @default(now())
@@ -1017,10 +1017,10 @@ model CustomCommand {
 model InviteJoin {
   id         String    @id @default(cuid())
   memberId   String
-  memberTag  String@db.Text
+  memberTag  String    @db.Text
   inviterId  String?
-  inviterTag String?@db.Text
-  code       String?@db.Text
+  inviterTag String?   @db.Text
+  code       String?   @db.Text
   /// Konto jünger als die konfigurierte Mindestdauer
   fake       Boolean   @default(false)
   joinedAt   DateTime  @default(now())
@@ -1032,15 +1032,15 @@ model InviteJoin {
 
 model Poll {
   id           String     @id @default(cuid())
-  question     String@db.Text
-  options      Json @default("[]")
-  channelId    String@db.Text
-  messageId    String?@db.Text
+  question     String     @db.Text
+  options      Json       @default("[]")
+  channelId    String     @db.Text
+  messageId    String?    @db.Text
   multiple     Boolean    @default(false)
   endsAt       DateTime?
   closedAt     DateTime?
-  createdById  String?@db.Text
-  createdByTag String@db.Text
+  createdById  String?    @db.Text
+  createdByTag String     @db.Text
   createdAt    DateTime   @default(now())
   votes        PollVote[]
 }
@@ -1059,9 +1059,9 @@ model PollVote {
 
 model EmbedMessage {
   id        String    @id @default(cuid())
-  name      String@db.Text
-  channelId String?@db.Text
-  messageId String?@db.Text
+  name      String    @db.Text
+  channelId String?   @db.Text
+  messageId String?   @db.Text
   /// { title, description, color, url, author, thumbnail, image, footer, timestamp, fields[] }
   data      Json
   sentAt    DateTime?
@@ -1071,39 +1071,39 @@ model EmbedMessage {
 
 model TempChannel {
   channelId String   @id
-  ownerId   String@db.Text
-  hubId     String@db.Text
+  ownerId   String   @db.Text
+  hubId     String   @db.Text
   createdAt DateTime @default(now())
 }
 
 model SocialFeed {
-  id            String    @id @default(cuid())
+  id              String    @id @default(cuid())
   /// YOUTUBE | TWITCH | RSS | INSTAGRAM | TIKTOK
-  platform      String@db.Text
-  name          String@db.Text
+  platform        String    @db.Text
+  name            String    @db.Text
   /// YouTube-Kanal-ID, Twitch-Login, Instagram-/TikTok-Name oder Feed-URL
-  source        String@db.Text
-  channelId     String@db.Text
-  message       String@db.Text
-  mentionRoleId String?@db.Text
-  enabled       Boolean   @default(true)
-  lastItemId    String?@db.Text
-  isLive        Boolean   @default(false)
-  lastCheckedAt DateTime?
-  lastError     String?@db.Text
+  source          String    @db.Text
+  channelId       String    @db.Text
+  message         String    @db.Text
+  mentionRoleId   String?   @db.Text
+  enabled         Boolean   @default(true)
+  lastItemId      String?   @db.Text
+  isLive          Boolean   @default(false)
+  lastCheckedAt   DateTime?
+  lastError       String?   @db.Text
   /// Instagram/TikTok: verschlüsselte Zugangsschlüssel (AES-GCM, nie im Browser)
   accessTokenEnc  String?   @db.Text
   refreshTokenEnc String?   @db.Text
   tokenExpiresAt  DateTime?
   /// Name des verbundenen Kontos (Anzeige)
   accountName     String?   @db.Text
-  createdAt     DateTime  @default(now())
+  createdAt       DateTime  @default(now())
 }
 
 model CaptchaChallenge {
   id        String   @id @default(cuid())
   userId    String
-  codeHash  String@db.Text
+  codeHash  String   @db.Text
   attempts  Int      @default(0)
   expiresAt DateTime
   createdAt DateTime @default(now())
@@ -1112,16 +1112,51 @@ model CaptchaChallenge {
 }
 
 model SupportWaitSession {
-  id                String    @id @default(cuid())
-  userId            String
-  userTag           String@db.Text
-  joinedAt          DateTime  @default(now())
-  notifyMessageId   String?@db.Text
-  handledById       String?@db.Text
-  handledByTag      String?@db.Text
-  handledAt         DateTime?
-  leftAt            DateTime?
+  id              String    @id @default(cuid())
+  userId          String
+  userTag         String    @db.Text
+  joinedAt        DateTime  @default(now())
+  notifyMessageId String?   @db.Text
+  handledById     String?   @db.Text
+  handledByTag    String?   @db.Text
+  handledAt       DateTime?
+  leftAt          DateTime?
 
   @@index([userId])
   @@index([joinedAt])
+}
+
+/// KI-Assistent: Wissenseinträge (eigener Text oder von einer Webseite übernommen)
+model AiKnowledge {
+  id            String    @id @default(cuid())
+  title         String    @db.VarChar(200)
+  content       String    @db.MediumText
+  /// Quelle, falls von einer Webseite übernommen (kann neu geladen werden)
+  sourceUrl     String?   @db.Text
+  enabled       Boolean   @default(true)
+  lastFetchedAt DateTime?
+  createdById   String?   @db.Text
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+}
+
+/// KI-Assistent: Verlauf der Fragen (für Tageslimit, Kosten und Nachvollziehbarkeit)
+model AiChatLog {
+  id               String   @id @default(cuid())
+  discordUserId    String   @db.VarChar(32)
+  discordUserTag   String   @db.Text
+  channelId        String   @db.Text
+  question         String   @db.Text
+  answer           String?  @db.Text
+  model            String   @db.Text
+  inputTokens      Int      @default(0)
+  outputTokens     Int      @default(0)
+  cacheReadTokens  Int      @default(0)
+  cacheWriteTokens Int      @default(0)
+  webSearches      Int      @default(0)
+  error            String?  @db.Text
+  createdAt        DateTime @default(now())
+
+  @@index([discordUserId, createdAt])
+  @@index([createdAt])
 }

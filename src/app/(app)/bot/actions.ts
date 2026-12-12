@@ -59,6 +59,8 @@ export const deleteAsset = secureAction("bot.configure", z.object({ id: z.string
     if (key === "welcome") {
       const w = cfg.welcome as { imageAssetId: string | null };
       if (w.imageAssetId === id) w.imageAssetId = null;
+      const card = cfg.card as { backgroundAssetId: string | null };
+      if (card.backgroundAssetId === id) card.backgroundAssetId = null;
     } else {
       cfg.playlist = (cfg.playlist as string[]).filter((x) => x !== id);
     }

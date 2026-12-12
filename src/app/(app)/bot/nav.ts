@@ -15,6 +15,9 @@ export const MODULE_ROUTES: Record<ModuleKey, string> = {
   antiRaid: "/bot/anti-raid",
   waitingRoom: "/bot/waiting-room",
   captcha: "/bot/captcha",
+  serverLog: "/bot/server-log",
+  honeypot: "/bot/honeypot",
+  ai: "/bot/ai",
 };
 
 export const CORE_ROUTES = [

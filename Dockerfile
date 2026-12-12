@@ -18,8 +18,8 @@ RUN npm run build
 
 FROM node:24-alpine AS runtime
 WORKDIR /app
-# mariadb-client: mariadb-dump für npm run backup · ffmpeg: Wartemusik im Support-Warteraum
-RUN apk add --no-cache libc6-compat tini mariadb-client ffmpeg \
+# mariadb-client: mariadb-dump für npm run backup · ffmpeg: Wartemusik im Support-Warteraum · fontconfig + ttf-dejavu: Schrift auf der Willkommenskarte
+RUN apk add --no-cache libc6-compat tini mariadb-client ffmpeg fontconfig ttf-dejavu \
  && addgroup -S nexora && adduser -S nexora -G nexora
 ENV NODE_ENV=production NEXT_TELEMETRY_DISABLED=1 FFMPEG_PATH=/usr/bin/ffmpeg PORT=3000 HOSTNAME=0.0.0.0 UPLOAD_DIR=/data/uploads BACKUP_DIR=/data/backups
 COPY --from=build --chown=nexora:nexora /app ./

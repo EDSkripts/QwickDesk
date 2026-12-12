@@ -6,6 +6,7 @@ import { Panel } from "@/components/common/page";
 import { fillTemplate, type ModuleConfig } from "@/lib/bot/modules";
 import { ChannelSelect, ColorField, ImagePicker, RoleMulti, SaveBar, TemplateField, ToggleRow, useModuleConfig, type Asset, type Channel, type DRole } from "../ui";
 import { DiscordEmbed, DiscordMarkdown, DiscordMessage } from "../preview";
+import { CardPreview, CardSettings } from "./card-editor";
 
 type Cfg = ModuleConfig<"welcome">;
 const VARS = ["user", "username", "server", "memberCount"];
@@ -38,10 +39,14 @@ export function WelcomeEditor({ initial, channels, roles, assets, serverName, me
             {w.embed && (
               <>
                 <ToggleRow label="Profilbild des Mitglieds anzeigen" checked={w.showAvatar} onChange={(v) => set({ welcome: { ...w, showAvatar: v } })} />
-                <ImagePicker label="Bild unter der Nachricht (optional)" value={w.imageAssetId} onChange={(v) => set({ welcome: { ...w, imageAssetId: v } })} assets={assets} />
+                {!cfg.card.enabled && <ImagePicker label="Bild unter der Nachricht (optional)" value={w.imageAssetId} onChange={(v) => set({ welcome: { ...w, imageAssetId: v } })} assets={assets} />}
               </>
             )}
           </div>
+        </Panel>
+
+        <Panel title="Willkommenskarte" description="Ein Bild mit Profilbild, Name und Mitgliedsnummer – wird mit der Begrüßung gesendet.">
+          <CardSettings card={cfg.card} onChange={(card) => set({ card })} assets={assets} />
         </Panel>
 
         <Panel title="Private Nachricht an neue Mitglieder">
@@ -75,10 +80,11 @@ export function WelcomeEditor({ initial, channels, roles, assets, serverName, me
         <Panel title="Vorschau: Begrüßung">
           <DiscordMessage>
             {w.embed ? (
-              <DiscordEmbed color={w.color} title={fillTemplate(w.title, vars)} description={fillTemplate(w.message, vars)} image={image} thumbnail={w.showAvatar ? "/brand/mm-logo.png" : null} footer={`${serverName} · Mitglied #${vars.memberCount}`} />
+              <DiscordEmbed color={w.color} title={fillTemplate(w.title, vars)} description={fillTemplate(w.message, vars)} image={cfg.card.enabled ? null : image} thumbnail={w.showAvatar && !cfg.card.enabled ? "/brand/mm-logo.png" : null} footer={`${serverName} · Mitglied #${vars.memberCount}`} />
             ) : (
               <DiscordMarkdown text={fillTemplate(w.message, vars)} />
             )}
+            <div className="mt-2"><CardPreview card={cfg.card} serverName={serverName} memberCount={memberCount} /></div>
           </DiscordMessage>
         </Panel>
         {g.enabled && (
