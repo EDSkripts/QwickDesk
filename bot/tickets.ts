@@ -16,6 +16,7 @@ import {
 import { COLORS, appUrl, ctx, getGuild, reloadSettings, settings } from "./context";
 import { actorFor, isTicketStaff, linkedUser } from "./perms";
 import { renderPanel } from "@/lib/bot/panel-data";
+import { supportStatus } from "@/lib/support-hours";
 import { webMessageParts } from "@/lib/bot/ticket-message";
 import { createRenameLimiter, ticketChannelName } from "@/lib/bot/ticket-channel-name";
 
@@ -65,6 +66,15 @@ export async function publishPanel(channelId?: string) {
 
 let panelTimer: NodeJS.Timeout | null = null;
 /** Auslastung im Panel aktualisieren – gebündelt, damit viele Ticket-Änderungen nur ein Edit auslösen. */
+/** Panel neu zeichnen, sobald die Supportzeit beginnt oder endet (Prüfung jede Minute). */
+let lastSupportOpen: boolean | null = null;
+export async function checkSupportTransition() {
+  const sup = await currentSupport();
+  const open = sup ? sup.open : null;
+  if (lastSupportOpen !== null && open !== lastSupportOpen) schedulePanelRefresh(0);
+  lastSupportOpen = open;
+}
+
 export function schedulePanelRefresh(delayMs = 15_000) {
   if (!ctx.settings?.panelMessageId || panelTimer) return;
   panelTimer = setTimeout(() => {
@@ -85,9 +95,24 @@ export function ticketModal(categoryId: string, label: string) {
     );
 }
 
+/** Aktueller Supportzeiten-Status – frisch aus der Datenbank, damit Änderungen im Dashboard sofort gelten. */
+async function currentSupport() {
+  const s = await db.discordSettings.findUnique({ where: { id: "default" }, select: { supportHoursEnabled: true, supportHours: true, supportOutsideMode: true, supportOutsideText: true } });
+  return s ? supportStatus(s) : null;
+}
+
+function outsideNotice(sup: NonNullable<Awaited<ReturnType<typeof currentSupport>>>) {
+  return [`🕒 ${sup.text || "Wir sind gerade außerhalb unserer Supportzeiten."}`, sup.next ? `Wir sind wieder ${sup.next} für dich da.` : ""].filter(Boolean).join("\n");
+}
+
 export async function onCategorySelected(i: StringSelectMenuInteraction) {
   const cat = await db.ticketCategory.findUnique({ where: { id: i.values[0] } });
   if (!cat?.active) return i.reply({ content: "Diese Kategorie ist nicht mehr verfügbar.", ephemeral: true });
+  const sup = await currentSupport();
+  if (sup && !sup.open && sup.mode === "block") {
+    if (i.message.id === settings().panelMessageId) schedulePanelRefresh(1_000);
+    return i.reply({ content: `${outsideNotice(sup)}\n\nAußerhalb der Supportzeiten können keine neuen Tickets eröffnet werden.`, ephemeral: true });
+  }
   if (cat.blockWhenFull && cat.maxOpen > 0) {
     const open = await db.ticket.count({ where: { categoryId: cat.id, status: { in: OPEN_STATUSES } } });
     if (open >= cat.maxOpen) {
@@ -112,7 +137,10 @@ export async function onTicketModal(i: ModalSubmitInteraction, categoryId: strin
     });
     const channel = await ensureTicketChannel(ticket.id);
     schedulePanelRefresh();
-    return i.editReply(channel ? `Dein Ticket ${ticketNo(ticket.number)} wurde erstellt: <#${channel.id}>` : `Dein Ticket ${ticketNo(ticket.number)} wurde gespeichert, der Kanal konnte aber nicht erstellt werden. Das Team wurde informiert.`);
+    const sup = await currentSupport();
+    const notice = sup && !sup.open ? outsideNotice(sup) : "";
+    if (notice && channel) await channel.send({ embeds: [new EmbedBuilder().setColor(COLORS.warning).setDescription(notice)] }).catch(() => undefined);
+    return i.editReply([channel ? `Dein Ticket ${ticketNo(ticket.number)} wurde erstellt: <#${channel.id}>` : `Dein Ticket ${ticketNo(ticket.number)} wurde gespeichert, der Kanal konnte aber nicht erstellt werden. Das Team wurde informiert.`, notice].filter(Boolean).join("\n\n"));
   } catch (e) {
     if (e instanceof TicketError) return i.editReply(e.message);
     throw e;

@@ -23,7 +23,12 @@ export async function loadPanelData() {
   }));
 
   const files: { name: string; data: Buffer }[] = [];
-  if (settings.panelShowLogo) files.push({ name: LOGO_FILE, data: await readFile(path.resolve("public/brand/mm-logo.png")) });
+  if (settings.panelShowLogo) {
+    // eigenes Logo aus den Bot-Dateien, sonst das Maavim-Standardlogo
+    const logo = settings.panelLogoAssetId ? await db.botAsset.findUnique({ where: { id: settings.panelLogoAssetId } }) : null;
+    const custom = logo ? await readStoredFile(logo.storagePath).catch(() => null) : null;
+    files.push({ name: LOGO_FILE, data: custom ?? (await readFile(path.resolve("public/brand/mm-logo.png"))) });
+  }
   let hasBanner = false;
   if (settings.panelBannerAssetId) {
     const asset = await db.botAsset.findUnique({ where: { id: settings.panelBannerAssetId } });

@@ -16,10 +16,12 @@ import { deleteTicketCategory, moveTicketCategory, saveTicketCategory } from "..
 import { savePanelDesign } from "../actions";
 import { ChannelSelect, ColorField, ImagePicker, RoleMulti, ToggleRow, type Asset, type Channel, type DRole } from "../ui";
 import { DiscordMarkdown } from "../preview";
+import { OUTSIDE_MODES, WEEKDAYS, nextOpening, scheduleLines, isSupportOpen, type OutsideMode, type SupportDay } from "@/lib/support-hours";
 
 type PanelState = {
   panelChannelId: string | null; panelTitle: string; panelDescription: string; panelColor: string; panelRules: string; panelSignature: string;
-  panelShowLoad: boolean; panelLoadText: string; panelShowLogo: boolean; panelBannerAssetId: string | null;
+  panelShowLoad: boolean; panelLoadText: string; panelShowLogo: boolean; panelBannerAssetId: string | null; panelLogoAssetId: string | null;
+  supportHoursEnabled: boolean; supportHours: SupportDay[]; supportOutsideMode: OutsideMode; supportOutsideText: string;
 };
 type Cat = {
   id: string; key: string; label: string; description: string | null; emoji: string | null; discordCategoryId: string | null; supportRoleIds: string[];
@@ -62,7 +64,10 @@ export function TicketPanelEditor({ panel, categories, channels, roles, assets, 
             <FormRow label="Einleitung" hint="{server} wird durch den Servernamen ersetzt. **fett**, *kursiv* und Zeilenumbrüche werden in Discord dargestellt.">
               <Textarea value={p.panelDescription} onChange={(e) => set({ panelDescription: e.target.value })} rows={3} maxLength={600} />
             </FormRow>
-            <ToggleRow label="Logo oben rechts anzeigen" hint="Das Maavim-Modding-Logo als Vorschaubild" checked={p.panelShowLogo} onChange={(v) => set({ panelShowLogo: v })} />
+            <ToggleRow label="Logo oben rechts anzeigen" hint="Vorschaubild rechts neben der Überschrift" checked={p.panelShowLogo} onChange={(v) => set({ panelShowLogo: v })} />
+            {p.panelShowLogo && (
+              <ImagePicker label="Logo" hint="Quadratisch, z. B. 512 × 512 px (PNG mit transparentem Hintergrund). Ohne Auswahl wird das Maavim-Standardlogo verwendet." value={p.panelLogoAssetId} onChange={(v) => set({ panelLogoAssetId: v })} assets={assets} noneLabel="Standard-Logo" noneImage="/brand/mm-logo.png" fit="contain" />
+            )}
           </div>
         </Panel>
 
@@ -102,6 +107,8 @@ export function TicketPanelEditor({ panel, categories, channels, roles, assets, 
             <FormRow label="Signatur" hint="z. B. — Das **Maavim Modding Team** 🚀 (leer = keine)"><Input value={p.panelSignature} onChange={(e) => set({ panelSignature: e.target.value })} maxLength={200} /></FormRow>
           </div>
         </Panel>
+
+        <SupportHoursPanel p={p} set={set} />
 
         <Panel title="Ticket-Auslastung">
           <div className="space-y-4">
@@ -184,7 +191,7 @@ function PanelPreview({ p, categories, serverName, bannerUrl }: { p: PanelState;
               <DiscordMarkdown text={fillTemplate(p.panelDescription, vars)} />
             </div>
             {/* eslint-disable-next-line @next/next/no-img-element -- statisches Logo */}
-            {p.panelShowLogo && <img src="/brand/mm-logo.png" alt="" className="size-[72px] shrink-0 rounded-md object-contain" />}
+            {p.panelShowLogo && <img src={p.panelLogoAssetId ? `/api/bot/assets/${p.panelLogoAssetId}` : "/brand/mm-logo.png"} alt="" className="size-[72px] shrink-0 rounded-md object-contain" />}
           </div>
           <hr className="border-white/10" />
           {categories.map((c, i) => (
@@ -194,6 +201,7 @@ function PanelPreview({ p, categories, serverName, bannerUrl }: { p: PanelState;
               {i < categories.length - 1 && <hr className="mt-3 border-white/10" />}
             </div>
           ))}
+          {p.supportHoursEnabled && <HoursPreview p={p} />}
           {(rules.length > 0 || p.panelSignature) && (
             <>
               <hr className="border-white/10" />
@@ -229,5 +237,66 @@ function PanelPreview({ p, categories, serverName, bannerUrl }: { p: PanelState;
         </div>
       </div>
     </div>
+  );
+}
+
+function SupportHoursPanel({ p, set }: { p: PanelState; set: (patch: Partial<PanelState>) => void }) {
+  const setDay = (i: number, patch: Partial<SupportDay>) => set({ supportHours: p.supportHours.map((d, j) => (j === i ? { ...d, ...patch } : d)) });
+  return (
+    <Panel title="Supportzeiten" description="Wann das Team im Support erreichbar ist – erscheint im Panel und beim Eröffnen eines Tickets. Zeiten in deutscher Zeit (Europe/Berlin).">
+      <div className="space-y-4">
+        <ToggleRow label="Supportzeiten verwenden" hint="Zeigt die Zeiten und den Status „Jetzt erreichbar“ im Panel. Der Bot schaltet den Status automatisch um." checked={p.supportHoursEnabled} onChange={(v) => set({ supportHoursEnabled: v })} />
+        {p.supportHoursEnabled && (
+          <>
+            <ul className="divide-y rounded-lg border">
+              {p.supportHours.map((d, i) => (
+                <li key={WEEKDAYS[i]} className="flex flex-wrap items-center gap-3 px-3 py-2 text-sm">
+                  <label className="flex w-32 items-center gap-2"><Switch checked={d.open} onCheckedChange={(v) => setDay(i, { open: v })} aria-label={`${WEEKDAYS[i]} geöffnet`} /> {WEEKDAYS[i]}</label>
+                  {d.open ? (
+                    <span className="flex items-center gap-2">
+                      <Input type="time" value={d.from} onChange={(e) => setDay(i, { from: e.target.value })} className="w-28" aria-label={`${WEEKDAYS[i]} von`} />
+                      <span className="text-muted-foreground">bis</span>
+                      <Input type="time" value={d.to === "24:00" ? "23:59" : d.to} onChange={(e) => setDay(i, { to: e.target.value })} className="w-28" aria-label={`${WEEKDAYS[i]} bis`} />
+                      {d.to <= d.from && <span className="text-xs text-muted-foreground">bis in den Folgetag</span>}
+                    </span>
+                  ) : <span className="text-muted-foreground">geschlossen</span>}
+                </li>
+              ))}
+            </ul>
+            <div className="flex flex-wrap gap-2">
+              <Button type="button" size="sm" variant="secondary" onClick={() => set({ supportHours: p.supportHours.map((d, i) => (i < 5 ? { ...p.supportHours[0] } : d)) })}>Montag auf Mo–Fr übernehmen</Button>
+              <Button type="button" size="sm" variant="secondary" onClick={() => set({ supportHours: p.supportHours.map(() => ({ ...p.supportHours[0] })) })}>Montag auf alle Tage übernehmen</Button>
+            </div>
+            <FormRow label="Außerhalb der Supportzeiten">
+              <div className="flex flex-wrap gap-2">
+                {(Object.keys(OUTSIDE_MODES) as OutsideMode[]).map((m) => (
+                  <Button key={m} type="button" size="sm" variant={p.supportOutsideMode === m ? "default" : "outline"} onClick={() => set({ supportOutsideMode: m })}>{OUTSIDE_MODES[m]}</Button>
+                ))}
+              </div>
+            </FormRow>
+            <FormRow label="Hinweis außerhalb der Supportzeiten" hint="Bekommt, wer außerhalb der Zeiten ein Ticket öffnen will – die nächste Öffnungszeit wird automatisch ergänzt.">
+              <Textarea value={p.supportOutsideText} onChange={(e) => set({ supportOutsideText: e.target.value })} rows={2} maxLength={400} />
+            </FormRow>
+          </>
+        )}
+      </div>
+    </Panel>
+  );
+}
+
+function HoursPreview({ p }: { p: PanelState }) {
+  const open = isSupportOpen(p.supportHours);
+  const next = open ? null : nextOpening(p.supportHours);
+  return (
+    <>
+      <hr className="border-white/10" />
+      <div>
+        <div className="font-bold text-white">🕒 Supportzeiten</div>
+        <div className="mt-1">{open ? "🟢 " : "🔴 "}<b className="text-white">{open ? "Jetzt erreichbar" : "Gerade nicht erreichbar"}</b>{next ? ` · wieder ${next}` : ""}</div>
+        <div className="mt-1 border-l-4 border-[#4e5058] pl-3">{scheduleLines(p.supportHours).map((l) => <div key={l}>{l}</div>)}</div>
+        {!open && p.supportOutsideMode === "block" && <div className="mt-1 text-xs text-[#949ba4]">Außerhalb der Supportzeiten können keine neuen Tickets eröffnet werden.</div>}
+        <div className="text-xs text-[#949ba4]">Zeiten in deutscher Zeit (Europe/Berlin)</div>
+      </div>
+    </>
   );
 }

@@ -10,6 +10,7 @@ import { enqueueDiscord } from "@/lib/server/notify";
 import { deleteStoredFile } from "@/lib/server/storage";
 import { reloadModules } from "@/lib/server/bot-modules";
 import { MODULES, MODULE_KEYS, parseModuleConfig, type ModuleKey } from "@/lib/bot/modules";
+import { supportHoursSchema } from "@/lib/support-hours";
 
 const moduleKey = z.enum(MODULE_KEYS as [ModuleKey, ...ModuleKey[]]);
 
@@ -52,6 +53,7 @@ export const deleteAsset = secureAction("bot.configure", z.object({ id: z.string
   if (!asset) throw new ActionError("Datei nicht gefunden.");
   // Verwendungen entfernen (Panel-Banner, Begrüßungsbild, Warteraum-Playlist)
   await db.discordSettings.updateMany({ where: { panelBannerAssetId: id }, data: { panelBannerAssetId: null } });
+  await db.discordSettings.updateMany({ where: { panelLogoAssetId: id }, data: { panelLogoAssetId: null } });
   for (const key of ["welcome", "waitingRoom"] as const) {
     const m = await db.botModule.findUnique({ where: { key } });
     if (!m) continue;
@@ -91,11 +93,18 @@ export const savePanelDesign = secureAction(
     panelLoadText: z.string().max(400),
     panelShowLogo: z.boolean(),
     panelBannerAssetId: z.string().nullable(),
+    panelLogoAssetId: z.string().nullable(),
+    supportHoursEnabled: z.boolean(),
+    supportHours: supportHoursSchema,
+    supportOutsideMode: z.enum(["info", "block"]),
+    supportOutsideText: z.string().trim().max(400),
     publish: z.boolean().default(false),
   }),
   async ({ publish, ...input }, user) => {
     if (publish && !input.panelChannelId) throw new ActionError("Bitte zuerst einen Kanal für das Ticket-Panel wählen.");
     if (input.panelBannerAssetId && !(await db.botAsset.findFirst({ where: { id: input.panelBannerAssetId, kind: "image" } }))) throw new ActionError("Banner-Bild nicht gefunden.");
+    if (input.panelLogoAssetId && !(await db.botAsset.findFirst({ where: { id: input.panelLogoAssetId, kind: "image" } }))) throw new ActionError("Logo nicht gefunden.");
+    if (input.supportHoursEnabled && !input.supportHours.some((d) => d.open)) throw new ActionError("Bitte mindestens einen Tag mit Supportzeit eintragen – oder die Supportzeiten ausschalten.");
     await db.discordSettings.upsert({
       where: { id: "default" },
       create: { id: "default", ...input, panelChannelId: input.panelChannelId ?? null },

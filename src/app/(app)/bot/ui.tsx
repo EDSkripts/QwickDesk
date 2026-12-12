@@ -223,16 +223,19 @@ export function AssetUpload({ kind, onUploaded, label }: { kind: "image" | "audi
   );
 }
 
-export function ImagePicker({ value, onChange, assets, label }: { value: string | null; onChange: (v: string | null) => void; assets: Asset[]; label: string }) {
+export function ImagePicker({ value, onChange, assets, label, noneLabel = "Kein Bild", noneImage, hint, fit = "cover" }: { value: string | null; onChange: (v: string | null) => void; assets: Asset[]; label: string; noneLabel?: string; noneImage?: string; hint?: string; fit?: "cover" | "contain" }) {
   const images = assets.filter((a) => a.kind === "image");
   return (
-    <FormRow label={label}>
+    <FormRow label={label} hint={hint}>
       <div className="flex flex-wrap items-start gap-2">
-        <button type="button" onClick={() => onChange(null)} className={cn("grid h-20 w-32 place-items-center rounded-lg border text-xs text-muted-foreground", !value && "border-brand ring-2 ring-brand/30")}>Kein Bild</button>
+        <button type="button" onClick={() => onChange(null)} title={noneLabel} className={cn("relative grid h-20 w-32 place-items-center overflow-hidden rounded-lg border text-xs text-muted-foreground", !value && "border-brand ring-2 ring-brand/30")}>
+          {/* eslint-disable-next-line @next/next/no-img-element -- statisches Standardbild */}
+          {noneImage ? <><img src={noneImage} alt="" className="size-full object-contain p-2" /><span className="absolute inset-x-0 bottom-0 bg-black/70 py-0.5 text-[10px]">{noneLabel}</span></> : noneLabel}
+        </button>
         {images.map((a) => (
           <button key={a.id} type="button" onClick={() => onChange(a.id)} title={a.name} className={cn("relative h-20 w-32 overflow-hidden rounded-lg border", value === a.id && "border-brand ring-2 ring-brand/30")}>
             {/* eslint-disable-next-line @next/next/no-img-element -- geschützte API-Route, kein next/image-Optimizer */}
-            <img src={`/api/bot/assets/${a.id}`} alt={a.name} className="size-full object-cover" />
+            <img src={`/api/bot/assets/${a.id}`} alt={a.name} className={cn("size-full", fit === "contain" ? "object-contain p-1" : "object-cover")} />
           </button>
         ))}
         <div className="flex h-20 items-center"><AssetUpload kind="image" onUploaded={(a) => onChange(a.id)} /></div>

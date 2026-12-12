@@ -914,7 +914,15 @@ model DiscordSettings {
   panelLoadText         String    @default("Hier siehst du die aktuelle Auslastung unserer Tickets. Bei hoher Auslastung kann es zu längeren Bearbeitungszeiten kommen. Ein Ticket kannst du trotzdem jederzeit eröffnen.") @db.Text
   panelShowLogo         Boolean   @default(true)
   panelBannerAssetId    String?   @db.Text
+  /// eigenes Logo oben rechts im Panel (BotAsset) – null = Maavim-Standardlogo
+  panelLogoAssetId      String?   @db.Text
   panelUpdatedAt        DateTime?
+  /// Supportzeiten (Wochenplan Mo–So, Europe/Berlin) – siehe src/lib/support-hours.ts
+  supportHoursEnabled   Boolean   @default(false)
+  supportHours          Json?
+  /// info = Tickets erlaubt mit Hinweis · block = keine neuen Tickets außerhalb der Zeiten
+  supportOutsideMode    String    @default("info") @db.VarChar(16)
+  supportOutsideText    String    @default("Wir sind gerade außerhalb unserer Supportzeiten. Dein Ticket wird bearbeitet, sobald das Team wieder da ist.") @db.Text
   notifyTickets         Boolean   @default(true)
   notifyApplications    Boolean   @default(true)
   notifyEvents          Boolean   @default(true)

@@ -3,6 +3,7 @@ import { db } from "@/lib/server/db";
 import { loadGuildCache } from "@/lib/server/discord-cache";
 import { PageHeader } from "@/components/common/page";
 import { TicketPanelEditor } from "./panel-editor";
+import { parseSupportHours } from "@/lib/support-hours";
 
 export const metadata: Metadata = { title: "Ticket-Panel" };
 
@@ -33,6 +34,11 @@ export default async function TicketPanelPage() {
           panelLoadText: s?.panelLoadText ?? "",
           panelShowLogo: s?.panelShowLogo ?? true,
           panelBannerAssetId: s?.panelBannerAssetId ?? null,
+          panelLogoAssetId: s?.panelLogoAssetId ?? null,
+          supportHoursEnabled: s?.supportHoursEnabled ?? false,
+          supportHours: parseSupportHours(s?.supportHours),
+          supportOutsideMode: s?.supportOutsideMode === "block" ? "block" : "info",
+          supportOutsideText: s?.supportOutsideText ?? "",
         }}
         categories={categories.map((c) => ({
           id: c.id, key: c.key, label: c.label, description: c.description, emoji: c.emoji, discordCategoryId: c.discordCategoryId, supportRoleIds: c.supportRoleIds,

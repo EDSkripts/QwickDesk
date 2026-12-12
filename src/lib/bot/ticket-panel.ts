@@ -4,11 +4,12 @@
  * Webhook-Vorschau (ohne interaktive Elemente). Keine discord.js-Abhängigkeit.
  */
 import { fillTemplate } from "./modules";
+import { scheduleLines, supportStatus, type SupportHoursSettings } from "../support-hours";
 
 export const IS_COMPONENTS_V2 = 1 << 15;
 const T = { ActionRow: 1, StringSelect: 3, Section: 9, TextDisplay: 10, Thumbnail: 11, MediaGallery: 12, Separator: 14, Container: 17 } as const;
 
-export type PanelSettings = {
+export type PanelSettings = SupportHoursSettings & {
   panelTitle: string;
   panelDescription: string;
   panelColor: string;
@@ -40,7 +41,7 @@ const clip = (s: string, n: number) => (s.length > n ? s.slice(0, n - 1) + "…"
 export function buildTicketPanel(
   s: PanelSettings,
   categories: PanelCategory[],
-  opts: { serverName: string; interactive: boolean; hasBanner: boolean; updatedAt?: Date },
+  opts: { serverName: string; interactive: boolean; hasBanner: boolean; updatedAt?: Date; now?: Date },
 ) {
   const color = parseInt((s.panelColor || "#e6e6e6").slice(1), 16);
   const vars = { server: opts.serverName };
@@ -60,6 +61,16 @@ export function buildTicketPanel(
         s.panelSignature.trim() ? clip(fillTemplate(s.panelSignature.trim(), vars), 200) : "",
       ].filter(Boolean).join("\n\n")
     : "";
+  const sup = supportStatus(s, opts.now);
+  const hoursText = sup
+    ? clip([
+        "### 🕒 Supportzeiten",
+        sup.open ? "🟢 **Jetzt erreichbar**" : `🔴 **Gerade nicht erreichbar**${sup.next ? ` · wieder ${sup.next}` : ""}`,
+        ...scheduleLines(sup.days).map((l) => `> ${l}`),
+        !sup.open && sup.mode === "block" ? "-# Außerhalb der Supportzeiten können keine neuen Tickets eröffnet werden." : "",
+        "-# Zeiten in deutscher Zeit (Europe/Berlin)",
+      ].filter(Boolean).join("\n"), 700)
+    : "";
   const withCapacity = categories.filter((c) => c.maxOpen > 0);
   const loadText = s.panelShowLoad && withCapacity.length
     ? clip([
@@ -74,7 +85,7 @@ export function buildTicketPanel(
     : "";
   const footer = opts.updatedAt ? `-# Zuletzt aktualisiert <t:${Math.floor(opts.updatedAt.getTime() / 1000)}:R>` : "";
   const hint = opts.interactive ? "" : "-# ▾ Im echten Panel wählen User hier über ein Auswahlmenü ihre Kategorie.";
-  const used = [header.content, rulesText, loadText, footer, hint].reduce((n, t) => n + t.length, 0);
+  const used = [header.content, rulesText, hoursText, loadText, footer, hint].reduce((n, t) => n + t.length, 0);
   const budget = Math.max(400, TEXT_LIMIT - used);
 
   // Kategorien – bei vielen Einträgen zusammengefasst, um das Komponentenlimit (40) einzuhalten
@@ -86,6 +97,7 @@ export function buildTicketPanel(
   if (categories.length <= 8) blocks.forEach((b, i) => { inner.push(text(b)); if (i < blocks.length - 1) inner.push(sep(true, 1)); });
   else inner.push(text(clip(blocks.join("\n\n"), budget)));
 
+  if (hoursText) { inner.push(sep(true, 2)); inner.push(text(hoursText)); }
   if (rulesText) { inner.push(sep(true, 2)); inner.push(text(rulesText)); }
   if (loadText) { inner.push(sep(true, 2)); inner.push(text(loadText)); }
 

@@ -221,6 +221,8 @@ client.once(Events.ClientReady, async (c) => {
     setInterval(() => void refreshGuildCache().catch(() => undefined), 30 * 60_000),
     // Sicherheitsnetz: Auslastung im Panel auch bei Änderungen ohne Bot-Beteiligung aktuell halten
     setInterval(() => tickets.schedulePanelRefresh(0), 10 * 60_000),
+    // Supportzeiten: Panel-Status beim Öffnen/Schließen umschalten
+    setInterval(() => void tickets.checkSupportTransition().catch(() => undefined), 60_000),
     // Modul-Konfiguration regelmäßig nachladen (falls ein Outbox-Auftrag verloren ging)
     setInterval(() => void reloadModuleState().catch(() => undefined), 60_000),
     setInterval(() => void polls.closeExpired().catch((e) => recordError("bot", e, "Umfragen schließen")), 30_000),
