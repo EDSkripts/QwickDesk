@@ -6,13 +6,14 @@ import { db } from "@/lib/server/db";
 import { questionsFor } from "@/lib/services/applications";
 import { getSetting } from "@/lib/server/settings";
 import { ApplyForm } from "./apply-form";
+import { StatusLookup } from "./status-lookup";
 
 export const metadata: Metadata = { title: "Bewerben" };
 export const dynamic = "force-dynamic";
 
 /** Öffentlicher Bewerbungsbereich – zeigt nur aktive Positionen und deren Fragen, keine internen Daten. */
-export default async function ApplyPage({ searchParams }: { searchParams: Promise<{ position?: string }> }) {
-  const { position: key } = await searchParams;
+export default async function ApplyPage({ searchParams }: { searchParams: Promise<{ position?: string; nr?: string }> }) {
+  const { position: key, nr } = await searchParams;
   const positions = await db.applicationPosition.findMany({ where: { active: true }, orderBy: [{ position: "asc" }, { name: "asc" }] });
   const selected = key ? positions.find((p) => p.key === key) : undefined;
 
@@ -28,6 +29,7 @@ export default async function ApplyPage({ searchParams }: { searchParams: Promis
 
       <section className="relative z-10 mx-auto w-full max-w-3xl px-6 pb-20 pt-12">
         {selected ? <PositionForm id={selected.id} name={selected.name} description={selected.description} /> : <PositionList positions={positions} />}
+        {!selected && <div id="status" className="mt-12 scroll-mt-8"><StatusLookup initialNumber={nr?.slice(0, 20)} /></div>}
       </section>
     </main>
   );

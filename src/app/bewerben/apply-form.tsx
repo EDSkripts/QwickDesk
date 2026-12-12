@@ -28,7 +28,11 @@ export function ApplyForm({ positionId, questions, retentionDays }: { positionId
           </p>
         )}
         <p className="mt-2 max-w-sm text-sm text-muted-foreground">Das Team schaut sie sich an und meldet sich über Discord bei dir.</p>
-        <Button asChild variant="outline" className="mt-6 rounded-full"><Link href="/">Zur Startseite</Link></Button>
+        {state.done.number !== "—" && <p className="mt-2 max-w-sm text-sm text-muted-foreground">Notiere dir deine Nummer – damit kannst du den Stand deiner Bewerbung jederzeit hier auf der Seite abfragen.</p>}
+        <div className="mt-6 flex flex-wrap justify-center gap-2">
+          {state.done.number !== "—" && <Button asChild className="rounded-full"><Link href={`/bewerben?nr=${encodeURIComponent(state.done.number)}#status`}>Bewerbungsstand ansehen</Link></Button>}
+          <Button asChild variant="outline" className="rounded-full"><Link href="/">Zur Startseite</Link></Button>
+        </div>
       </div>
     );
   }

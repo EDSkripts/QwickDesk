@@ -5,7 +5,7 @@ import { rateLimit } from "@/lib/server/rate-limit";
 import { requestMeta } from "@/lib/auth/session";
 import { ApplicationError, submitApplication } from "@/lib/services/applications";
 import { applicationNo } from "@/lib/format";
-import { answersFromForm, isHoneypotFilled, publicApplicationSchema } from "@/lib/public-application";
+import { answersFromForm, isHoneypotFilled, publicApplicationSchema, statusLookupSchema } from "@/lib/public-application";
 
 export type ApplyState = { error?: string; values?: Record<string, string>; attempt?: number; done?: { number: string; position: string } } | undefined;
 
@@ -47,4 +47,29 @@ export async function applyAction(_prev: ApplyState, formData: FormData): Promis
     if (e instanceof ApplicationError) return keep(formData, e.message);
     throw e;
   }
+}
+
+export type StatusState =
+  | { error?: string; values?: { number: string; discord: string }; result?: { number: string; position: string; status: string; submittedAt: string; updatedAt: string } }
+  | undefined;
+
+const NOT_FOUND = "Keine Bewerbung mit dieser Nummer und diesem Discord-Namen gefunden. Bitte prüfe beide Angaben.";
+
+/** Bewerbungsstand abfragen – nur mit Nummer UND passendem Discord-Namen, damit niemand fremde Bewerbungen durchprobieren kann. */
+export async function statusAction(_prev: StatusState, formData: FormData): Promise<StatusState> {
+  const values = { number: String(formData.get("number") ?? "").slice(0, 20), discord: String(formData.get("discord") ?? "").slice(0, 40) };
+  const parsed = statusLookupSchema.safeParse(values);
+  if (!parsed.success) return { error: parsed.error.issues[0].message, values };
+
+  const { ip } = await requestMeta();
+  const limit = await rateLimit(`apply-status:ip:${ip}`, 20, 60 * 60);
+  if (!limit.ok) return { error: "Zu viele Abfragen in kurzer Zeit. Bitte versuche es später noch einmal.", values };
+
+  const app = await db.application.findUnique({ where: { number: parsed.data.number }, include: { jobPosition: { select: { name: true } } } });
+  const tag = parsed.data.discord.toLowerCase();
+  if (!app || app.anonymizedAt || (app.applicantDiscordTag ?? "").toLowerCase() !== tag) return { error: NOT_FOUND, values };
+  return {
+    values,
+    result: { number: applicationNo(app.number), position: app.jobPosition.name, status: app.status, submittedAt: app.submittedAt.toISOString(), updatedAt: app.updatedAt.toISOString() },
+  };
 }

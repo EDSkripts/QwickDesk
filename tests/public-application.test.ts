@@ -32,3 +32,21 @@ describe("isHoneypotFilled", () => {
     expect(isHoneypotFilled(null)).toBe(false);
   });
 });
+
+describe("Bewerbungsstand-Abfrage", () => {
+  it("liest die Bewerbungsnummer in allen üblichen Schreibweisen", async () => {
+    const { parseApplicationNo } = await import("@/lib/public-application");
+    for (const s of ["B-0007", "b0007", "B 7", "#7", "7", " 0007 "]) expect(parseApplicationNo(s), s).toBe(7);
+    for (const s of ["", "B-", "0", "abc", "B-12a", "1; DROP"]) expect(parseApplicationNo(s), s).toBeNull();
+  });
+  it("braucht Nummer und gültigen Discord-Namen", async () => {
+    const { statusLookupSchema } = await import("@/lib/public-application");
+    expect(statusLookupSchema.parse({ number: "B-0012", discord: "@MaxMuster" })).toEqual({ number: 12, discord: "MaxMuster" });
+    expect(statusLookupSchema.safeParse({ number: "xyz", discord: "maxmuster" }).success).toBe(false);
+    expect(statusLookupSchema.safeParse({ number: "B-0001", discord: "a" }).success).toBe(false);
+  });
+  it("zeigt für jeden Status einen Text, aber keine internen Details", async () => {
+    const { PUBLIC_STATUS } = await import("@/lib/public-application");
+    expect(Object.keys(PUBLIC_STATUS).sort()).toEqual(["ACCEPTED", "INTERVIEW", "IN_REVIEW", "NEW", "ON_HOLD", "REJECTED"]);
+  });
+});

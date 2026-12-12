@@ -41,6 +41,9 @@ export default async function Landing() {
             Team-Login
           </Link>
         </div>
+        <Link href="/bewerben#status" className="mt-6 text-sm text-muted-foreground underline-offset-4 transition-colors hover:text-foreground hover:underline">
+          Schon beworben? Bewerbungsstand prüfen
+        </Link>
       </section>
 
       <footer className="relative z-10 pb-6 text-center text-xs text-muted-foreground/60">

@@ -26,3 +26,31 @@ export function answersFromForm(entries: Iterable<[string, FormDataEntryValue]>)
 export function isHoneypotFilled(website: unknown) {
   return typeof website === "string" && website.trim().length > 0;
 }
+
+/** Bewerbungsnummer aus der Eingabe lesen: „B-0007“, „b0007“, „#7“ oder „7“. */
+export function parseApplicationNo(input: string): number | null {
+  const m = input.trim().match(/^(?:b\s*-?\s*|#)?0*(\d{1,7})$/i);
+  if (!m) return null;
+  const n = Number(m[1]);
+  return n > 0 ? n : null;
+}
+
+export const statusLookupSchema = z.object({
+  number: z.string().trim().max(20).transform((s, ctx) => {
+    const n = parseApplicationNo(s);
+    if (n === null) ctx.addIssue({ code: "custom", message: "Bitte gib deine Bewerbungsnummer ein, z. B. B-0001." });
+    return n ?? 0;
+  }),
+  discord: publicApplicationSchema.shape.discord,
+});
+
+/** Schritte, die der Bewerber sieht – interne Details (Notizen, Bewertungen, Begründungen) bleiben verborgen. */
+export const PUBLIC_STATUS = {
+  NEW: { label: "Eingegangen", text: "Deine Bewerbung ist angekommen und wartet darauf, vom Team angesehen zu werden.", step: 0, tone: "neutral" },
+  IN_REVIEW: { label: "In Prüfung", text: "Das Team sieht sich deine Bewerbung gerade an.", step: 1, tone: "neutral" },
+  INTERVIEW: { label: "Gespräch geplant", text: "Wir möchten dich kennenlernen – das Team meldet sich wegen eines Gesprächs über Discord bei dir.", step: 2, tone: "neutral" },
+  ON_HOLD: { label: "Zurückgestellt", text: "Deine Bewerbung ist vorgemerkt. Wir kommen darauf zurück, sobald es passt.", step: 1, tone: "warning" },
+  ACCEPTED: { label: "Angenommen", text: "Glückwunsch – willkommen im Team! Das Team meldet sich mit den nächsten Schritten über Discord.", step: 3, tone: "success" },
+  REJECTED: { label: "Abgelehnt", text: "Leider hat es diesmal nicht geklappt. Danke für dein Interesse – du kannst dich später gern erneut bewerben.", step: 3, tone: "danger" },
+} as const;
+export type PublicStatusKey = keyof typeof PUBLIC_STATUS;
