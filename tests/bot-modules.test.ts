@@ -32,7 +32,7 @@ describe("Ticket-Panel", () => {
   });
 
   it("bleibt unter Discords Grenzen für Komponenten und Text", () => {
-    const settings = { panelTitle: "Support", panelDescription: "x".repeat(600), panelColor: "#3b82f6", panelRules: "a\nb", panelSignature: "sig", panelShowLoad: true, panelLoadText: "Last", panelShowLogo: true } as never;
+    const settings = { panelTitle: "Support", panelDescription: "x".repeat(600), panelColor: "#e6e6e6", panelRules: "a\nb", panelSignature: "sig", panelShowLoad: true, panelLoadText: "Last", panelShowLogo: true } as never;
     const cats = Array.from({ length: 25 }, (_, i) => ({ id: `c${i}`, label: `Kategorie ${i}`, emoji: "🎫", description: "d", panelText: "t".repeat(400), maxOpen: 10, blockWhenFull: false, open: i % 12 }));
     const p = buildTicketPanel(settings, cats, { serverName: "MM", interactive: true, hasBanner: true, updatedAt: new Date() });
     const count = (cs: { components?: unknown[]; accessory?: unknown }[]): number =>
@@ -56,7 +56,7 @@ describe("Ticket-Panel", () => {
 describe("Embeds", () => {
   it("füllt Standardwerte und erkennt leere Embeds", () => {
     const d = embedDataSchema.parse({});
-    expect(d.color).toBe("#3b82f6");
+    expect(d.color).toBe("#e6e6e6");
     expect(hasEmbedContent(d)).toBe(false);
     expect(hasEmbedContent(embedDataSchema.parse({ title: "Regeln" }))).toBe(true);
   });
