@@ -9,6 +9,7 @@ export const MODULE_ROUTES: Record<ModuleKey, string> = {
   invites: "/bot/invites",
   polls: "/bot/polls",
   suggestions: "/bot/suggestions",
+  reviews: "/bot/reviews",
   embeds: "/bot/embeds",
   statsChannels: "/bot/stats",
   tempChannels: "/bot/temp-channels",

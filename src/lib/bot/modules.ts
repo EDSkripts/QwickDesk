@@ -137,6 +137,21 @@ export const suggestionsSchema = z.object({
   managerRoleIds: ids,
 });
 
+export const reviewsSchema = z.object({
+  /** Kanal mit dem Bewertungs-Panel und den Bewertungen */
+  channelId: optId,
+  panelTitle: z.string().max(100).default("⭐ Bewerte Maavim Modding"),
+  panelText: z.string().max(1000).default("Wie zufrieden bist du mit unseren Mods, Skripten und unserem Support? Wähle unten 1 bis 5 Sterne und schreib uns kurz, was dir gefällt – oder was wir besser machen können."),
+  /** Mindestlänge des Kommentars */
+  minLength: z.number().int().min(0).max(500).default(10),
+  /** Eigene Bewertung später ändern dürfen (sonst nur einmal bewerten) */
+  allowEdit: z.boolean().default(true),
+  /** Panel nach jeder Bewertung ans Kanalende verschieben, damit die Buttons immer unten stehen */
+  keepPanelAtBottom: z.boolean().default(true),
+  /** Rollen, die Bewertungen in Discord nicht abgeben dürfen (z. B. Team) */
+  blockedRoleIds: ids,
+});
+
 export const statsChannelsSchema = z.object({
   intervalMin: z.number().int().min(10).max(1440).default(10),
   channels: z.array(z.object({
@@ -318,6 +333,7 @@ export const MODULES = {
   invites: { label: "Einladungsnachverfolgung", icon: "UserPlus", description: "Wer hat wen eingeladen – mit Rangliste und Fake-Erkennung.", schema: invitesSchema },
   polls: { label: "Umfragen", icon: "Vote", description: "Umfragen mit Live-Ergebnis, Mehrfachauswahl und Enddatum.", schema: pollsSchema },
   suggestions: { label: "Vorschläge", icon: "Lightbulb", description: "Mitglieder reichen Ideen ein, die Community stimmt mit 👍/👎 ab, das Team entscheidet.", schema: suggestionsSchema },
+  reviews: { label: "Bewertungen", icon: "Star", description: "Mitglieder bewerten Maavim Modding mit 1–5 Sternen und Kommentar – mit Durchschnitt und Verteilung.", schema: reviewsSchema },
   embeds: { label: "Embed-Nachrichten", icon: "PanelsTopLeft", description: "Gestaltete Nachrichten erstellen, senden und später bearbeiten.", schema: embedsSchema },
   statsChannels: { label: "Statistik-Kanäle", icon: "ChartNoAxesColumn", description: "Sprachkanäle, deren Name live Zahlen anzeigt (Mitglieder, Tickets …).", schema: statsChannelsSchema },
   tempChannels: { label: "Temporäre Kanäle", icon: "AudioLines", description: "„Join to create“: eigener Sprachkanal, der sich selbst wieder löscht.", schema: tempChannelsSchema },

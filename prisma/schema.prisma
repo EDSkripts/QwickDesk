@@ -1224,3 +1224,24 @@ model SuggestionVote {
   @@unique([suggestionId, userId])
   @@index([suggestionId])
 }
+
+/// Bewertung von Maavim Modding im Discord-Bewertungskanal – eine pro Person, änderbar
+model Review {
+  id         String   @id @default(cuid())
+  number     Int      @unique @default(autoincrement())
+  userId     String   @unique
+  userTag    String   @db.Text
+  avatarUrl  String?  @db.Text
+  rating     Int
+  comment    String   @db.Text
+  /// vom Team ausgeblendet: zählt nicht in den Durchschnitt, Nachricht wird entfernt
+  hidden     Boolean  @default(false)
+  staffReply String?  @db.Text
+  channelId  String?  @db.Text
+  messageId  String?  @db.Text
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  @@index([hidden, rating])
+  @@index([createdAt])
+}

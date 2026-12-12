@@ -13,6 +13,7 @@ import * as welcome from "./modules/welcome";
 import * as rr from "./modules/reaction-roles";
 import * as polls from "./modules/polls";
 import * as suggestions from "./modules/suggestions";
+import * as reviews from "./modules/reviews";
 import * as customCmds from "./modules/custom-commands";
 import * as moderation from "./modules/moderation";
 import * as antiRaid from "./modules/anti-raid";
@@ -85,6 +86,7 @@ async function route(i: Interaction) {
     if (scope === "poll" && action === "vote") return polls.onVote(i, a!, Number(b));
     if (scope === "sugg" && action === "vote") return suggestions.onVote(i, a!, b!);
     if (scope === "sugg" && action === "manage") return suggestions.onManage(i, a!);
+    if (scope === "rev" && action === "rate") return reviews.onRate(i, a!);
     if (scope === "captcha" && action === "start") return captcha.start(i);
     if (scope === "wait" && action === "take") return waitingRoom.take(i, a!);
     if (scope === "captcha" && action === "enter") return captcha.openModal(i, a!);
@@ -98,6 +100,7 @@ async function route(i: Interaction) {
   if (i.isModalSubmit()) {
     if (scope === "captcha" && action === "modal") return captcha.submit(i, a!);
     if (scope === "sugg" && action === "submit") return suggestions.onSubmit(i);
+    if (scope === "rev" && action === "submit") return reviews.onSubmit(i, a!);
     if (scope === "sugg" && action === "decide") return suggestions.onDecision(i, a!, b!);
     if (scope === "ticket" && action === "modal") return tickets.onTicketModal(i, a!);
     if (scope === "ticket" && action === "closemodal") return tickets.close(i, a, i.fields.getTextInputValue("reason") || null);
