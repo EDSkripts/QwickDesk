@@ -896,6 +896,8 @@ model DiscordSettings {
   logChannelId          String?   @db.Text
   supportRoleIds        Json      @default("[]")
   teamRoleIds           Json      @default("[]")
+  /// Rollen, die bei neuen Bewerbungen im Bewerbungskanal erwähnt werden
+  applicationPingRoleIds Json     @default("[]")
   panelChannelId        String?   @db.Text
   panelMessageId        String?   @db.Text
   panelTitle            String    @default("Support & Anliegen") @db.Text

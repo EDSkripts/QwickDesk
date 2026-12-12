@@ -24,7 +24,7 @@ export default async function DiscordSettingsPage() {
           ticketCategoryId: s?.ticketCategoryId ?? null, ticketLogChannelId: s?.ticketLogChannelId ?? null, transcriptChannelId: s?.transcriptChannelId ?? null,
           applicationChannelId: s?.applicationChannelId ?? null, notificationChannelId: s?.notificationChannelId ?? null, calendarChannelId: s?.calendarChannelId ?? null,
           announcementChannelId: s?.announcementChannelId ?? null, logChannelId: s?.logChannelId ?? null,
-          supportRoleIds: s?.supportRoleIds ?? [], teamRoleIds: s?.teamRoleIds ?? [],
+          supportRoleIds: s?.supportRoleIds ?? [], teamRoleIds: s?.teamRoleIds ?? [], applicationPingRoleIds: s?.applicationPingRoleIds ?? [],
           notifyTickets: s?.notifyTickets ?? true, notifyApplications: s?.notifyApplications ?? true, notifyEvents: s?.notifyEvents ?? true,
           notifyTasks: s?.notifyTasks ?? true, notifyAnnouncements: s?.notifyAnnouncements ?? true, dmApplicants: s?.dmApplicants ?? true,
         }}

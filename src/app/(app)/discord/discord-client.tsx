@@ -62,7 +62,7 @@ type Settings = {
   guildId: string | null; clientId: string | null; tokenMasked: string | null; envToken: boolean;
   ticketCategoryId: string | null; ticketLogChannelId: string | null; transcriptChannelId: string | null; applicationChannelId: string | null;
   notificationChannelId: string | null; calendarChannelId: string | null; announcementChannelId: string | null; logChannelId: string | null;
-  supportRoleIds: string[]; teamRoleIds: string[];
+  supportRoleIds: string[]; teamRoleIds: string[]; applicationPingRoleIds: string[];
   notifyTickets: boolean; notifyApplications: boolean; notifyEvents: boolean; notifyTasks: boolean; notifyAnnouncements: boolean; dmApplicants: boolean;
 };
 
@@ -83,6 +83,7 @@ export function DiscordSettingsForm({ s, channels, roles }: { s: Settings; chann
         for (const [k] of toggles) o[k] = fd.get(k) === "on" ? "true" : "";
         o.supportRoleIds = fd.getAll("supportRoleIds").map(String).join(",");
         o.teamRoleIds = fd.getAll("teamRoleIds").map(String).join(",");
+        o.applicationPingRoleIds = fd.getAll("applicationPingRoleIds").map(String).join(",");
         run(() => saveDiscordSettings(o as never), { onSuccess: () => { const t = form.querySelector<HTMLInputElement>("#botToken"); if (t) t.value = ""; } });
       }}
     >
@@ -117,6 +118,7 @@ export function DiscordSettingsForm({ s, channels, roles }: { s: Settings; chann
         <div className="grid gap-4 lg:grid-cols-2">
           <FormRow label="Support-Rollen (sehen alle Ticketkanäle)"><RolePicker name="supportRoleIds" roles={roles} value={s.supportRoleIds} /></FormRow>
           <FormRow label="Team-Rollen (dürfen Team-Befehle nutzen)"><RolePicker name="teamRoleIds" roles={roles} value={s.teamRoleIds} /></FormRow>
+          <FormRow label="Ping-Rollen bei neuen Bewerbungen" hint="Werden im Bewerbungskanal erwähnt, sobald eine Bewerbung eingeht."><RolePicker name="applicationPingRoleIds" roles={roles} value={s.applicationPingRoleIds} /></FormRow>
         </div>
       </Panel>
       <Panel title="Benachrichtigungen">

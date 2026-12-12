@@ -157,7 +157,11 @@ export async function postApplication(applicationId: string) {
   if (built.a.discordMessageId) return "bereits gepostet";
   const ch = await ctx.client!.channels.fetch(s.applicationChannelId).catch(() => null);
   if (!ch?.isSendable()) throw new Error("Bewerbungskanal nicht erreichbar");
-  const msg = await ch.send(built.payload);
+  const pings = s.applicationPingRoleIds.filter((id) => /^\d{17,20}$/.test(id));
+  const msg = await ch.send({
+    ...built.payload,
+    ...(pings.length ? { content: `${pings.map((id) => `<@&${id}>`).join(" ")} Neue Bewerbung eingegangen!`, allowedMentions: { roles: pings } } : {}),
+  });
   await db.application.update({ where: { id: applicationId }, data: { discordMessageId: msg.id, discordChannelId: ch.id } });
   return "gepostet";
 }

@@ -2,7 +2,7 @@ import type { Client, Guild } from "discord.js";
 import type { DiscordSettings as DiscordSettingsRow } from "@/generated/prisma/client";
 
 /** Wie von db geliefert: Rollenlisten als string[] (siehe stringLists in lib/server/db.ts). */
-type DiscordSettings = Omit<DiscordSettingsRow, "supportRoleIds" | "teamRoleIds"> & { supportRoleIds: string[]; teamRoleIds: string[] };
+type DiscordSettings = Omit<DiscordSettingsRow, "supportRoleIds" | "teamRoleIds" | "applicationPingRoleIds"> & { supportRoleIds: string[]; teamRoleIds: string[]; applicationPingRoleIds: string[] };
 import { db } from "@/lib/server/db";
 import { decryptSecret } from "@/lib/server/crypto";
 

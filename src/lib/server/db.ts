@@ -18,6 +18,7 @@ const stringLists = Prisma.defineExtension({
     discordSettings: {
       supportRoleIds: { needs: { supportRoleIds: true }, compute: (r) => list(r.supportRoleIds) },
       teamRoleIds: { needs: { teamRoleIds: true }, compute: (r) => list(r.teamRoleIds) },
+      applicationPingRoleIds: { needs: { applicationPingRoleIds: true }, compute: (r) => list(r.applicationPingRoleIds) },
     },
     customCommand: { allowedRoleIds: { needs: { allowedRoleIds: true }, compute: (r) => list(r.allowedRoleIds) } },
     poll: { options: { needs: { options: true }, compute: (r) => list(r.options) } },

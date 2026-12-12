@@ -22,7 +22,7 @@ export const saveDiscordSettings = secureAction(
     guildId: optId, clientId: optId,
     botToken: z.string().trim().max(200).optional(),
     ...Object.fromEntries(CHANNEL_KEYS.map((k) => [k, optId])) as Record<(typeof CHANNEL_KEYS)[number], typeof optId>,
-    supportRoleIds: idList, teamRoleIds: idList,
+    supportRoleIds: idList, teamRoleIds: idList, applicationPingRoleIds: idList,
     notifyTickets: bool, notifyApplications: bool, notifyEvents: bool, notifyTasks: bool, notifyAnnouncements: bool, dmApplicants: bool,
   }),
   async (input, user) => {
