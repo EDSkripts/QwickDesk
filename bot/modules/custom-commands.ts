@@ -9,6 +9,7 @@ import { COMMANDS } from "../commands";
 import { hex } from "./common";
 import { enabled } from "./state";
 import { AI_COMMAND, aiCommandEnabled } from "./ai";
+import { SUGGEST_COMMAND, suggestCommandEnabled } from "./suggestions";
 
 let lastHash = "";
 
@@ -20,6 +21,7 @@ export async function syncCommands(force = false) {
   const body = [
     ...COMMANDS,
     ...(aiCommandEnabled() ? [AI_COMMAND] : []),
+    ...(suggestCommandEnabled() ? [SUGGEST_COMMAND] : []),
     ...custom
       .filter((c) => !(RESERVED_COMMANDS as readonly string[]).includes(c.name))
       .map((c) => new SlashCommandBuilder().setName(c.name).setDescription(c.description.slice(0, 100)).setDMPermission(false).toJSON()),

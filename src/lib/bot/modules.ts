@@ -121,6 +121,22 @@ export const pollsSchema = z.object({
 
 export const embedsSchema = z.object({});
 
+export const suggestionsSchema = z.object({
+  /** Kanal, in dem Vorschläge gepostet werden */
+  channelId: optId,
+  /** Zu jedem Vorschlag einen Diskussions-Thread öffnen */
+  createThread: z.boolean().default(true),
+  /** Normale Nachrichten im Vorschlagskanal automatisch in Vorschläge umwandeln */
+  convertMessages: z.boolean().default(true),
+  /** Wartezeit zwischen zwei Vorschlägen derselben Person (Minuten) */
+  cooldownMin: z.number().int().min(0).max(1440).default(10),
+  minLength: z.number().int().min(0).max(500).default(20),
+  /** Ersteller per DM über Entscheidungen informieren */
+  dmAuthor: z.boolean().default(true),
+  /** Rollen, die in Discord über Vorschläge entscheiden dürfen (zusätzlich Bot-Rechte im Dashboard) */
+  managerRoleIds: ids,
+});
+
 export const statsChannelsSchema = z.object({
   intervalMin: z.number().int().min(10).max(1440).default(10),
   channels: z.array(z.object({
@@ -301,6 +317,7 @@ export const MODULES = {
   customCommands: { label: "Benutzerdefinierte Befehle", icon: "SquareTerminal", description: "Eigene Slash-Befehle mit Text- oder Embed-Antwort.", schema: customCommandsSchema },
   invites: { label: "Einladungsnachverfolgung", icon: "UserPlus", description: "Wer hat wen eingeladen – mit Rangliste und Fake-Erkennung.", schema: invitesSchema },
   polls: { label: "Umfragen", icon: "Vote", description: "Umfragen mit Live-Ergebnis, Mehrfachauswahl und Enddatum.", schema: pollsSchema },
+  suggestions: { label: "Vorschläge", icon: "Lightbulb", description: "Mitglieder reichen Ideen ein, die Community stimmt mit 👍/👎 ab, das Team entscheidet.", schema: suggestionsSchema },
   embeds: { label: "Embed-Nachrichten", icon: "PanelsTopLeft", description: "Gestaltete Nachrichten erstellen, senden und später bearbeiten.", schema: embedsSchema },
   statsChannels: { label: "Statistik-Kanäle", icon: "ChartNoAxesColumn", description: "Sprachkanäle, deren Name live Zahlen anzeigt (Mitglieder, Tickets …).", schema: statsChannelsSchema },
   tempChannels: { label: "Temporäre Kanäle", icon: "AudioLines", description: "„Join to create“: eigener Sprachkanal, der sich selbst wieder löscht.", schema: tempChannelsSchema },

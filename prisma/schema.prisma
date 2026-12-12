@@ -1164,3 +1164,50 @@ model AiChatLog {
   @@index([discordUserId, createdAt])
   @@index([createdAt])
 }
+
+// ───────────── Vorschläge (Community) ─────────────
+
+enum SuggestionStatus {
+  OPEN
+  REVIEW
+  PLANNED
+  ACCEPTED
+  REJECTED
+  DONE
+}
+
+model Suggestion {
+  id           String           @id @default(cuid())
+  number       Int              @unique @default(autoincrement())
+  title        String           @db.Text
+  content      String           @db.Text
+  authorId     String
+  authorTag    String           @db.Text
+  status       SuggestionStatus @default(OPEN)
+  staffNote    String?          @db.Text
+  decidedByTag String?          @db.Text
+  decidedAt    DateTime?
+  channelId    String?          @db.Text
+  messageId    String?          @db.Text
+  threadId     String?          @db.Text
+  createdAt    DateTime         @default(now())
+  updatedAt    DateTime         @updatedAt
+  votes        SuggestionVote[]
+
+  @@index([status])
+  @@index([authorId])
+  @@index([createdAt])
+}
+
+model SuggestionVote {
+  id           String     @id @default(cuid())
+  suggestionId String
+  suggestion   Suggestion @relation(fields: [suggestionId], references: [id], onDelete: Cascade)
+  userId       String
+  /// +1 dafür, -1 dagegen
+  value        Int
+  createdAt    DateTime   @default(now())
+
+  @@unique([suggestionId, userId])
+  @@index([suggestionId])
+}

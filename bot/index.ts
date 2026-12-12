@@ -12,6 +12,7 @@ import { onModulesReloaded, reloadModuleState } from "./modules/state";
 import * as welcome from "./modules/welcome";
 import * as rr from "./modules/reaction-roles";
 import * as polls from "./modules/polls";
+import * as suggestions from "./modules/suggestions";
 import * as customCmds from "./modules/custom-commands";
 import * as moderation from "./modules/moderation";
 import * as antiRaid from "./modules/anti-raid";
@@ -60,6 +61,7 @@ const COMMANDS: Record<string, (i: import("discord.js").ChatInputCommandInteract
   "system-status": (i) => team.systemStatusCommand(i),
   setup: (i) => team.setupCommand(i),
   umfrage: (i) => polls.command(i),
+  vorschlag: (i) => suggestions.command(i),
   invites: (i) => invites.command(i),
   frage: (i) => ai.command(i),
   ...Object.fromEntries(moderation.MOD_COMMANDS.map((n) => [n, (i: import("discord.js").ChatInputCommandInteraction) => moderation.command(i)])),
@@ -76,10 +78,13 @@ async function route(i: Interaction) {
     if (scope === "ticket" && action === "open") return tickets.onCategorySelected(i);
     if (scope === "app" && action === "position") return apps.onPositionSelected(i);
     if (scope === "rr" && action === "sel") return rr.onSelect(i, a!);
+    if (scope === "sugg" && action === "status") return suggestions.onStatusSelected(i, a!);
   }
   if (i.isButton()) {
     if (scope === "rr" && action === "btn") return rr.onButton(i, a!, b!);
     if (scope === "poll" && action === "vote") return polls.onVote(i, a!, Number(b));
+    if (scope === "sugg" && action === "vote") return suggestions.onVote(i, a!, b!);
+    if (scope === "sugg" && action === "manage") return suggestions.onManage(i, a!);
     if (scope === "captcha" && action === "start") return captcha.start(i);
     if (scope === "wait" && action === "take") return waitingRoom.take(i, a!);
     if (scope === "captcha" && action === "enter") return captcha.openModal(i, a!);
@@ -92,6 +97,8 @@ async function route(i: Interaction) {
   }
   if (i.isModalSubmit()) {
     if (scope === "captcha" && action === "modal") return captcha.submit(i, a!);
+    if (scope === "sugg" && action === "submit") return suggestions.onSubmit(i);
+    if (scope === "sugg" && action === "decide") return suggestions.onDecision(i, a!, b!);
     if (scope === "ticket" && action === "modal") return tickets.onTicketModal(i, a!);
     if (scope === "ticket" && action === "closemodal") return tickets.close(i, a, i.fields.getTextInputValue("reason") || null);
     if (scope === "app" && action === "modal") return apps.onApplicationModal(i, a!, Number(b));
@@ -120,6 +127,7 @@ client.on(Events.MessageCreate, (m) => {
     if (await honeypot.onMessage(m)) return;
     if (await moderation.filterMessage(m)) return;
     if (await antiRaid.onMessage(m)) return;
+    if (await suggestions.onMessage(m)) return;
     if (await automations.onMessage(m)) return;
     await ai.onMessage(m).catch((e) => recordError("bot", e, "KI-Assistent"));
   })().catch((e) => recordError("bot", e, "Nachrichten-Module"));

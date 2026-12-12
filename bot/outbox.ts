@@ -10,6 +10,7 @@ import { reloadModuleState } from "./modules/state";
 import * as rr from "./modules/reaction-roles";
 import { sendEmbed } from "./modules/embeds";
 import * as polls from "./modules/polls";
+import * as suggestions from "./modules/suggestions";
 import { syncCommands } from "./modules/custom-commands";
 import * as moderation from "./modules/moderation";
 import * as captcha from "./modules/captcha";
@@ -64,6 +65,8 @@ const HANDLERS: Record<string, (p: P) => Promise<string | void>> = {
   "stats.refresh": async () => { await stats.tick(true); return "aktualisiert"; },
   "poll.publish": async (p) => polls.publish(String(p.pollId)),
   "poll.render": async (p) => polls.publish(String(p.pollId)),
+  "suggestion.render": async (p) => suggestions.afterDecision(String(p.suggestionId), p.notify === true),
+  "suggestion.delete": async (p) => suggestions.removeMessage(p as never),
   "rr.publish": async (p) => rr.publish(String(p.panelId)),
   "embed.send": async (p) => sendEmbed(String(p.embedId)),
   "message.delete": async (p) => {

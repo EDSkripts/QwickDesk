@@ -8,6 +8,7 @@ export const MODULE_ROUTES: Record<ModuleKey, string> = {
   customCommands: "/bot/commands",
   invites: "/bot/invites",
   polls: "/bot/polls",
+  suggestions: "/bot/suggestions",
   embeds: "/bot/embeds",
   statsChannels: "/bot/stats",
   tempChannels: "/bot/temp-channels",
