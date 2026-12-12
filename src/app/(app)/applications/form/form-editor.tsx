@@ -4,13 +4,14 @@ import { useState } from "react";
 import { ArrowDown, ArrowUp, Pencil, Plus, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
 import { Switch } from "@/components/ui/switch";
 import { ConfirmButton, FormDialog, FormRow, NativeSelect } from "@/components/common/form";
 import { formObject, useAction } from "@/components/common/use-action";
 import { Panel, Pill } from "@/components/common/page";
 import { deletePosition, deleteQuestion, moveQuestion, savePosition, saveQuestion } from "../actions";
 
-type Position = { id: string; key: string; name: string; description: string | null; discordRoleId: string | null; active: boolean; count: number };
+type Position = { id: string; key: string; name: string; description: string | null; requirements: string | null; discordRoleId: string | null; active: boolean; count: number };
 type Question = {
   id: string; label: string; placeholder: string | null; type: "SHORT_TEXT" | "LONG_TEXT" | "NUMBER" | "SELECT"; required: boolean; options: string[];
   minLength: number | null; maxLength: number | null; positionId: string | null; active: boolean;
@@ -89,6 +90,7 @@ export function FormEditor({ positions, questions }: { positions: Position[]; qu
           <FormRow label="Schlüssel" htmlFor="key" hint="intern, z. B. supporter"><Input id="key" name="key" defaultValue={editingPos?.key} required pattern="[a-z0-9-]{2,32}" /></FormRow>
         </div>
         <FormRow label="Beschreibung" htmlFor="description"><Input id="description" name="description" defaultValue={editingPos?.description ?? ""} maxLength={300} /></FormRow>
+        <FormRow label="Bewerbungskriterien" htmlFor="requirements" hint="Eine Anforderung pro Zeile – wird Bewerbern auf der Webseite angezeigt."><Textarea id="requirements" name="requirements" defaultValue={editingPos?.requirements ?? ""} maxLength={2000} rows={5} placeholder={"Mindestens 16 Jahre alt\nGute Deutschkenntnisse"} /></FormRow>
         <FormRow label="Discord-Rollen-ID bei Annahme (optional)" htmlFor="discordRoleId"><Input id="discordRoleId" name="discordRoleId" defaultValue={editingPos?.discordRoleId ?? ""} inputMode="numeric" /></FormRow>
         <label className="flex items-center gap-3 text-sm"><Switch name="active" defaultChecked={editingPos?.active ?? true} /> Nimmt Bewerbungen an</label>
       </FormDialog>

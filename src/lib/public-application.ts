@@ -5,10 +5,12 @@ import { z } from "zod";
  * Reine Logik ohne Datenbank – testbar und von der Server-Action genutzt.
  */
 export const DISCORD_NAME = /^(?:[a-z0-9_.]{2,32}|[^\s#@:`]{2,32}#\d{4})$/i;
+/** Discord-ID (Snowflake): 17–20 Ziffern */
+export const DISCORD_ID = /^\d{17,20}$/;
 
 export const publicApplicationSchema = z.object({
   positionId: z.string().min(1, "Bitte eine Position wählen.").max(40),
-  discord: z.string().trim().transform((s) => s.replace(/^@/, "")).pipe(z.string().regex(DISCORD_NAME, "Bitte gib deinen Discord-Benutzernamen an, z. B. maxmuster.")),
+  discordId: z.string().trim().transform((s) => s.replace(/[<@!>\s]/g, "")).pipe(z.string().regex(DISCORD_ID, "Bitte gib deine Discord-ID ein – sie besteht aus 17 bis 20 Ziffern (nicht dein Benutzername).")),
   consent: z.literal(true, { error: "Bitte stimme der Verarbeitung deiner Angaben zu." }),
   /** Honeypot: für Menschen unsichtbar – ist es ausgefüllt, war es ein Bot. */
   website: z.string().max(0).optional().or(z.literal("")),
@@ -41,7 +43,8 @@ export const statusLookupSchema = z.object({
     if (n === null) ctx.addIssue({ code: "custom", message: "Bitte gib deine Bewerbungsnummer ein, z. B. B-0001." });
     return n ?? 0;
   }),
-  discord: publicApplicationSchema.shape.discord,
+  /** Discord-ID oder Discord-Benutzername */
+  discord: z.string().trim().transform((s) => s.replace(/^@/, "").replace(/[<@!>\s]/g, "")).pipe(z.string().regex(DISCORD_NAME, "Bitte gib deine Discord-ID oder deinen Discord-Namen ein.")),
 });
 
 /** Schritte, die der Bewerber sieht – interne Details (Notizen, Bewertungen, Begründungen) bleiben verborgen. */

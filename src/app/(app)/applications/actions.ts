@@ -7,7 +7,8 @@ import { actorOf, hasPerm } from "@/lib/auth/dal";
 import { db } from "@/lib/server/db";
 import { recordEvent } from "@/lib/server/events";
 import { enqueueDiscord } from "@/lib/server/notify";
-import { applicationNo } from "@/lib/format";
+import { applicationNo, ticketNo } from "@/lib/format";
+import { TicketError, createTicket } from "@/lib/services/tickets";
 import { ApplicationError, addApplicationNote, anonymizeApplication, assignApplication, setApplicationStatus } from "@/lib/services/applications";
 
 async function wrap<T>(fn: () => Promise<T>) {
@@ -75,6 +76,7 @@ const positionSchema = z.object({
   key: z.string().trim().toLowerCase().regex(/^[a-z0-9-]{2,32}$/, "Schlüssel: 2–32 Zeichen a–z, 0–9, -"),
   name: z.string().trim().min(2).max(60),
   description: z.string().trim().max(300).optional(),
+  requirements: z.string().trim().max(2000).optional(),
   discordRoleId: z.string().trim().regex(/^\d{17,20}$/, "Ungültige Rollen-ID").optional(),
   active: z.coerce.boolean().default(false),
 });
@@ -82,7 +84,7 @@ const positionSchema = z.object({
 export const savePosition = secureAction("applications.configure", positionSchema, async (input, user) => {
   const dup = await db.applicationPosition.findFirst({ where: { key: input.key, ...(input.id ? { id: { not: input.id } } : {}) } });
   if (dup) throw new ActionError("Dieser Schlüssel ist bereits vergeben.");
-  const data = { key: input.key, name: input.name, description: input.description ?? null, discordRoleId: input.discordRoleId ?? null, active: input.active };
+  const data = { key: input.key, name: input.name, description: input.description ?? null, requirements: input.requirements?.split(/\r?\n/).map((l) => l.trim().replace(/^[-•*]\s*/, "")).filter(Boolean).join("\n") || null, discordRoleId: input.discordRoleId ?? null, active: input.active };
   await db.$transaction(async (tx) => {
     const p = input.id
       ? await tx.applicationPosition.update({ where: { id: input.id }, data })
@@ -191,3 +193,32 @@ export const scheduleInterview = secureAction(
     return { ok: true, data: { eventId: ev.id }, message: "Gespräch im Kalender eingetragen." };
   },
 );
+
+/** Ticket mit dem Bewerber öffnen – der Bot legt einen privaten Ticketkanal mit Bewerber und Team an. */
+export const openApplicantTicket = secureAction("applications.edit", z.object({ applicationId: z.string() }), async ({ applicationId }, user) => {
+  if (!hasPerm(user, "tickets.edit")) throw new ActionError("Dafür brauchst du zusätzlich das Recht, Tickets zu erstellen.");
+  const app = await db.application.findUnique({ where: { id: applicationId }, include: { jobPosition: { select: { name: true } } } });
+  if (!app || app.anonymizedAt) throw new ActionError("Bewerbung nicht gefunden.");
+  if (!app.applicantDiscordId) throw new ActionError("Zu dieser Bewerbung ist keine Discord-ID hinterlegt – ein Ticket ist nicht möglich.");
+  const no = applicationNo(app.number);
+  const existing = await db.ticket.findFirst({
+    where: { creatorDiscordId: app.applicantDiscordId, subject: { startsWith: `Bewerbung ${no}` }, status: { in: ["OPEN", "IN_PROGRESS", "WAITING"] } },
+    select: { number: true },
+  });
+  if (existing) return { ok: true, data: { number: existing.number }, message: "Es gibt schon ein offenes Ticket zu dieser Bewerbung." };
+
+  const category =
+    (await db.ticketCategory.findFirst({ where: { key: "application", active: true } })) ??
+    (await db.ticketCategory.findFirst({ where: { key: "general", active: true } })) ??
+    (await db.ticketCategory.findFirst({ where: { active: true }, orderBy: { position: "asc" } }));
+  if (!category) throw new ActionError("Es gibt keine aktive Ticketkategorie.");
+
+  const t = await createTicket({
+    categoryId: category.id,
+    subject: `Bewerbung ${no} – ${app.jobPosition.name}`,
+    description: `Hallo ${app.applicantName}, wir haben ein paar Fragen zu deiner Bewerbung ${no} als ${app.jobPosition.name}. Bitte antworte hier im Ticket.`,
+    creatorDiscordId: app.applicantDiscordId, creatorName: app.applicantName, source: "WEB", actor: actorOf(user),
+  }).catch((e) => { if (e instanceof TicketError) throw new ActionError(e.message); throw e; });
+  await addApplicationNote({ applicationId, content: `Ticket ${ticketNo(t.number)} mit dem Bewerber geöffnet.`, actor: actorOf(user), source: "WEB" });
+  return { ok: true, data: { number: t.number }, message: `Ticket ${ticketNo(t.number)} geöffnet – der Bot legt den Kanal an.` };
+});

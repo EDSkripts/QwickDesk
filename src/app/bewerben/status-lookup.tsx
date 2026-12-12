@@ -21,12 +21,12 @@ export function StatusLookup({ initialNumber = "" }: { initialNumber?: string })
   return (
     <div className="nx-card p-5 sm:p-6">
       <h2 className="flex items-center gap-2 font-medium"><Search className="size-4" /> Bewerbungsstand prüfen</h2>
-      <p className="mt-1 text-sm text-muted-foreground">Gib deine Bewerbungsnummer und deinen Discord-Namen ein, den du bei der Bewerbung angegeben hast.</p>
+      <p className="mt-1 text-sm text-muted-foreground">Gib deine Bewerbungsnummer und deine Discord-ID (oder deinen Discord-Benutzernamen) ein.</p>
       <form action={action} className="mt-4 flex flex-col gap-2 sm:flex-row">
         <label className="sr-only" htmlFor="st-number">Bewerbungsnummer</label>
-        <Input id="st-number" name="number" defaultValue={v.number} required maxLength={20} autoComplete="off" spellCheck={false} placeholder="Bewerbungsnummer, z. B. B-0001" className="h-10 sm:w-56" key={`n${state?.result?.number ?? ""}${v.number}`} />
-        <label className="sr-only" htmlFor="st-discord">Discord-Name</label>
-        <Input id="st-discord" name="discord" defaultValue={v.discord} required maxLength={40} autoComplete="off" spellCheck={false} placeholder="Discord-Name" className="h-10 flex-1" key={`d${v.discord}`} />
+        <Input id="st-number" name="number" defaultValue={v.number} required maxLength={20} autoComplete="off" spellCheck={false} placeholder="Nummer, z. B. B-0001" className="h-10 sm:w-56" key={`n${state?.result?.number ?? ""}${v.number}`} />
+        <label className="sr-only" htmlFor="st-discord">Discord-ID oder Discord-Name</label>
+        <Input id="st-discord" name="discord" defaultValue={v.discord} required maxLength={40} autoComplete="off" spellCheck={false} placeholder="Discord-ID oder Discord-Name" className="h-10 flex-1" key={`d${v.discord}`} />
         <Button type="submit" disabled={pending} className="h-10 rounded-full px-5">
           {pending ? <Loader2 className="animate-spin" /> : <Search />} Suchen
         </Button>

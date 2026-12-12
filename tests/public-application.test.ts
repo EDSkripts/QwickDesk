@@ -1,20 +1,17 @@
 import { describe, expect, it } from "vitest";
 import { answersFromForm, isHoneypotFilled, publicApplicationSchema } from "@/lib/public-application";
 
-const base = { positionId: "pos1", discord: "maxmuster", consent: true, website: "" };
+const base = { positionId: "pos1", discordId: "123456789012345678", consent: true, website: "" };
 
 describe("publicApplicationSchema", () => {
-  it("akzeptiert gültige Angaben und entfernt ein führendes @", () => {
-    expect(publicApplicationSchema.parse(base).discord).toBe("maxmuster");
-    expect(publicApplicationSchema.parse({ ...base, discord: "@max.muster_1" }).discord).toBe("max.muster_1");
-    expect(publicApplicationSchema.safeParse({ ...base, discord: "Max#1234" }).success).toBe(true);
+  it("akzeptiert eine Discord-ID, auch als Erwähnung kopiert", () => {
+    expect(publicApplicationSchema.parse(base).discordId).toBe("123456789012345678");
+    expect(publicApplicationSchema.parse({ ...base, discordId: " <@!123456789012345678> " }).discordId).toBe("123456789012345678");
   });
 
-  it("verlangt Einwilligung und gültigen Discord-Namen", () => {
+  it("verlangt Einwilligung und eine echte Discord-ID statt eines Namens", () => {
     expect(publicApplicationSchema.safeParse({ ...base, consent: false }).success).toBe(false);
-    expect(publicApplicationSchema.safeParse({ ...base, discord: "a" }).success).toBe(false);
-    expect(publicApplicationSchema.safeParse({ ...base, discord: "max muster" }).success).toBe(false);
-    expect(publicApplicationSchema.safeParse({ ...base, discord: "https://evil.example" }).success).toBe(false);
+    for (const id of ["maxmuster", "12345", "123456789012345678901", "12345678901234567a", "https://evil.example"]) expect(publicApplicationSchema.safeParse({ ...base, discordId: id }).success, id).toBe(false);
   });
 });
 
@@ -42,6 +39,7 @@ describe("Bewerbungsstand-Abfrage", () => {
   it("braucht Nummer und gültigen Discord-Namen", async () => {
     const { statusLookupSchema } = await import("@/lib/public-application");
     expect(statusLookupSchema.parse({ number: "B-0012", discord: "@MaxMuster" })).toEqual({ number: 12, discord: "MaxMuster" });
+    expect(statusLookupSchema.parse({ number: "12", discord: "123456789012345678" }).discord).toBe("123456789012345678");
     expect(statusLookupSchema.safeParse({ number: "xyz", discord: "maxmuster" }).success).toBe(false);
     expect(statusLookupSchema.safeParse({ number: "B-0001", discord: "a" }).success).toBe(false);
   });

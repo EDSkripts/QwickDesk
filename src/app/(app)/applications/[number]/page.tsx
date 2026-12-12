@@ -88,9 +88,9 @@ export default async function ApplicationDetailPage({ params }: PageArgs<{ numbe
 
         <div className="space-y-5">
           <ApplicationSidebar
-            app={{ id: app.id, number: app.number, status: app.status, assigneeId: app.assigneeId, anonymized: !!app.anonymizedAt }}
+            app={{ id: app.id, number: app.number, status: app.status, assigneeId: app.assigneeId, anonymized: !!app.anonymizedAt, discordId: app.applicantDiscordId }}
             staff={staff.map((s) => ({ id: s.id, name: displayName(s) }))}
-            perms={{ edit: hasPerm(user, "applications.edit"), decide: hasPerm(user, "applications.decide") }}
+            perms={{ edit: hasPerm(user, "applications.edit"), decide: hasPerm(user, "applications.decide"), ticket: hasPerm(user, "applications.edit") && hasPerm(user, "tickets.edit") }}
           />
           <Panel title="Bewerber">
             <div className="grid gap-3 text-sm">

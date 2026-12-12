@@ -20,7 +20,7 @@ export default async function ApplicationFormPage() {
         description="Diese Fragen stellt der Bot beim Befehl /bewerbung in Discord-Formularen (max. 5 Felder pro Schritt, mehrere Schritte werden automatisch gebildet)."
       />
       <FormEditor
-        positions={positions.map((p) => ({ id: p.id, key: p.key, name: p.name, description: p.description, discordRoleId: p.discordRoleId, active: p.active, count: p._count.applications }))}
+        positions={positions.map((p) => ({ id: p.id, key: p.key, name: p.name, description: p.description, requirements: p.requirements, discordRoleId: p.discordRoleId, active: p.active, count: p._count.applications }))}
         questions={questions.map((q) => ({ id: q.id, label: q.label, placeholder: q.placeholder, type: q.type, required: q.required, options: q.options, minLength: q.minLength, maxLength: q.maxLength, positionId: q.positionId, active: q.active }))}
       />
     </>

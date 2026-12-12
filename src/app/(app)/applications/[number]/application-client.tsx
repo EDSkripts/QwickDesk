@@ -1,7 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import { BadgeCheck, BadgeX, CalendarPlus, EyeOff, Hourglass, Pause, StickyNote, Trash2 } from "lucide-react";
+import { BadgeCheck, BadgeX, CalendarPlus, EyeOff, Hourglass, LifeBuoy, Pause, StickyNote, Trash2 } from "lucide-react";
+import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -10,7 +11,7 @@ import { useAction } from "@/components/common/use-action";
 import { Field, Panel } from "@/components/common/page";
 import { LABELS } from "@/lib/format";
 import {
-  addApplicationNoteAction, anonymizeApplicationAction, assignApplicationAction, deleteApplication, scheduleInterview, setApplicationStatusAction,
+  addApplicationNoteAction, anonymizeApplicationAction, openApplicantTicket, assignApplicationAction, deleteApplication, scheduleInterview, setApplicationStatusAction,
 } from "../actions";
 
 type Status = "NEW" | "IN_REVIEW" | "INTERVIEW" | "ACCEPTED" | "REJECTED" | "ON_HOLD";
@@ -30,11 +31,12 @@ export function ApplicationNotes({ applicationId, canAdd }: { applicationId: str
 }
 
 export function ApplicationSidebar({ app, staff, perms }: {
-  app: { id: string; number: number; status: Status; assigneeId: string | null; anonymized: boolean };
+  app: { id: string; number: number; status: Status; assigneeId: string | null; anonymized: boolean; discordId: string | null };
   staff: { id: string; name: string }[];
-  perms: { edit: boolean; decide: boolean };
+  perms: { edit: boolean; decide: boolean; ticket: boolean };
 }) {
   const { run, pending } = useAction();
+  const router = useRouter();
   const [decision, setDecision] = useState<"ACCEPTED" | "REJECTED" | null>(null);
   const [interview, setInterview] = useState(false);
   const [del, setDel] = useState(false);
@@ -60,6 +62,12 @@ export function ApplicationSidebar({ app, staff, perms }: {
             <Button variant="secondary" disabled={pending} onClick={() => setInterview(true)}><CalendarPlus /> Gespräch planen</Button>
             {app.status !== "ON_HOLD" && <Button variant="ghost" disabled={pending} onClick={() => setStatus("ON_HOLD")}><Pause /> Zurückstellen</Button>}
           </div>
+        )}
+        {perms.ticket && app.discordId && (
+          <Button variant="secondary" className="w-full" disabled={pending}
+            onClick={() => run(() => openApplicantTicket({ applicationId: app.id }), { onSuccess: (r) => { const n = (r as { data?: { number?: number } }).data?.number; if (n) router.push(`/tickets/${n}`); } })}>
+            <LifeBuoy /> Ticket mit Bewerber öffnen
+          </Button>
         )}
         {perms.decide && final && (
           <Button variant="secondary" className="w-full" disabled={pending} onClick={() => setStatus("IN_REVIEW")}>Entscheidung zurücknehmen</Button>

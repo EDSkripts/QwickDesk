@@ -4,15 +4,16 @@ import { db } from "@/lib/server/db";
 import { rateLimit } from "@/lib/server/rate-limit";
 import { requestMeta } from "@/lib/auth/session";
 import { ApplicationError, submitApplication } from "@/lib/services/applications";
+import { DiscordCheckUnavailable, fetchGuildMember } from "@/lib/server/discord-member";
 import { applicationNo } from "@/lib/format";
 import { answersFromForm, isHoneypotFilled, publicApplicationSchema, statusLookupSchema } from "@/lib/public-application";
 
-export type ApplyState = { error?: string; values?: Record<string, string>; attempt?: number; done?: { number: string; position: string } } | undefined;
+export type ApplyState = { error?: string; values?: Record<string, string>; attempt?: number; done?: { number: string; position: string; discord?: string } } | undefined;
 
 /** Eingaben zurückgeben, damit das Formular nach einem Fehler nicht leer ist (React setzt Formulare nach dem Absenden zurück). */
 function keep(formData: FormData, error: string): ApplyState {
   const values: Record<string, string> = {};
-  for (const [k, v] of formData.entries()) if (typeof v === "string" && (k === "discord" || k === "consent" || k.startsWith("q_"))) values[k] = v.slice(0, 4000);
+  for (const [k, v] of formData.entries()) if (typeof v === "string" && (k === "discordId" || k === "consent" || k === "requirements" || k.startsWith("q_"))) values[k] = v.slice(0, 4000);
   return { error, values, attempt: Date.now() };
 }
 
@@ -24,25 +25,37 @@ export async function applyAction(_prev: ApplyState, formData: FormData): Promis
 
   const parsed = publicApplicationSchema.safeParse({
     positionId: formData.get("positionId"),
-    discord: formData.get("discord"),
+    discordId: formData.get("discordId"),
     consent: formData.get("consent") === "on",
     website: "",
   });
   if (!parsed.success) return keep(formData, parsed.error.issues[0].message);
-  const { positionId, discord } = parsed.data;
-  const tag = discord.toLowerCase();
+  const { positionId, discordId } = parsed.data;
+  const position = await db.applicationPosition.findFirst({ where: { id: positionId, active: true }, select: { requirements: true } });
+  if (!position) return keep(formData, "Diese Position nimmt gerade keine Bewerbungen an.");
+  if (position.requirements?.trim() && formData.get("requirements") !== "on") return keep(formData, "Bitte bestätige, dass du die Bewerbungskriterien erfüllst.");
 
   const { ip } = await requestMeta();
-  const [ipLimit, tagLimit] = await Promise.all([rateLimit(`apply:ip:${ip}`, 5, 60 * 60), rateLimit(`apply:tag:${tag}`, 3, 24 * 60 * 60)]);
-  if (!ipLimit.ok || !tagLimit.ok) return keep(formData, "Zu viele Bewerbungen in kurzer Zeit. Bitte versuche es später noch einmal.");
+  const [ipLimit, idLimit] = await Promise.all([rateLimit(`apply:ip:${ip}`, 5, 60 * 60), rateLimit(`apply:id:${discordId}`, 3, 24 * 60 * 60)]);
+  if (!ipLimit.ok || !idLimit.ok) return keep(formData, "Zu viele Bewerbungen in kurzer Zeit. Bitte versuche es später noch einmal.");
 
-  const open = await db.application.findFirst({ where: { applicantDiscordTag: tag, positionId, status: { in: [...OPEN] } }, include: { jobPosition: true } });
-  if (open) return keep(formData, `Für diesen Discord-Namen gibt es bereits eine offene Bewerbung (${applicationNo(open.number)}) als ${open.jobPosition.name}.`);
+  // Nur Mitglieder unseres Discord-Servers – sonst kann das Team kein Ticket mit dir öffnen.
+  let member;
+  try {
+    member = await fetchGuildMember(discordId);
+  } catch (e) {
+    if (e instanceof DiscordCheckUnavailable) return keep(formData, "Deine Discord-Mitgliedschaft konnte gerade nicht geprüft werden. Bitte versuche es in ein paar Minuten noch einmal.");
+    throw e;
+  }
+  if (!member) return keep(formData, "Mit dieser Discord-ID bist du nicht auf unserem Discord-Server. Tritt zuerst dem Server bei und prüfe, ob du deine eigene ID kopiert hast.");
+
+  const open = await db.application.findFirst({ where: { applicantDiscordId: discordId, positionId, status: { in: [...OPEN] } }, include: { jobPosition: true } });
+  if (open) return keep(formData, `Du hast bereits eine offene Bewerbung (${applicationNo(open.number)}) als ${open.jobPosition.name}.`);
 
   try {
-    const app = await submitApplication({ positionId, applicantName: discord, applicantDiscordTag: tag, answers: answersFromForm(formData.entries()), source: "WEB" });
+    const app = await submitApplication({ positionId, applicantName: member.displayName, applicantDiscordId: member.id, applicantDiscordTag: member.username.toLowerCase(), answers: answersFromForm(formData.entries()), source: "WEB" });
     const pos = await db.applicationPosition.findUnique({ where: { id: positionId }, select: { name: true } });
-    return { done: { number: applicationNo(app.number), position: pos?.name ?? "" } };
+    return { done: { number: applicationNo(app.number), position: pos?.name ?? "", discord: member.username } };
   } catch (e) {
     if (e instanceof ApplicationError) return keep(formData, e.message);
     throw e;
@@ -53,7 +66,7 @@ export type StatusState =
   | { error?: string; values?: { number: string; discord: string }; result?: { number: string; position: string; status: string; submittedAt: string; updatedAt: string } }
   | undefined;
 
-const NOT_FOUND = "Keine Bewerbung mit dieser Nummer und diesem Discord-Namen gefunden. Bitte prüfe beide Angaben.";
+const NOT_FOUND = "Keine Bewerbung mit dieser Nummer und dieser Discord-ID bzw. diesem Discord-Namen gefunden. Bitte prüfe beide Angaben.";
 
 /** Bewerbungsstand abfragen – nur mit Nummer UND passendem Discord-Namen, damit niemand fremde Bewerbungen durchprobieren kann. */
 export async function statusAction(_prev: StatusState, formData: FormData): Promise<StatusState> {
@@ -66,8 +79,9 @@ export async function statusAction(_prev: StatusState, formData: FormData): Prom
   if (!limit.ok) return { error: "Zu viele Abfragen in kurzer Zeit. Bitte versuche es später noch einmal.", values };
 
   const app = await db.application.findUnique({ where: { number: parsed.data.number }, include: { jobPosition: { select: { name: true } } } });
-  const tag = parsed.data.discord.toLowerCase();
-  if (!app || app.anonymizedAt || (app.applicantDiscordTag ?? "").toLowerCase() !== tag) return { error: NOT_FOUND, values };
+  const who = parsed.data.discord.toLowerCase();
+  const matches = !!app && !app.anonymizedAt && (app.applicantDiscordId === who || (app.applicantDiscordTag ?? "").toLowerCase() === who);
+  if (!app || !matches) return { error: NOT_FOUND, values };
   return {
     values,
     result: { number: applicationNo(app.number), position: app.jobPosition.name, status: app.status, submittedAt: app.submittedAt.toISOString(), updatedAt: app.updatedAt.toISOString() },

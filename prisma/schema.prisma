@@ -473,6 +473,8 @@ model ApplicationPosition {
   key           String                @unique
   name          String                @db.Text
   description   String?               @db.Text
+  /// Bewerbungskriterien, eine pro Zeile – öffentlich auf /bewerben sichtbar
+  requirements  String?               @db.Text
   active        Boolean               @default(true)
   discordRoleId String?               @db.Text
   position      Int                   @default(0)

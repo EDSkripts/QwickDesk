@@ -12,7 +12,7 @@ import { applyAction, type ApplyState } from "./actions";
 
 type Q = { id: string; label: string; placeholder: string | null; type: string; required: boolean; options: string[]; minLength: number | null; maxLength: number | null };
 
-export function ApplyForm({ positionId, questions, retentionDays }: { positionId: string; questions: Q[]; retentionDays: number }) {
+export function ApplyForm({ positionId, questions, retentionDays, hasRequirements = false }: { positionId: string; questions: Q[]; retentionDays: number; hasRequirements?: boolean }) {
   const [state, action, pending] = useActionState<ApplyState, FormData>(applyAction, undefined);
   const v = state?.values ?? {};
 
@@ -28,7 +28,7 @@ export function ApplyForm({ positionId, questions, retentionDays }: { positionId
           </p>
         )}
         <p className="mt-2 max-w-sm text-sm text-muted-foreground">Das Team schaut sie sich an und meldet sich über Discord bei dir.</p>
-        {state.done.number !== "—" && <p className="mt-2 max-w-sm text-sm text-muted-foreground">Notiere dir deine Nummer – damit kannst du den Stand deiner Bewerbung jederzeit hier auf der Seite abfragen.</p>}
+        {state.done.number !== "—" && <p className="mt-2 max-w-sm text-sm text-muted-foreground">Notiere dir deine Nummer – zusammen mit deiner Discord-ID kannst du den Stand deiner Bewerbung jederzeit hier auf der Seite abfragen.</p>}
         <div className="mt-6 flex flex-wrap justify-center gap-2">
           {state.done.number !== "—" && <Button asChild className="rounded-full"><Link href={`/bewerben?nr=${encodeURIComponent(state.done.number)}#status`}>Bewerbungsstand ansehen</Link></Button>}
           <Button asChild variant="outline" className="rounded-full"><Link href="/">Zur Startseite</Link></Button>
@@ -45,8 +45,16 @@ export function ApplyForm({ positionId, questions, retentionDays }: { positionId
         <label>Website<input name="website" tabIndex={-1} autoComplete="off" /></label>
       </div>
 
-      <Field id="discord" label="Dein Discord-Benutzername" required hint="Darüber meldet sich das Team bei dir – z. B. maxmuster">
-        <Input id="discord" name="discord" defaultValue={v.discord} required maxLength={40} autoComplete="off" spellCheck={false} placeholder="maxmuster" className="h-10 sm:max-w-xs" />
+      <Field id="discordId" label="Deine Discord-ID" required hint="Du musst Mitglied auf unserem Discord-Server sein – darüber meldet sich das Team und kann ein Ticket mit dir öffnen.">
+        <Input id="discordId" name="discordId" defaultValue={v.discordId} required maxLength={40} inputMode="numeric" autoComplete="off" spellCheck={false} placeholder="z. B. 123456789012345678" className="h-10 font-mono sm:max-w-xs" />
+        <details className="rounded-lg border px-3 py-2 text-xs text-muted-foreground">
+          <summary className="cursor-pointer select-none text-foreground/80">So findest du deine Discord-ID</summary>
+          <ol className="mt-2 list-decimal space-y-1 pl-4">
+            <li>Discord öffnen → <b>Einstellungen</b> (Zahnrad) → <b>Erweitert</b> → <b>Entwicklermodus</b> einschalten.</li>
+            <li>Auf dein eigenes Profilbild bzw. deinen Namen klicken (unten links oder in der Mitgliederliste).</li>
+            <li><b>„Benutzer-ID kopieren“</b> wählen und hier einfügen. Die ID besteht nur aus Ziffern.</li>
+          </ol>
+        </details>
       </Field>
 
       {questions.map((q) => (
@@ -67,6 +75,12 @@ export function ApplyForm({ positionId, questions, retentionDays }: { positionId
         </Field>
       ))}
 
+      {hasRequirements && (
+        <label className="flex cursor-pointer items-start gap-2.5 text-sm text-muted-foreground">
+          <Checkbox key={`r${state?.attempt ?? 0}`} name="requirements" defaultChecked={v.requirements === "on"} required className="mt-0.5" />
+          <span>Ich erfülle die oben genannten Bewerbungskriterien.</span>
+        </label>
+      )}
       <label className="flex cursor-pointer items-start gap-2.5 text-sm text-muted-foreground">
         <Checkbox key={state?.attempt ?? 0} name="consent" defaultChecked={v.consent === "on"} required className="mt-0.5" />
         <span>Ich bin einverstanden, dass das Team meine Angaben zur Bearbeitung der Bewerbung speichert. Sie werden nach spätestens {retentionDays} Tagen gelöscht.</span>

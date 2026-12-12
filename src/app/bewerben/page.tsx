@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { ArrowLeft, ArrowRight, Briefcase } from "lucide-react";
+import { ArrowLeft, ArrowRight, Briefcase, CheckCircle2 } from "lucide-react";
 import { Logo } from "@/components/brand/logo";
 import { db } from "@/lib/server/db";
 import { questionsFor } from "@/lib/services/applications";
@@ -28,14 +28,31 @@ export default async function ApplyPage({ searchParams }: { searchParams: Promis
       </header>
 
       <section className="relative z-10 mx-auto w-full max-w-3xl px-6 pb-20 pt-12">
-        {selected ? <PositionForm id={selected.id} name={selected.name} description={selected.description} /> : <PositionList positions={positions} />}
+        {selected ? <PositionForm id={selected.id} name={selected.name} description={selected.description} requirements={reqs(selected.requirements)} /> : <PositionList positions={positions} />}
         {!selected && <div id="status" className="mt-12 scroll-mt-8"><StatusLookup initialNumber={nr?.slice(0, 20)} /></div>}
       </section>
     </main>
   );
 }
 
-function PositionList({ positions }: { positions: { id: string; key: string; name: string; description: string | null }[] }) {
+const reqs = (s: string | null) => (s ?? "").split("\n").map((l) => l.trim()).filter(Boolean).slice(0, 15);
+
+function Requirements({ items, compact }: { items: string[]; compact?: boolean }) {
+  if (items.length === 0) return null;
+  const shown = compact ? items.slice(0, 3) : items;
+  return (
+    <ul className={compact ? "mt-3 space-y-1" : "space-y-2"}>
+      {shown.map((r) => (
+        <li key={r} className={`flex items-start gap-2 ${compact ? "text-xs" : "text-sm"} text-muted-foreground`}>
+          <CheckCircle2 className={`${compact ? "mt-px size-3" : "mt-0.5 size-4"} shrink-0 text-foreground/70`} /> <span>{r}</span>
+        </li>
+      ))}
+      {compact && items.length > shown.length && <li className="pl-5 text-xs text-muted-foreground">+ {items.length - shown.length} weitere</li>}
+    </ul>
+  );
+}
+
+function PositionList({ positions }: { positions: { id: string; key: string; name: string; description: string | null; requirements: string | null }[] }) {
   return (
     <>
       <p className="nx-kicker mb-4">Bewerbung</p>
@@ -52,6 +69,7 @@ function PositionList({ positions }: { positions: { id: string; key: string; nam
               <Link href={`/bewerben?position=${encodeURIComponent(p.key)}`} className="nx-card group flex h-full flex-col p-5 transition-colors hover:border-primary/40">
                 <span className="flex items-center gap-2 font-medium"><Briefcase className="size-4 text-primary" /> {p.name}</span>
                 {p.description && <span className="mt-2 line-clamp-3 text-sm text-muted-foreground">{p.description}</span>}
+                <Requirements items={reqs(p.requirements)} compact />
                 <span className="mt-4 inline-flex items-center gap-1 text-sm text-primary">Jetzt bewerben <ArrowRight className="size-3.5 transition-transform group-hover:translate-x-0.5" /></span>
               </Link>
             </li>
@@ -62,17 +80,24 @@ function PositionList({ positions }: { positions: { id: string; key: string; nam
   );
 }
 
-async function PositionForm({ id, name, description }: { id: string; name: string; description: string | null }) {
+async function PositionForm({ id, name, description, requirements }: { id: string; name: string; description: string | null; requirements: string[] }) {
   const [questions, privacy] = await Promise.all([questionsFor(id), getSetting("privacy")]);
   return (
     <>
       <Link href="/bewerben" className="inline-flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground"><ArrowLeft className="size-4" /> Alle Positionen</Link>
       <h1 className="mt-4 text-3xl font-semibold tracking-[-0.03em]">Bewerbung als {name}</h1>
       {description && <p className="mt-3 text-pretty text-[15px] leading-relaxed text-muted-foreground">{description}</p>}
-      <div className="nx-card mt-8 p-6 sm:p-8">
+      {requirements.length > 0 && (
+        <div className="nx-card mt-6 p-5 sm:p-6">
+          <h2 className="mb-3 font-medium">Das solltest du mitbringen</h2>
+          <Requirements items={requirements} />
+        </div>
+      )}
+      <div className="nx-card mt-6 p-6 sm:p-8">
         <ApplyForm
           positionId={id}
           retentionDays={privacy.applicationRetentionDays}
+          hasRequirements={requirements.length > 0}
           questions={questions.map((q) => ({
             id: q.id, label: q.label, placeholder: q.placeholder, type: q.type, required: q.required,
             options: Array.isArray(q.options) ? (q.options as string[]) : [], minLength: q.minLength, maxLength: q.maxLength,

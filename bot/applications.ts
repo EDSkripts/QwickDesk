@@ -143,7 +143,7 @@ async function applicationEmbed(applicationId: string) {
       { name: "Bewerber", value: a.applicantDiscordId ? `<@${a.applicantDiscordId}>` : a.applicantDiscordTag ? `Discord: \`${a.applicantDiscordTag}\`${a.applicantName.toLowerCase() !== a.applicantDiscordTag ? `\n${a.applicantName}` : ""}` : a.applicantName, inline: true },
       { name: "Status", value: LABELS.applicationStatus[a.status], inline: true },
       { name: "Antworten", value: `${a._count.answers} Felder – im Dashboard einsehbar`, inline: true },
-      ...(a.source === "WEB" ? [{ name: "Eingang", value: "🌐 über die Webseite (Discord-Name nicht verifiziert)", inline: false }] : []),
+      ...(a.source === "WEB" ? [{ name: "Eingang", value: a.applicantDiscordId ? "🌐 über die Webseite · Discord-Mitgliedschaft geprüft" : "🌐 über die Webseite (Discord-Name nicht verifiziert)", inline: false }] : []),
     )
     .setTimestamp(a.submittedAt);
   return { a, payload: { embeds: [embed], components: [decisionRow(a.id, a.status)] } };
