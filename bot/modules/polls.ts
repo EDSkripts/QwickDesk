@@ -29,7 +29,7 @@ async function payload(pollId: string) {
     closed ? "🔒 Beendet" : p.endsAt ? `⏰ Endet <t:${Math.floor(p.endsAt.getTime() / 1000)}:R>` : "♾️ Kein Enddatum",
   ].join(" · ");
   const embed = new EmbedBuilder()
-    .setColor(closed ? 0x64748b : 0x3b82f6)
+    .setColor(closed ? 0x64748b : 0xe6e6e6)
     .setAuthor({ name: closed ? "📊 Umfrage – Ergebnis" : "📊 Umfrage" })
     .setTitle(p.question)
     .setDescription(`${lines.join("\n\n")}\n\n${meta}`)

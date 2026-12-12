@@ -14,7 +14,7 @@ import { DiscordEmbed, DiscordMarkdown, DiscordMessage } from "../preview";
 import { deleteCustomCommand, saveCustomCommand } from "./actions";
 
 type Cmd = { id?: string; name: string; description: string; response: string; embed: boolean; embedTitle: string | null; color: string; ephemeral: boolean; allowedRoleIds: string[]; enabled: boolean; uses?: number };
-const EMPTY: Cmd = { name: "", description: "", response: "", embed: false, embedTitle: null, color: "#3b82f6", ephemeral: false, allowedRoleIds: [], enabled: true };
+const EMPTY: Cmd = { name: "", description: "", response: "", embed: false, embedTitle: null, color: "#e6e6e6", ephemeral: false, allowedRoleIds: [], enabled: true };
 
 export function CommandsEditor({ commands, roles, serverName }: { commands: Cmd[]; roles: DRole[]; serverName: string }) {
   const { run, pending } = useAction();

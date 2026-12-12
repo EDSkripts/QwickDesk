@@ -37,7 +37,13 @@ export function CardSettings({ card, onChange, assets }: { card: Card; onChange:
               <Input type="range" min={0} max={100} step={5} value={card.overlayOpacity} onChange={(e) => set({ overlayOpacity: Number(e.target.value) })} className="h-9 px-0 accent-white" />
             </FormRow>
           </div>
-          <ToggleRow label="Zierstreifen links und rechts" checked={card.stripes} onChange={(v) => set({ stripes: v })} />
+          <FormRow label="Verzierung">
+            <NativeSelect value={card.stripes ? card.decor : "none"} onChange={(e) => set(e.target.value === "none" ? { stripes: false } : { stripes: true, decor: e.target.value as typeof card.decor })}>
+              <option value="streak">Lichtstreifen (wie im maavim-Logo)</option>
+              <option value="stripes">Streifen links und rechts</option>
+              <option value="none">keine</option>
+            </NativeSelect>
+          </FormRow>
           <ImagePicker label="Hintergrundbild (optional, wird auf 1024 × 450 zugeschnitten)" value={card.backgroundAssetId} onChange={(v) => set({ backgroundAssetId: v })} assets={assets} />
         </>
       )}

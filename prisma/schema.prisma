@@ -898,7 +898,7 @@ model DiscordSettings {
   panelMessageId        String?   @db.Text
   panelTitle            String    @default("Support & Anliegen") @db.Text
   panelDescription      String    @default("Wähle unten eine Kategorie aus, um ein privates Ticket mit unserem Team zu eröffnen.") @db.Text
-  panelColor            String    @default("#3b82f6") @db.Text
+  panelColor            String    @default("#e6e6e6") @db.Text
   panelRules            String    @default("Tickets nur für ernstgemeinte Anfragen öffnen\nDoppelte Tickets werden ohne Rückmeldung geschlossen\nUnser Team meldet sich so schnell wie möglich") @db.Text
   panelSignature        String    @default("— Das **Maavim Modding Team** 🚀") @db.Text
   panelShowLoad         Boolean   @default(true)
@@ -970,7 +970,7 @@ model ReactionRolePanel {
   exclusive   Boolean  @default(false)
   title       String   @db.Text
   description String   @default("") @db.Text
-  color       String   @default("#3b82f6") @db.Text
+  color       String   @default("#e6e6e6") @db.Text
   /// [{ roleId, emoji?, label, description? }]
   entries     Json     @default("[]")
   createdAt   DateTime @default(now())
@@ -1005,7 +1005,7 @@ model CustomCommand {
   response       String   @db.Text
   embed          Boolean  @default(false)
   embedTitle     String?  @db.Text
-  color          String   @default("#3b82f6") @db.Text
+  color          String   @default("#e6e6e6") @db.Text
   ephemeral      Boolean  @default(false)
   allowedRoleIds Json     @default("[]")
   enabled        Boolean  @default(true)

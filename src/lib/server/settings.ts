@@ -51,7 +51,7 @@ export type SettingsMap = {
 };
 
 export const DEFAULT_SETTINGS: SettingsMap = {
-  general: { appName: "Maavim Modding Team", organization: "Maavim Modding", timezone: "Europe/Berlin", accentColor: "#3b82f6" },
+  general: { appName: "Maavim Modding Team", organization: "Maavim Modding", timezone: "Europe/Berlin", accentColor: "#e6e6e6" },
   security: { sessionHours: 12, rememberDays: 30, maxFailedLogins: 5, lockMinutes: 15 },
   privacy: { applicationRetentionDays: 180, ticketRetentionDays: 365, auditRetentionDays: 730, webhookRetentionDays: 30 },
   reports: Object.fromEntries(Object.keys(REPORT_CATEGORIES).map((k) => [k, true])) as Record<ReportCategory, boolean>,

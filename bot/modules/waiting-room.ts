@@ -13,7 +13,7 @@ import { db } from "@/lib/server/db";
 import { fillTemplate } from "@/lib/bot/modules";
 import { storedFilePath } from "@/lib/server/storage";
 import { recordError, recordEvent, SYSTEM_ACTOR } from "@/lib/server/events";
-import { getGuild } from "../context";
+import { COLORS, getGuild } from "../context";
 import { isTicketStaff } from "../perms";
 import { textChannel } from "./common";
 import { cfg, enabled } from "./state";
@@ -106,7 +106,7 @@ async function onJoin(member: GuildMember, channel: VoiceBasedChannel) {
   if (ch) {
     const msg = await ch.send({
       content: c.notifyRoleId ? `<@&${c.notifyRoleId}>` : undefined,
-      embeds: [new EmbedBuilder().setColor(0x3b82f6).setDescription(fillTemplate(c.message, { user: `<@${member.id}>`, username: member.user.username, waiting })).setFooter({ text: `${waiting} im Warteraum` }).setTimestamp()],
+      embeds: [new EmbedBuilder().setColor(COLORS.brand).setDescription(fillTemplate(c.message, { user: `<@${member.id}>`, username: member.user.username, waiting })).setFooter({ text: `${waiting} im Warteraum` }).setTimestamp()],
       components: [notifyRow(session.id)],
       allowedMentions: { roles: c.notifyRoleId ? [c.notifyRoleId] : [] },
     });

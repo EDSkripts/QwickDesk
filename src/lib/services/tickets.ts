@@ -248,7 +248,7 @@ export async function buildTranscript(ticketId: string) {
   const html = `<!doctype html><html lang="de"><head><meta charset="utf-8"><title>Transcript ${ticketNo(t.number)}</title><style>
 body{font-family:system-ui,sans-serif;background:#07090e;color:#eef1f6;margin:0;padding:32px}main{max-width:820px;margin:auto}
 h1{font-size:22px;margin:0 0 4px}.sub{color:#8b95a7;font-size:13px;margin-bottom:24px}.msg{background:#0d121a;border:1px solid #1c2430;border-radius:12px;padding:12px 14px;margin:10px 0}
-.staff{border-color:#24406f}.meta{font-size:12px;color:#8b95a7;margin-bottom:6px}.meta b{color:#eef1f6}.tag{background:#4f8cff22;color:#8db4ff;border-radius:99px;padding:1px 7px}
+.staff{border-color:#555}.meta{font-size:12px;color:#8b95a7;margin-bottom:6px}.meta b{color:#eef1f6}.tag{background:#ffffff1a;color:#e6e6e6;border-radius:99px;padding:1px 7px}
 .body{font-size:14px;line-height:1.5;white-space:normal}.sys{text-align:center;color:#6b7587;font-size:12px;margin:14px 0}.att{margin-top:8px;font-size:12px;color:#8b95a7}</style></head>
 <body><main><h1>Ticket ${ticketNo(t.number)} – ${esc(t.subject)}</h1><div class="sub">${esc(t.category.label)} · erstellt ${fmt(t.createdAt)} von ${esc(t.creatorName)} · Status: ${LABELS.ticketStatus[t.status]}${
     t.assignee ? ` · Bearbeiter: ${esc(displayName(t.assignee))}` : ""

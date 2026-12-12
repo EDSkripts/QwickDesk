@@ -13,7 +13,7 @@ const MAX_ATTEMPTS = 8;
 const LOCK_MS = 60_000;
 
 const SEVERITY_COLORS: Record<Severity, number> = {
-  INFO: 0x3b82f6,
+  INFO: 0xe6e6e6,
   SUCCESS: 0x22c55e,
   WARNING: 0xf59e0b,
   ERROR: 0xef4444,

@@ -39,18 +39,26 @@ function overlaySvg(c: CardConfig, title: string, subtitle: string) {
   const t = clip(title, 70), st = clip(subtitle, 70);
   const tSize = fitFontSize(t, CARD_W - 140, 40, 18);
   const sSize = fitFontSize(st, CARD_W - 140, 26, 14);
-  const stripes = c.stripes
-    ? `<polygon points="0,0 95,0 250,${CARD_H} 155,${CARD_H}" fill="${c.accentColor}"/>
+  const streak = `<defs>
+      <linearGradient id="sg" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="${c.accentColor}" stop-opacity="0"/><stop offset="0.45" stop-color="${c.accentColor}" stop-opacity="0.95"/><stop offset="0.75" stop-color="${c.accentColor}" stop-opacity="0.6"/><stop offset="1" stop-color="${c.accentColor}" stop-opacity="0"/></linearGradient>
+      <filter id="sb" x="-50%" y="-10%" width="200%" height="120%"><feGaussianBlur stdDeviation="9"/></filter>
+    </defs>
+    <g transform="translate(905 225) rotate(14)">
+      <rect x="-14" y="-235" width="28" height="470" fill="url(#sg)" opacity="0.35" filter="url(#sb)"/>
+      <rect x="-1.6" y="-235" width="3.2" height="470" rx="1.6" fill="url(#sg)"/>
+    </g>`;
+  const stripes = !c.stripes ? "" : c.decor === "streak" ? streak
+    : `<polygon points="0,0 95,0 250,${CARD_H} 155,${CARD_H}" fill="${c.accentColor}"/>
        <polygon points="112,0 126,0 281,${CARD_H} 267,${CARD_H}" fill="#ffffff" fill-opacity="0.85"/>
        <polygon points="805,0 885,0 1040,${CARD_H} 960,${CARD_H}" fill="${c.accentColor}"/>
-       <polygon points="770,0 784,0 939,${CARD_H} 925,${CARD_H}" fill="#ffffff" fill-opacity="0.85"/>`
-    : "";
+       <polygon points="770,0 784,0 939,${CARD_H} 925,${CARD_H}" fill="#ffffff" fill-opacity="0.85"/>`;
   return Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="${CARD_W}" height="${CARD_H}">
-  ${stripes}
+  ${c.decor === "stripes" ? stripes : ""}
   <rect x="34" y="18" width="${CARD_W - 68}" height="${CARD_H - 36}" rx="10" fill="${c.overlayColor}" fill-opacity="${(c.overlayOpacity / 100).toFixed(2)}"/>
   <circle cx="${AVATAR_X}" cy="${AVATAR_Y}" r="${AVATAR / 2 + 7}" fill="${c.accentColor}"/>
   <text x="${CARD_W / 2}" y="322" text-anchor="middle" font-family="${escapeXml(font)}" font-size="${tSize}" font-weight="600" fill="${c.textColor}">${escapeXml(t)}</text>
   <text x="${CARD_W / 2}" y="${322 + tSize * 0.6 + sSize + 4}" text-anchor="middle" font-family="${escapeXml(font)}" font-size="${sSize}" fill="${c.textColor}" fill-opacity="0.75">${escapeXml(st)}</text>
+  ${c.decor === "streak" ? stripes : ""}
 </svg>`);
 }
 
@@ -58,7 +66,7 @@ function overlaySvg(c: CardConfig, title: string, subtitle: string) {
 function placeholderAvatar(name: string, accent: string) {
   const letter = escapeXml(([...name.trim()][0] ?? "?").toUpperCase());
   return Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="${AVATAR}" height="${AVATAR}">
-  <defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${accent}"/><stop offset="1" stop-color="#0b1020"/></linearGradient></defs>
+  <defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${accent}"/><stop offset="1" stop-color="#111111"/></linearGradient></defs>
   <rect width="${AVATAR}" height="${AVATAR}" fill="url(#g)"/>
   <text x="50%" y="58%" text-anchor="middle" dominant-baseline="middle" font-family="${escapeXml(CARD_FONTS.sans.family)}" font-size="84" font-weight="700" fill="#ffffff">${letter}</text>
 </svg>`);

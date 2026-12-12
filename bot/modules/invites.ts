@@ -2,6 +2,7 @@ import { EmbedBuilder, MessageFlags, type ChatInputCommandInteraction, type Guil
 import { db } from "@/lib/server/db";
 import { fillTemplate } from "@/lib/bot/modules";
 import { recordError } from "@/lib/server/events";
+import { COLORS } from "../context";
 import { textChannel } from "./common";
 import { cfg, enabled } from "./state";
 
@@ -86,12 +87,12 @@ export async function command(i: ChatInputCommandInteraction) {
       db.inviteJoin.count({ where: { inviterId: user.id, leftAt: { not: null } } }),
       db.inviteJoin.count({ where: { inviterId: user.id, fake: true, leftAt: null } }),
     ]);
-    return i.reply({ embeds: [new EmbedBuilder().setColor(0x3b82f6).setTitle(`📨 Einladungen von ${user.username}`).setDescription(`**${total - left - fake}** netto\n${total} gesamt · ${left} verlassen · ${fake} neue Konten`)] });
+    return i.reply({ embeds: [new EmbedBuilder().setColor(COLORS.brand).setTitle(`📨 Einladungen von ${user.username}`).setDescription(`**${total - left - fake}** netto\n${total} gesamt · ${left} verlassen · ${fake} neue Konten`)] });
   }
   const rows = await db.inviteJoin.groupBy({ by: ["inviterId", "inviterTag"], where: { inviterId: { not: null }, leftAt: null, fake: false }, _count: true, orderBy: { _count: { inviterId: "desc" } }, take: 10 });
   const medal = ["🥇", "🥈", "🥉"];
   return i.reply({
-    embeds: [new EmbedBuilder().setColor(0x3b82f6).setTitle("🏆 Einladungs-Rangliste").setDescription(rows.length ? rows.map((r, n) => `${medal[n] ?? `\`${n + 1}.\``} <@${r.inviterId}> – **${r._count}**`).join("\n") : "Noch keine Einladungen erfasst.")],
+    embeds: [new EmbedBuilder().setColor(COLORS.brand).setTitle("🏆 Einladungs-Rangliste").setDescription(rows.length ? rows.map((r, n) => `${medal[n] ?? `\`${n + 1}.\``} <@${r.inviterId}> – **${r._count}**`).join("\n") : "Noch keine Einladungen erfasst.")],
     allowedMentions: { parse: [] },
   });
 }

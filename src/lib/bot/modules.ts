@@ -8,7 +8,7 @@ import { z } from "zod";
 const id = z.string().regex(/^\d{17,20}$/);
 const optId = z.string().regex(/^\d{17,20}$/).nullable().default(null);
 const ids = z.array(id).max(50).default([]);
-const color = z.string().regex(/^#[0-9a-fA-F]{6}$/).default("#3b82f6");
+const color = z.string().regex(/^#[0-9a-fA-F]{6}$/).default("#e6e6e6");
 const text = (max: number, def = "") => z.string().max(max).default(def);
 const uid = z.string().min(1).max(40);
 
@@ -31,13 +31,15 @@ export const welcomeSchema = z.object({
     title: text(120, "{username} ist dem Server gerade beigetreten"),
     subtitle: text(120, "Mitglied #{memberCount}"),
     font: z.enum(["sans", "serif", "mono"]).default("sans"),
-    textColor: z.string().regex(/^#[0-9a-fA-F]{6}$/).default("#1d6cf2"),
-    accentColor: z.string().regex(/^#[0-9a-fA-F]{6}$/).default("#1d6cf2"),
-    backgroundColor: z.string().regex(/^#[0-9a-fA-F]{6}$/).default("#e5e5e5"),
-    overlayColor: z.string().regex(/^#[0-9a-fA-F]{6}$/).default("#1f1f1f"),
+    textColor: z.string().regex(/^#[0-9a-fA-F]{6}$/).default("#ffffff"),
+    accentColor: z.string().regex(/^#[0-9a-fA-F]{6}$/).default("#ffffff"),
+    backgroundColor: z.string().regex(/^#[0-9a-fA-F]{6}$/).default("#000000"),
+    overlayColor: z.string().regex(/^#[0-9a-fA-F]{6}$/).default("#0d0d0d"),
     overlayOpacity: z.number().int().min(0).max(100).default(85),
     backgroundAssetId: z.string().nullable().default(null),
     stripes: z.boolean().default(true),
+    /** Verzierung: Lichtstreifen wie im maavim-Logo oder Streifen links und rechts */
+    decor: z.enum(["streak", "stripes"]).default("streak"),
   }).prefault({}),
   dm: z.object({
     enabled: z.boolean().default(false),

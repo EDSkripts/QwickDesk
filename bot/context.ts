@@ -42,6 +42,6 @@ export async function getGuild(): Promise<Guild | null> {
   return ctx.client.guilds.cache.get(id) ?? (await ctx.client.guilds.fetch(id).catch(() => null));
 }
 
-export const BRAND = 0x4f8cff;
-export const COLORS = { brand: 0x4f8cff, success: 0x2fc77a, warning: 0xf5a524, danger: 0xf0525f, neutral: 0x64748b, violet: 0xa78bfa } as const;
+export const BRAND = 0xe6e6e6; // maavim: Silberweiß wie das Logo
+export const COLORS = { brand: 0xe6e6e6, success: 0x2fc77a, warning: 0xf5a524, danger: 0xf0525f, neutral: 0x64748b, violet: 0xa78bfa } as const;
 export const appUrl = () => (process.env.APP_URL ?? "http://localhost:3000").replace(/\/$/, "");

@@ -6,7 +6,7 @@ export const embedDataSchema = z.object({
   title: z.string().max(256).default(""),
   url: z.union([z.literal(""), z.url({ protocol: /^https?$/ })]).default(""),
   description: z.string().max(4000).default(""),
-  color: z.string().regex(/^#[0-9a-fA-F]{6}$/).default("#3b82f6"),
+  color: z.string().regex(/^#[0-9a-fA-F]{6}$/).default("#e6e6e6"),
   author: z.string().max(256).default(""),
   footer: z.string().max(2048).default(""),
   timestamp: z.boolean().default(false),
