@@ -157,6 +157,20 @@ client.on(Events.GuildEmojiCreate, logged("Emoji", (e) => serverLog.onEmoji("cre
 client.on(Events.GuildEmojiDelete, logged("Emoji", (e) => serverLog.onEmoji("delete", e)));
 client.on(Events.GuildEmojiUpdate, logged("Emoji", (o, n) => serverLog.onEmoji("update", n, o)));
 client.on(Events.ChannelCreate, logged("Kanal erstellt", serverLog.onChannelCreate));
+// Auswahllisten im Dashboard aktuell halten: bei Kanal-/Rollenänderungen den Cache kurz verzögert neu laden
+let guildCacheTimer: NodeJS.Timeout | null = null;
+const scheduleGuildCache = (g?: { id: string } | null) => {
+  if (g && guildId() && g.id !== guildId()) return;
+  if (guildCacheTimer) clearTimeout(guildCacheTimer);
+  guildCacheTimer = setTimeout(() => { guildCacheTimer = null; void refreshGuildCache().catch(() => undefined); }, 5_000);
+};
+const guildOf = (c: unknown) => (c && typeof c === "object" && "guild" in c ? (c as { guild: { id: string } | null }).guild : null);
+client.on(Events.ChannelCreate, (c) => scheduleGuildCache(guildOf(c)));
+client.on(Events.ChannelDelete, (c) => scheduleGuildCache(guildOf(c)));
+client.on(Events.ChannelUpdate, (_o, c) => scheduleGuildCache(guildOf(c)));
+client.on(Events.GuildRoleCreate, (r) => scheduleGuildCache(r.guild));
+client.on(Events.GuildRoleDelete, (r) => scheduleGuildCache(r.guild));
+client.on(Events.GuildRoleUpdate, (_o, r) => scheduleGuildCache(r.guild));
 client.on(Events.ChannelUpdate, logged("Kanal geändert", serverLog.onChannelUpdate));
 client.on(Events.ChannelDelete, logged("Kanal gelöscht", serverLog.onChannelDelete));
 client.on(Events.ChannelDelete, (c) => void tickets.onChannelDelete(c.id).catch((e) => recordError("bot", e, "Ticketkanal gelöscht")));

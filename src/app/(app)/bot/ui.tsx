@@ -1,7 +1,7 @@
 "use client";
 
 import { useRef, useState } from "react";
-import { ImagePlus, Loader2, Music, Plus, Save, Trash2, Upload } from "lucide-react";
+import { ImagePlus, Loader2, Music, Plus, RefreshCw, Save, Trash2, Upload } from "lucide-react";
 import { toast } from "sonner";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
@@ -13,7 +13,7 @@ import { useAction } from "@/components/common/use-action";
 import { Panel, Pill } from "@/components/common/page";
 import { cn } from "@/lib/utils";
 import { MODULES, type ModuleKey } from "@/lib/bot/modules";
-import { deleteAsset, saveModuleConfig, toggleModule } from "./actions";
+import { deleteAsset, saveModuleConfig, syncGuildNow, toggleModule } from "./actions";
 import { BotIcon } from "./bot-nav";
 
 export type Channel = { id: string; name: string; type: string; parentId: string | null };
@@ -74,7 +74,7 @@ export function SaveBar({ onSave, pending, dirty }: { onSave: () => void; pendin
 
 const CHANNEL_KINDS: Record<string, string[]> = { text: ["text", "announcement"], voice: ["voice"], category: ["category"], any: ["text", "announcement", "voice", "forum"] };
 
-export function ChannelSelect({ value, onChange, channels, kind = "text", none = "— nicht gesetzt —", id }: {
+function ChannelSelectInner({ value, onChange, channels, kind = "text", none = "— nicht gesetzt —", id }: {
   value: string | null; onChange: (v: string | null) => void; channels: Channel[]; kind?: "text" | "voice" | "category" | "any"; none?: string; id?: string;
 }) {
   const opts = channels.filter((c) => CHANNEL_KINDS[kind].includes(c.type));
@@ -91,7 +91,7 @@ export function ChannelSelect({ value, onChange, channels, kind = "text", none =
   );
 }
 
-export function RoleSelect({ value, onChange, roles, none = "— keine —", id }: { value: string | null; onChange: (v: string | null) => void; roles: DRole[]; none?: string; id?: string }) {
+function RoleSelectInner({ value, onChange, roles, none = "— keine —", id }: { value: string | null; onChange: (v: string | null) => void; roles: DRole[]; none?: string; id?: string }) {
   if (!roles.length) return <Input id={id} value={value ?? ""} onChange={(e) => onChange(e.target.value.replace(/\D/g, "") || null)} inputMode="numeric" placeholder="Rollen-ID" />;
   return (
     <NativeSelect id={id} value={value ?? ""} onChange={(e) => onChange(e.target.value || null)}>
@@ -102,7 +102,7 @@ export function RoleSelect({ value, onChange, roles, none = "— keine —", id 
   );
 }
 
-export function RoleMulti({ value, onChange, roles }: { value: string[]; onChange: (v: string[]) => void; roles: DRole[] }) {
+function RoleMultiInner({ value, onChange, roles }: { value: string[]; onChange: (v: string[]) => void; roles: DRole[] }) {
   if (!roles.length) {
     return <Input value={value.join(", ")} onChange={(e) => onChange(e.target.value.split(/[\s,]+/).filter((x) => /^\d{17,20}$/.test(x)))} placeholder="Rollen-IDs, kommagetrennt" />;
   }
@@ -118,7 +118,7 @@ export function RoleMulti({ value, onChange, roles }: { value: string[]; onChang
   );
 }
 
-export function ChannelMulti({ value, onChange, channels, kind = "text" }: { value: string[]; onChange: (v: string[]) => void; channels: Channel[]; kind?: "text" | "voice" | "any" }) {
+function ChannelMultiInner({ value, onChange, channels, kind = "text" }: { value: string[]; onChange: (v: string[]) => void; channels: Channel[]; kind?: "text" | "voice" | "any" }) {
   const opts = channels.filter((c) => CHANNEL_KINDS[kind].includes(c.type));
   if (!opts.length) {
     return <Input value={value.join(", ")} onChange={(e) => onChange(e.target.value.split(/[\s,]+/).filter((x) => /^\d{17,20}$/.test(x)))} placeholder="Kanal-IDs, kommagetrennt" />;
@@ -133,6 +133,35 @@ export function ChannelMulti({ value, onChange, channels, kind = "text" }: { val
       ))}
     </div>
   );
+}
+
+/** Lädt Kanäle und Rollen sofort neu vom Discord-Server – für neu angelegte Kanäle/Rollen. */
+export function GuildRefreshButton({ label = false }: { label?: boolean }) {
+  const { run, pending } = useAction();
+  return (
+    <Button type="button" variant={label ? "secondary" : "outline"} size={label ? "sm" : "icon"} className={label ? undefined : "shrink-0"} disabled={pending}
+      title="Kanäle & Rollen neu laden" aria-label="Kanäle & Rollen neu laden" onClick={() => run(() => syncGuildNow({}))}>
+      <RefreshCw className={cn(pending && "animate-spin")} />{label && " Kanäle & Rollen neu laden"}
+    </Button>
+  );
+}
+
+function WithRefresh({ children, stacked }: { children: React.ReactNode; stacked?: boolean }) {
+  if (stacked) return <div className="space-y-1.5">{children}<div className="flex justify-end"><GuildRefreshButton label /></div></div>;
+  return <div className="flex items-center gap-2"><div className="min-w-0 flex-1">{children}</div><GuildRefreshButton /></div>;
+}
+
+export function ChannelSelect(props: Parameters<typeof ChannelSelectInner>[0]) {
+  return <WithRefresh><ChannelSelectInner {...props} /></WithRefresh>;
+}
+export function RoleSelect(props: Parameters<typeof RoleSelectInner>[0]) {
+  return <WithRefresh><RoleSelectInner {...props} /></WithRefresh>;
+}
+export function RoleMulti(props: Parameters<typeof RoleMultiInner>[0]) {
+  return <WithRefresh stacked><RoleMultiInner {...props} /></WithRefresh>;
+}
+export function ChannelMulti(props: Parameters<typeof ChannelMultiInner>[0]) {
+  return <WithRefresh stacked><ChannelMultiInner {...props} /></WithRefresh>;
 }
 
 export function ToggleRow({ label, hint, checked, onChange }: { label: string; hint?: string; checked: boolean; onChange: (v: boolean) => void }) {

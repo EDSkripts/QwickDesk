@@ -132,3 +132,22 @@ export const liftLockdown = secureAction("bot.configure", z.object({}), async (_
   await recordEvent({ type: "lockdown_lifted", category: "security", module: "Anti-Raid", actor: actorOf(user), source: "WEB", summary: "Lockdown manuell aufgehoben" });
   return { ok: true, message: "Der Bot gibt die Kanäle wieder frei." };
 });
+
+/**
+ * Kanäle und Rollen sofort neu vom Discord-Server laden (z. B. nach dem Anlegen eines Kanals).
+ * Wartet kurz, bis der Bot geantwortet hat, damit die Auswahllisten direkt aktuell sind.
+ */
+export const syncGuildNow = secureAction(["bot.configure", "discord.view"], z.object({}), async () => {
+  const s = await db.discordSettings.findUnique({ where: { id: "default" }, select: { guildId: true } });
+  if (!s?.guildId) throw new ActionError("Es ist noch kein Discord-Server eingetragen.");
+  const before = (await db.discordGuild.findUnique({ where: { id: s.guildId }, select: { updatedAt: true } }))?.updatedAt.getTime() ?? 0;
+  await enqueueDiscord("guild.refresh", {}, `guild-refresh:${Date.now()}`);
+  for (let i = 0; i < 24; i++) {
+    await new Promise((r) => setTimeout(r, 500));
+    const g = await db.discordGuild.findUnique({ where: { id: s.guildId }, select: { updatedAt: true, channels: true, roles: true } });
+    if (g && g.updatedAt.getTime() > before) {
+      return { ok: true, message: `Aktualisiert: ${(g.channels as unknown[]).length} Kanäle und ${(g.roles as unknown[]).length} Rollen.` };
+    }
+  }
+  return { ok: true, message: "Der Bot lädt die Kanäle – bitte die Seite in ein paar Sekunden neu laden. (Läuft der Bot?)" };
+});
