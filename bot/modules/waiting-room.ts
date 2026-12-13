@@ -11,6 +11,7 @@ import {
 } from "discord.js";
 import { db } from "@/lib/server/db";
 import { fillTemplate } from "@/lib/bot/modules";
+import { activePlaylist, waitingRoomHours, waitingRoomStatus } from "@/lib/bot/waiting-hours";
 import { storedFilePath } from "@/lib/server/storage";
 import { recordError, recordEvent, SYSTEM_ACTOR } from "@/lib/server/events";
 import { COLORS, getGuild } from "../context";
@@ -28,18 +29,44 @@ let player: AudioPlayer | null = null;
 let ffmpeg: ChildProcess | null = null;
 let queue: string[] = [];
 let leaveTimer: NodeJS.Timeout | null = null;
+/** Status, zu dem die aktuelle Warteschlange gehört (true = geöffnet) */
+let playingOpen: boolean | null = null;
+let hoursTimer: NodeJS.Timeout | null = null;
+
+/** Öffnungsstatus des Warteraums – frisch gelesen, damit Änderungen im Dashboard sofort gelten. */
+export async function currentStatus(now = new Date()) {
+  const c = cfg("waitingRoom");
+  const ticket = c.hoursMode === "tickets"
+    ? await db.discordSettings.findUnique({ where: { id: "default" }, select: { supportHoursEnabled: true, supportHours: true } })
+    : null;
+  return waitingRoomStatus(waitingRoomHours(c.hoursMode, c.hours, ticket), now);
+}
+
+/** Jede Minute prüfen, ob die Öffnungszeit gewechselt hat – dann sofort die andere Musik spielen. */
+function watchHours() {
+  if (hoursTimer) return;
+  hoursTimer = setInterval(() => {
+    if (!player) return;
+    void currentStatus().then((st) => {
+      if (playingOpen !== null && st.open !== playingOpen) { queue = []; void nextTrack(); }
+    }).catch((e) => recordError("bot", e, "Warteraum-Öffnungszeiten"));
+  }, 60_000);
+}
 
 const humansIn = (ch: VoiceBasedChannel | null | undefined) => (ch ? ch.members.filter((m) => !m.user.bot).size : 0);
 
 async function nextTrack() {
   const c = cfg("waitingRoom");
   if (!player) return;
+  const { open } = await currentStatus();
+  if (playingOpen !== open) queue = [];
+  playingOpen = open;
   if (!queue.length) {
-    queue = [...c.playlist];
+    queue = [...activePlaylist(open, c.playlist, c.closedPlaylist)];
     if (c.shuffle) queue.sort(() => Math.random() - 0.5);
   }
   const id = queue.shift();
-  if (!id) return; // keine Musik konfiguriert
+  if (!id) { ffmpeg?.kill("SIGKILL"); ffmpeg = null; player.stop(true); return; } // keine Musik für diesen Status
   const asset = await db.botAsset.findUnique({ where: { id } });
   if (!asset || asset.kind !== "audio") return void setTimeout(() => void nextTrack(), 1000);
   ffmpeg?.kill("SIGKILL");
@@ -67,6 +94,8 @@ async function ensurePlaying(channel: VoiceBasedChannel) {
     player.on("error", (e) => { void recordError("bot", e, "Wartemusik"); void nextTrack(); });
     conn.subscribe(player);
     queue = [];
+    playingOpen = null;
+    watchHours();
     await nextTrack();
   } else {
     conn.subscribe(player);
@@ -80,6 +109,8 @@ export function stop() {
   player?.stop(true);
   player = null;
   queue = [];
+  playingOpen = null;
+  if (hoursTimer) { clearInterval(hoursTimer); hoursTimer = null; }
   void getGuild().then((g) => g && getVoiceConnection(g.id)?.destroy()).catch(() => undefined);
 }
 
@@ -102,17 +133,21 @@ async function onJoin(member: GuildMember, channel: VoiceBasedChannel) {
   if (open) return;
   const session = await db.supportWaitSession.create({ data: { userId: member.id, userTag: member.user.username } });
   const waiting = humansIn(channel);
-  const ch = await textChannel(c.notifyChannelId);
+  const st = await currentStatus();
+  const ch = st.open || c.closedNotify ? await textChannel(c.notifyChannelId) : null;
   if (ch) {
     const msg = await ch.send({
       content: c.notifyRoleId ? `<@&${c.notifyRoleId}>` : undefined,
-      embeds: [new EmbedBuilder().setColor(COLORS.brand).setDescription(fillTemplate(c.message, { user: `<@${member.id}>`, username: member.user.username, waiting })).setFooter({ text: `${waiting} im Warteraum` }).setTimestamp()],
+      embeds: [new EmbedBuilder().setColor(COLORS.brand).setDescription(fillTemplate(c.message, { user: `<@${member.id}>`, username: member.user.username, waiting })).setFooter({ text: st.open ? `${waiting} im Warteraum` : `${waiting} im Warteraum · außerhalb der Öffnungszeiten` }).setTimestamp()],
       components: [notifyRow(session.id)],
       allowedMentions: { roles: c.notifyRoleId ? [c.notifyRoleId] : [] },
     });
     await db.supportWaitSession.update({ where: { id: session.id }, data: { notifyMessageId: msg.id } });
   }
-  if (c.dmUser) await member.send(fillTemplate(c.dmMessage, { username: member.user.username })).catch(() => undefined);
+  if (c.dmUser) {
+    const text = st.open ? c.dmMessage : c.closedDmMessage;
+    await member.send(fillTemplate(text, { username: member.user.username, next: st.next ?? "bald" })).catch(() => undefined);
+  }
   await ensurePlaying(channel).catch((e) => recordError("bot", e, "Warteraum betreten"));
 }
 

@@ -16,7 +16,8 @@ import { deleteTicketCategory, moveTicketCategory, saveTicketCategory } from "..
 import { savePanelDesign } from "../actions";
 import { ChannelSelect, ColorField, ImagePicker, RoleMulti, ToggleRow, type Asset, type Channel, type DRole } from "../ui";
 import { DiscordMarkdown } from "../preview";
-import { OUTSIDE_MODES, WEEKDAYS, nextOpening, scheduleLines, isSupportOpen, type OutsideMode, type SupportDay } from "@/lib/support-hours";
+import { WeekHoursEditor } from "../hours-editor";
+import { OUTSIDE_MODES, nextOpening, scheduleLines, isSupportOpen, type OutsideMode, type SupportDay } from "@/lib/support-hours";
 
 type PanelState = {
   panelChannelId: string | null; panelTitle: string; panelDescription: string; panelColor: string; panelRules: string; panelSignature: string;
@@ -241,32 +242,13 @@ function PanelPreview({ p, categories, serverName, bannerUrl }: { p: PanelState;
 }
 
 function SupportHoursPanel({ p, set }: { p: PanelState; set: (patch: Partial<PanelState>) => void }) {
-  const setDay = (i: number, patch: Partial<SupportDay>) => set({ supportHours: p.supportHours.map((d, j) => (j === i ? { ...d, ...patch } : d)) });
   return (
     <Panel title="Supportzeiten" description="Wann das Team im Support erreichbar ist – erscheint im Panel und beim Eröffnen eines Tickets. Zeiten in deutscher Zeit (Europe/Berlin).">
       <div className="space-y-4">
         <ToggleRow label="Supportzeiten verwenden" hint="Zeigt die Zeiten und den Status „Jetzt erreichbar“ im Panel. Der Bot schaltet den Status automatisch um." checked={p.supportHoursEnabled} onChange={(v) => set({ supportHoursEnabled: v })} />
         {p.supportHoursEnabled && (
           <>
-            <ul className="divide-y rounded-lg border">
-              {p.supportHours.map((d, i) => (
-                <li key={WEEKDAYS[i]} className="flex flex-wrap items-center gap-3 px-3 py-2 text-sm">
-                  <label className="flex w-32 items-center gap-2"><Switch checked={d.open} onCheckedChange={(v) => setDay(i, { open: v })} aria-label={`${WEEKDAYS[i]} geöffnet`} /> {WEEKDAYS[i]}</label>
-                  {d.open ? (
-                    <span className="flex items-center gap-2">
-                      <Input type="time" value={d.from} onChange={(e) => setDay(i, { from: e.target.value })} className="w-28" aria-label={`${WEEKDAYS[i]} von`} />
-                      <span className="text-muted-foreground">bis</span>
-                      <Input type="time" value={d.to === "24:00" ? "23:59" : d.to} onChange={(e) => setDay(i, { to: e.target.value })} className="w-28" aria-label={`${WEEKDAYS[i]} bis`} />
-                      {d.to <= d.from && <span className="text-xs text-muted-foreground">bis in den Folgetag</span>}
-                    </span>
-                  ) : <span className="text-muted-foreground">geschlossen</span>}
-                </li>
-              ))}
-            </ul>
-            <div className="flex flex-wrap gap-2">
-              <Button type="button" size="sm" variant="secondary" onClick={() => set({ supportHours: p.supportHours.map((d, i) => (i < 5 ? { ...p.supportHours[0] } : d)) })}>Montag auf Mo–Fr übernehmen</Button>
-              <Button type="button" size="sm" variant="secondary" onClick={() => set({ supportHours: p.supportHours.map(() => ({ ...p.supportHours[0] })) })}>Montag auf alle Tage übernehmen</Button>
-            </div>
+            <WeekHoursEditor days={p.supportHours} onChange={(supportHours) => set({ supportHours })} />
             <FormRow label="Außerhalb der Supportzeiten">
               <div className="flex flex-wrap gap-2">
                 {(Object.keys(OUTSIDE_MODES) as OutsideMode[]).map((m) => (

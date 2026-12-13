@@ -4,6 +4,7 @@
  * Kein "server-only" – wird auch vom Bot-Prozess importiert.
  */
 import { z } from "zod";
+import { defaultSupportHours, supportDaySchema } from "@/lib/support-hours";
 
 const id = z.string().regex(/^\d{17,20}$/);
 const optId = z.string().regex(/^\d{17,20}$/).nullable().default(null);
@@ -217,6 +218,13 @@ export const waitingRoomSchema = z.object({
   message: text(500, "🎧 **{user}** wartet im Support-Warteraum."),
   dmUser: z.boolean().default(true),
   dmMessage: text(500, "Danke für deine Geduld! Ein Teammitglied ist gleich für dich da. 🎶"),
+  /** off = immer geöffnet, tickets = Supportzeiten des Ticket-Panels, custom = eigene Zeiten */
+  hoursMode: z.enum(["off", "tickets", "custom"]).default("off"),
+  hours: z.array(supportDaySchema).length(7).default(defaultSupportHours),
+  /** Musik außerhalb der Öffnungszeiten; leer = normale Playlist */
+  closedPlaylist: z.array(z.string()).max(50).default([]),
+  closedNotify: z.boolean().default(false),
+  closedDmMessage: text(500, "Unser Support ist gerade nicht besetzt – wir sind {next} wieder für dich da. Du kannst gern warten oder ein Ticket eröffnen. 🌙"),
 });
 
 export const captchaSchema = z.object({

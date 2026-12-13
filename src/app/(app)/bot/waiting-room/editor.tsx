@@ -1,11 +1,15 @@
 "use client";
 
-import { ArrowDown, ArrowUp } from "lucide-react";
+import { ArrowDown, ArrowUp, Plus, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { FormRow } from "@/components/common/form";
 import { Panel, Pill, StatCard } from "@/components/common/page";
 import { fmtRelative } from "@/lib/format";
 import type { ModuleConfig } from "@/lib/bot/modules";
+import { WAITING_HOURS_MODES, type WaitingHoursMode } from "@/lib/bot/waiting-hours";
+import type { SupportDay } from "@/lib/support-hours";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
+import { HoursStatus, WeekHoursEditor } from "../hours-editor";
 import {
   AssetDeleteButton, AssetUpload, AudioIcon, ChannelMulti, ChannelSelect, NumberField, RoleSelect, SaveBar, TemplateField, ToggleRow, useModuleConfig,
   type Asset, type Channel, type DRole,
@@ -15,19 +19,11 @@ type Cfg = ModuleConfig<"waitingRoom">;
 type Waiting = { id: string; userTag: string; joinedAt: string };
 type Recent = { id: string; userTag: string; joinedAt: string; handledByTag: string | null; waitMin: number | null; left: boolean };
 
-export function WaitingRoomEditor({ initial, channels, roles, audio, waiting, stats, recent }: {
-  initial: Cfg; channels: Channel[]; roles: DRole[]; audio: Asset[]; waiting: Waiting[];
+export function WaitingRoomEditor({ initial, channels, roles, audio, waiting, stats, recent, ticketHours }: {
+  initial: Cfg; channels: Channel[]; roles: DRole[]; audio: Asset[]; waiting: Waiting[]; ticketHours: SupportDay[] | null;
   stats: { sessions: number; handled: number; left: number; avgWaitMin: number | null }; recent: Recent[];
 }) {
   const { cfg, set, save, pending, dirty } = useModuleConfig<Cfg>("waitingRoom", initial);
-  const inList = cfg.playlist.filter((id) => audio.some((a) => a.id === id));
-  const move = (i: number, d: -1 | 1) => {
-    const next = [...inList];
-    [next[i], next[i + d]] = [next[i + d], next[i]];
-    set({ playlist: next });
-  };
-  const toggle = (id: string, on: boolean) => set({ playlist: on ? [...inList, id] : inList.filter((x) => x !== id) });
-  const name = (id: string) => audio.find((a) => a.id === id)?.name ?? id;
 
   return (
     <div className="space-y-5">
@@ -77,47 +73,106 @@ export function WaitingRoomEditor({ initial, channels, roles, audio, waiting, st
         </div>
       </div>
 
-      <Panel title="Wartemusik" description="MP3, OGG oder WAV bis 25 MB. Bitte nur Musik verwenden, für die ihr die Rechte habt (z. B. lizenzfreie Tracks)." actions={<AssetUpload kind="audio" onUploaded={(a) => set({ playlist: [...inList, a.id] })} />}>
-        <div className="grid gap-5 lg:grid-cols-2">
-          <div>
-            <div className="mb-2 text-sm font-medium">Playlist ({inList.length})</div>
-            {inList.length === 0 ? <p className="text-sm text-muted-foreground">Keine Titel – der Bot betritt den Warteraum dann ohne Musik.</p> : (
-              <ol className="space-y-1.5">
-                {inList.map((id, i) => (
-                  <li key={id} className="flex items-center justify-between gap-2 rounded-lg border px-3 py-1.5 text-sm">
-                    <span className="flex min-w-0 items-center gap-2"><AudioIcon /><span className="truncate">{i + 1}. {name(id)}</span></span>
-                    <span className="flex shrink-0">
-                      <Button size="icon-sm" variant="ghost" aria-label="Nach oben" disabled={i === 0} onClick={() => move(i, -1)}><ArrowUp /></Button>
-                      <Button size="icon-sm" variant="ghost" aria-label="Nach unten" disabled={i === inList.length - 1} onClick={() => move(i, 1)}><ArrowDown /></Button>
-                    </span>
-                  </li>
-                ))}
-              </ol>
-            )}
-            <div className="mt-4 grid gap-4 sm:grid-cols-2">
-              <NumberField label="Lautstärke" suffix="%" value={cfg.volume} min={1} max={100} onChange={(v) => set({ volume: v })} />
-              <div className="self-end"><ToggleRow label="Zufällige Reihenfolge" checked={cfg.shuffle} onChange={(v) => set({ shuffle: v })} /></div>
+      <Panel title="Öffnungszeiten" description="Innerhalb der Öffnungszeiten läuft die normale Wartemusik, außerhalb die Musik für „geschlossen“. Der Bot wechselt automatisch, auch während jemand wartet. Zeiten in deutscher Zeit (Europe/Berlin).">
+        <div className="space-y-4">
+          <div className="flex flex-wrap gap-2">
+            {(Object.keys(WAITING_HOURS_MODES) as WaitingHoursMode[]).map((k) => (
+              <Button key={k} type="button" size="sm" variant={cfg.hoursMode === k ? "default" : "outline"} onClick={() => set({ hoursMode: k })}>{WAITING_HOURS_MODES[k]}</Button>
+            ))}
+          </div>
+          {cfg.hoursMode === "off" && <p className="text-sm text-muted-foreground">Der Warteraum gilt immer als geöffnet – es läuft immer die normale Wartemusik.</p>}
+          {cfg.hoursMode === "tickets" && (ticketHours
+            ? <HoursStatus days={ticketHours} />
+            : <p className="text-sm text-warning">Die Ticket-Supportzeiten sind ausgeschaltet – der Warteraum gilt dann als immer geöffnet. Einschalten unter Bot-Einstellungen → Ticket-Panel.</p>)}
+          {cfg.hoursMode === "custom" && (
+            <>
+              <HoursStatus days={cfg.hours} />
+              <WeekHoursEditor days={cfg.hours} onChange={(hours) => set({ hours })} />
+            </>
+          )}
+          {cfg.hoursMode !== "off" && (
+            <div className="grid gap-4 lg:grid-cols-2">
+              <div className="space-y-3">
+                <ToggleRow label="Team auch außerhalb der Zeiten benachrichtigen" hint="Aus: Das Team wird nachts nicht angepingt." checked={cfg.closedNotify} onChange={(v) => set({ closedNotify: v })} />
+              </div>
+              {cfg.dmUser && <TemplateField label="DM-Text außerhalb der Zeiten" value={cfg.closedDmMessage} onChange={(v) => set({ closedDmMessage: v })} vars={["username", "next"]} max={500} rows={2} />}
             </div>
-          </div>
-          <div>
-            <div className="mb-2 text-sm font-medium">Hochgeladene Titel</div>
-            {audio.length === 0 ? <p className="text-sm text-muted-foreground">Noch keine Audiodateien.</p> : (
-              <ul className="space-y-2">
-                {audio.map((a) => (
-                  <li key={a.id} className="rounded-lg border p-2">
-                    <div className="flex items-center justify-between gap-2 text-sm">
-                      <label className="flex min-w-0 items-center gap-2"><input type="checkbox" className="accent-white" checked={inList.includes(a.id)} onChange={(e) => toggle(a.id, e.target.checked)} /><span className="truncate">{a.name}</span></label>
-                      <span className="flex shrink-0 items-center gap-1 text-xs text-muted-foreground">{(a.size / 1024 / 1024).toFixed(1)} MB <AssetDeleteButton asset={a} /></span>
-                    </div>
-                    <audio controls preload="none" src={`/api/bot/assets/${a.id}`} className="mt-2 h-8 w-full" />
-                  </li>
-                ))}
-              </ul>
-            )}
-          </div>
+          )}
         </div>
       </Panel>
+
+      <Panel title="Wartemusik" description="MP3, OGG oder WAV bis 25 MB. Bitte nur Musik verwenden, für die ihr die Rechte habt (z. B. lizenzfreie Tracks).">
+        <div className="grid gap-5 lg:grid-cols-2">
+          <PlaylistBox title="🟢 Geöffnet" hint="Läuft innerhalb der Öffnungszeiten (bzw. immer, ohne Öffnungszeiten)." empty="Keine Titel – der Bot betritt den Warteraum dann ohne Musik." list={cfg.playlist} audio={audio} onChange={(playlist) => set({ playlist })} />
+          <PlaylistBox title="🌙 Geschlossen" hint="Läuft außerhalb der Öffnungszeiten." empty="Keine Titel – dann läuft auch außerhalb der Zeiten die normale Musik." list={cfg.closedPlaylist} audio={audio} onChange={(closedPlaylist) => set({ closedPlaylist })} disabled={cfg.hoursMode === "off"} />
+        </div>
+        <div className="mt-4 grid gap-4 sm:grid-cols-2">
+          <NumberField label="Lautstärke" suffix="%" value={cfg.volume} min={1} max={100} onChange={(v) => set({ volume: v })} />
+          <div className="self-end"><ToggleRow label="Zufällige Reihenfolge" checked={cfg.shuffle} onChange={(v) => set({ shuffle: v })} /></div>
+        </div>
+      </Panel>
+
+      <Panel title="Hochgeladene Titel" description="Alle Audiodateien – zum Anhören und Löschen. Hinzufügen zu einer Playlist über „Titel hinzufügen“." actions={<AssetUpload kind="audio" />}>
+        {audio.length === 0 ? <p className="text-sm text-muted-foreground">Noch keine Audiodateien.</p> : (
+          <ul className="grid gap-2 lg:grid-cols-2">
+            {audio.map((a) => (
+              <li key={a.id} className="rounded-lg border p-2">
+                <div className="flex items-center justify-between gap-2 text-sm">
+                  <span className="flex min-w-0 items-center gap-2"><AudioIcon /><span className="truncate">{a.name}</span></span>
+                  <span className="flex shrink-0 items-center gap-1 text-xs text-muted-foreground">
+                    {cfg.playlist.includes(a.id) && <Pill tone="success">geöffnet</Pill>}
+                    {cfg.closedPlaylist.includes(a.id) && <Pill>geschlossen</Pill>}
+                    {(a.size / 1024 / 1024).toFixed(1)} MB <AssetDeleteButton asset={a} />
+                  </span>
+                </div>
+                <audio controls preload="none" src={`/api/bot/assets/${a.id}`} className="mt-2 h-8 w-full" />
+              </li>
+            ))}
+          </ul>
+        )}
+      </Panel>
       <SaveBar onSave={save} pending={pending} dirty={dirty} />
+    </div>
+  );
+}
+
+function PlaylistBox({ title, hint, empty, list, audio, onChange, disabled }: {
+  title: string; hint: string; empty: string; list: string[]; audio: Asset[]; onChange: (ids: string[]) => void; disabled?: boolean;
+}) {
+  const inList = list.filter((id) => audio.some((a) => a.id === id));
+  const name = (id: string) => audio.find((a) => a.id === id)?.name ?? id;
+  const move = (i: number, d: -1 | 1) => {
+    const next = [...inList];
+    [next[i], next[i + d]] = [next[i + d], next[i]];
+    onChange(next);
+  };
+  const free = audio.filter((a) => !inList.includes(a.id));
+  return (
+    <div className={disabled ? "opacity-50" : undefined}>
+      <div className="mb-1 flex items-center justify-between gap-2">
+        <span className="text-sm font-medium">{title} ({inList.length})</span>
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild><Button size="sm" variant="outline" disabled={disabled || free.length === 0}><Plus /> Titel hinzufügen</Button></DropdownMenuTrigger>
+          <DropdownMenuContent align="end" className="max-h-72 w-64 overflow-y-auto">
+            {free.map((a) => <DropdownMenuItem key={a.id} onSelect={() => onChange([...inList, a.id])}><AudioIcon /> <span className="truncate">{a.name}</span></DropdownMenuItem>)}
+          </DropdownMenuContent>
+        </DropdownMenu>
+      </div>
+      <p className="mb-2 text-xs text-muted-foreground">{disabled ? "Erst Öffnungszeiten einstellen, dann wird diese Playlist genutzt." : hint}</p>
+      {inList.length === 0 ? <p className="rounded-lg border border-dashed px-3 py-3 text-sm text-muted-foreground">{empty}</p> : (
+        <ol className="space-y-1.5">
+          {inList.map((id, i) => (
+            <li key={id} className="flex items-center justify-between gap-2 rounded-lg border px-3 py-1.5 text-sm">
+              <span className="flex min-w-0 items-center gap-2"><AudioIcon /><span className="truncate">{i + 1}. {name(id)}</span></span>
+              <span className="flex shrink-0">
+                <Button size="icon-sm" variant="ghost" aria-label="Nach oben" disabled={disabled || i === 0} onClick={() => move(i, -1)}><ArrowUp /></Button>
+                <Button size="icon-sm" variant="ghost" aria-label="Nach unten" disabled={disabled || i === inList.length - 1} onClick={() => move(i, 1)}><ArrowDown /></Button>
+                <Button size="icon-sm" variant="ghost" aria-label={`${name(id)} entfernen`} disabled={disabled} onClick={() => onChange(inList.filter((x) => x !== id))}><X /></Button>
+              </span>
+            </li>
+          ))}
+        </ol>
+      )}
     </div>
   );
 }
