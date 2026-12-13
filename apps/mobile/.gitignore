@@ -1,0 +1,10 @@
+node_modules/
+www/offline.html
+www/icon.png
+android/app/build/
+android/.gradle/
+android/local.properties
+android/keystore.properties
+*.jks
+*.keystore
+ios/App/Pods/

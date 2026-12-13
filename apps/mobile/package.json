@@ -1,0 +1,24 @@
+{
+  "name": "maavim-team-mobile",
+  "version": "1.0.0",
+  "description": "Android- und iOS-App (Capacitor) für das Maavim-Modding-Team-Dashboard",
+  "private": true,
+  "scripts": {
+    "sync": "node prepare.mjs && npx cap sync",
+    "assets": "npx capacitor-assets generate --android --ios --assetPath ../resources --iconBackgroundColor #000000 --iconBackgroundColorDark #000000 --splashBackgroundColor #000000 --splashBackgroundColorDark #000000",
+    "android:open": "npx cap open android",
+    "android:apk": "node prepare.mjs && npx cap sync android && cd android && gradlew assembleRelease",
+    "android:debug": "node prepare.mjs && npx cap sync android && cd android && gradlew assembleDebug",
+    "ios:open": "npx cap open ios",
+    "prepare": "node prepare.mjs"
+  },
+  "dependencies": {
+    "@capacitor/android": "9.2.0",
+    "@capacitor/core": "9.2.0",
+    "@capacitor/ios": "9.2.0"
+  },
+  "devDependencies": {
+    "@capacitor/assets": "4.0.0",
+    "@capacitor/cli": "9.2.0"
+  }
+}

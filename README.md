@@ -47,6 +47,7 @@ npm run typecheck && npm run lint && npm test && npm run build
 - [Discord-Bot einrichten](docs/DISCORD_BOT_SETUP.md)
 - [Admin-Handbuch](docs/ADMIN_HANDBOOK.md)
 - [Architektur & Entscheidungen](docs/ARCHITECTURE.md)
+- [Apps: Android, iPhone, Windows, macOS](docs/APPS.md)
 
 ## Sicherheit
 

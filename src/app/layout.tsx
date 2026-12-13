@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { Geist, Geist_Mono, Montserrat, Montserrat_Alternates } from "next/font/google";
 import { Toaster } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
+import { PwaRegister } from "@/components/shell/pwa-register";
 import "./globals.css";
 
 const geistSans = Geist({ variable: "--font-geist-sans", subsets: ["latin"] });
@@ -14,11 +15,15 @@ export const metadata: Metadata = {
   title: { default: "Maavim Modding Team", template: "%s · Maavim Modding Team" },
   description: "Maavim Modding Team – internes Team-Management",
   robots: { index: false, follow: false },
+  applicationName: "Maavim Team",
+  // iPhone/iPad: „Zum Home-Bildschirm“ startet das Dashboard als Vollbild-App
+  appleWebApp: { capable: true, title: "Maavim Team", statusBarStyle: "black-translucent" },
 };
 
 export const viewport: Viewport = {
   themeColor: "#000000",
   colorScheme: "dark",
+  viewportFit: "cover",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
@@ -27,6 +32,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       <body className="min-h-full">
         <TooltipProvider delayDuration={250}>{children}</TooltipProvider>
         <Toaster position="bottom-right" />
+        <PwaRegister />
       </body>
     </html>
   );

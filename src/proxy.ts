@@ -35,5 +35,8 @@ export function proxy(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ["/((?!_next/static|_next/image|brand/|icon.png|apple-icon.png|favicon.ico|robots.txt).*)"],
+  // PWA-Dateien (Manifest, Service Worker, Offline-Seite, Symbole) sind öffentlich und enthalten keine Daten.
+  // /api/app-downloads/upload läuft am Proxy vorbei, damit große App-Pakete nicht an dessen Body-Limit scheitern
+  // (die Route prüft Session, Recht und Herkunft selbst).
+  matcher: ["/((?!_next/static|_next/image|brand/|app/|sw.js|offline.html|manifest.webmanifest|api/app-downloads/upload|icon.png|apple-icon.png|favicon.ico|robots.txt).*)"],
 };

@@ -35,6 +35,10 @@ Session-Token liegen nur im HttpOnly-Cookie; in der DB wird ausschließlich der 
 **ADR-006 – Secrets.**
 Der Report-Webhook existiert nur als Umgebungsvariable. Der Bot-Token kann im Dashboard hinterlegt werden; er wird AES-256-GCM-verschlüsselt gespeichert und nur maskiert angezeigt.
 
+
+**ADR-007 – Apps als Hüllen um dasselbe Dashboard, Echtzeit über SSE.**
+Android/iOS (Capacitor), Desktop (Electron) und die PWA laden das Dashboard vom Server statt eine zweite Oberfläche oder Datenbank zu pflegen. `/api/live` erkennt Änderungen über einen gemeinsamen DB-Takt (auch aus Bot/Worker) und sendet nur eine Versionskennung; Clients laden mit eigenen Rechten neu. Offline-Aktionen puffert Next.js (`experimental.useOffline`). Details: [APPS.md](APPS.md).
+
 ## Tests
 
 `npm test` (Vitest) deckt Wiederholungsregeln, Sicherheitsfunktionen (Hashing, Verschlüsselung, Secret-Bereinigung), Report-Aufbereitung und Bewerbungsformular-Validierung sowie Integrationsabläufe gegen eine echte Datenbank ab (Ticket-Sync-Idempotenz, keine Sync-Schleifen, Outbox-Deduplizierung, Rate-Limiter, Audit ohne sensible Werte). Der Live-Betrieb gegen Discord ist nicht automatisiert getestet.

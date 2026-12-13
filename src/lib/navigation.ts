@@ -69,6 +69,7 @@ export const NAVIGATION: NavSection[] = [
     items: [
       { label: "Audit-Log", href: "/audit", icon: "History", perm: "audit.view" },
       { label: "Benachrichtigungen", href: "/notifications", icon: "Bell", badge: "notifications" },
+      { label: "Apps & Downloads", href: "/downloads", icon: "Download" },
       { label: "Einstellungen", href: "/settings", icon: "Settings", perm: ["settings.manage", "users.manage"] },
     ],
   },

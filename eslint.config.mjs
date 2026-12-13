@@ -14,6 +14,8 @@ const eslintConfig = defineConfig([
     "next-env.d.ts",
     // Deploy-Paket (Build-Ausgabe) und lokale Daten
     ".deploy/**",
+    // Native App-Hüllen (eigene Pakete, eigene Build-Werkzeuge)
+    "apps/**",
     ".data/**",
   ]),
 ]);

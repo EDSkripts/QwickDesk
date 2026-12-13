@@ -1,0 +1,32 @@
+import { createReadStream } from "node:fs";
+import { stat } from "node:fs/promises";
+import { Readable } from "node:stream";
+import { NextResponse, type NextRequest } from "next/server";
+import { getCurrentUser } from "@/lib/auth/dal";
+import { APP_PLATFORMS } from "@/lib/app-platforms";
+import { isPlatform, listReleases, releasePath } from "@/lib/server/app-downloads";
+
+/** Liefert die aktuelle Installationsdatei einer Plattform aus – nur für angemeldete Benutzer. */
+export async function GET(_req: NextRequest, { params }: { params: Promise<{ platform: string }> }) {
+  const user = await getCurrentUser();
+  if (!user) return NextResponse.json({ error: "Nicht angemeldet" }, { status: 401 });
+  const { platform } = await params;
+  if (!isPlatform(platform)) return NextResponse.json({ error: "Unbekannte Plattform" }, { status: 404 });
+
+  const rel = (await listReleases())[platform];
+  if (!rel) return NextResponse.json({ error: "Für diese Plattform ist noch keine App hochgeladen." }, { status: 404 });
+  const file = releasePath(rel);
+  const info = await stat(file).catch(() => null);
+  if (!info) return NextResponse.json({ error: "Datei nicht gefunden" }, { status: 404 });
+
+  const stream = Readable.toWeb(createReadStream(file)) as ReadableStream<Uint8Array>;
+  return new Response(stream, {
+    headers: {
+      "Content-Type": APP_PLATFORMS[platform].mime,
+      "Content-Length": String(info.size),
+      "Content-Disposition": `attachment; filename*=UTF-8''${encodeURIComponent(rel.filename)}`,
+      "X-Content-Type-Options": "nosniff",
+      "Cache-Control": "private, no-store",
+    },
+  });
+}

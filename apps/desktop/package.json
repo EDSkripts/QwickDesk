@@ -1,0 +1,59 @@
+{
+  "name": "maavim-team-desktop",
+  "productName": "Maavim Team",
+  "version": "1.0.0",
+  "description": "Desktop-App (Windows, macOS, Linux) für das Maavim-Modding-Team-Dashboard",
+  "author": "Maavim Modding Team",
+  "private": true,
+  "main": "main.cjs",
+  "scripts": {
+    "sync": "node sync.cjs",
+    "start": "node sync.cjs && electron .",
+    "dist:win": "node sync.cjs && electron-builder --win nsis --x64",
+    "dist:mac": "node sync.cjs && electron-builder --mac dmg --universal",
+    "dist:linux": "node sync.cjs && electron-builder --linux AppImage --x64"
+  },
+  "devDependencies": {
+    "electron": "45.7.0",
+    "electron-builder": "26.18.0"
+  },
+  "build": {
+    "appId": "de.maavimmoddingteam.dashboard",
+    "productName": "Maavim Team",
+    "artifactName": "Maavim-Team-${version}-${os}.${ext}",
+    "directories": {
+      "output": "dist",
+      "buildResources": "build"
+    },
+    "files": [
+      "main.cjs",
+      "preload.cjs",
+      "offline.html",
+      "app.config.json",
+      "icon.png"
+    ],
+    "asar": true,
+    "win": {
+      "icon": "icon.png",
+      "target": "nsis"
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "shortcutName": "Maavim Team"
+    },
+    "mac": {
+      "icon": "icon.png",
+      "category": "public.app-category.productivity",
+      "target": "dmg",
+      "hardenedRuntime": true
+    },
+    "linux": {
+      "icon": "icon.png",
+      "category": "Office",
+      "target": "AppImage"
+    }
+  }
+}

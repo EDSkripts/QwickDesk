@@ -1,0 +1,306 @@
+"use client";
+
+import { Fragment, useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { useRouter } from "next/navigation";
+import { toast } from "sonner";
+import { Check, Copy, Download, Laptop, MonitorDown, Share, Smartphone, SquarePlus, TabletSmartphone, Trash2, Upload } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
+import { Input } from "@/components/ui/input";
+import { Progress } from "@/components/ui/progress";
+import { useAction } from "@/components/common/use-action";
+import { APP_PLATFORMS, type AppPlatform, type AppRelease } from "@/lib/app-platforms";
+import { fmtDateTime } from "@/lib/format";
+import { cn } from "@/lib/utils";
+import { deleteAppRelease } from "./actions";
+
+type Releases = Partial<Record<AppPlatform, AppRelease>>;
+type Device = AppPlatform | "ios" | null;
+type InstallPrompt = Event & { prompt: () => Promise<void>; userChoice: Promise<{ outcome: string }> };
+
+const CHUNK = 8 * 1024 * 1024;
+
+const HINTS: Record<AppPlatform, string[]> = {
+  android: [
+    "APK herunterladen und öffnen.",
+    "Beim ersten Mal „Installation aus dieser Quelle zulassen“ bestätigen.",
+    "App öffnen und mit deinem Dashboard-Konto anmelden.",
+  ],
+  windows: ["Installer herunterladen und starten.", "Erscheint „Der Computer wurde durch Windows geschützt“: „Weitere Informationen“ → „Trotzdem ausführen“.", "App startet automatisch, Anmeldung bleibt gespeichert."],
+  macos: ["DMG öffnen und die App in „Programme“ ziehen.", "Beim ersten Start: Rechtsklick auf die App → „Öffnen“ (App ist nicht von Apple notariell beglaubigt)."],
+  linux: ["AppImage herunterladen.", "Ausführbar machen (Eigenschaften → „Als Programm ausführen“) und starten."],
+};
+
+const ICONS: Record<AppPlatform, typeof Smartphone> = { android: Smartphone, windows: MonitorDown, macos: Laptop, linux: Laptop };
+
+function detectDevice(): Device {
+  const ua = navigator.userAgent;
+  if (/iPhone|iPad|iPod/i.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1)) return "ios";
+  if (/Android/i.test(ua)) return "android";
+  if (/Windows/i.test(ua)) return "windows";
+  if (/Macintosh|Mac OS X/i.test(ua)) return "macos";
+  if (/Linux/i.test(ua)) return "linux";
+  return null;
+}
+
+const noopSubscribe = () => () => {};
+/** installierte PWA oder eine der nativen Hüllen (User-Agent-Kennung „NexoraApp“) */
+const isStandalone = () => window.matchMedia("(display-mode: standalone)").matches || /NexoraApp/.test(navigator.userAgent);
+
+const mb = (n: number) => `${(n / 1024 / 1024).toFixed(1).replace(".", ",")} MB`;
+
+export function DownloadsClient({ releases, canManage }: { releases: Releases; canManage: boolean }) {
+  // Gerät erst im Browser bestimmen (Server rendert neutral)
+  const device = useSyncExternalStore(noopSubscribe, detectDevice, () => null);
+  const standalone = useSyncExternalStore(noopSubscribe, isStandalone, () => false);
+  const [installPrompt, setInstallPrompt] = useState<InstallPrompt | null>(null);
+
+  useEffect(() => {
+    const onPrompt = (e: Event) => {
+      e.preventDefault();
+      setInstallPrompt(e as InstallPrompt);
+    };
+    window.addEventListener("beforeinstallprompt", onPrompt);
+    return () => window.removeEventListener("beforeinstallprompt", onPrompt);
+  }, []);
+
+  // Karte für das aktuelle Gerät zuerst; Browser-Installation entfällt, wenn schon als App geöffnet
+  const cards: { key: string; recommended: boolean; node: React.ReactNode }[] = [
+    { key: "ios", recommended: device === "ios", node: <IosCard recommended={device === "ios"} /> },
+    ...(standalone ? [] : [{ key: "pwa", recommended: false, node: <PwaCard prompt={installPrompt} onInstalled={() => setInstallPrompt(null)} /> }]),
+    ...(["android", "windows", "macos", "linux"] as AppPlatform[]).map((p) => ({
+      key: p,
+      recommended: device === p,
+      node: <ReleaseCard platform={p} release={releases[p]} recommended={device === p} canManage={canManage} />,
+    })),
+  ].sort((a, b) => Number(b.recommended) - Number(a.recommended));
+
+  return (
+    <div className="grid gap-5">
+      {standalone && (
+        <div className="nx-card flex items-center gap-3 p-4 text-sm">
+          <Check className="size-4 text-success" /> Du nutzt das Dashboard bereits als App.
+        </div>
+      )}
+
+      <div className="grid gap-5 md:grid-cols-2">
+        {cards.map((c) => (
+          <Fragment key={c.key}>{c.node}</Fragment>
+        ))}
+      </div>
+
+      <section className="nx-card p-5 text-sm text-muted-foreground">
+        <h2 className="mb-2 text-[15px] font-medium text-foreground">Sicherheit & Synchronisierung</h2>
+        <ul className="grid list-disc gap-1.5 pl-5">
+          <li>Alle Apps verbinden sich ausschließlich verschlüsselt (HTTPS) mit diesem Dashboard – es gibt keine zweite Datenbank.</li>
+          <li>Anmeldung, Rollen und Rechte sind identisch mit der Weboberfläche; Sitzungen lassen sich unter „Profil“ einzeln beenden.</li>
+          <li>Ohne Internet bleiben Aktionen in der Warteschlange und werden automatisch gesendet, sobald die Verbindung zurück ist.</li>
+          <li>Prüfe heruntergeladene Dateien bei Bedarf über die angezeigte SHA-256-Prüfsumme.</li>
+        </ul>
+      </section>
+    </div>
+  );
+}
+
+function CardShell({ icon: Icon, title, subtitle, recommended, children, actions, footer }: {
+  icon: typeof Smartphone; title: string; subtitle: string; recommended?: boolean; children?: React.ReactNode; actions?: React.ReactNode; footer?: React.ReactNode;
+}) {
+  return (
+    <section className={cn("nx-card flex flex-col p-5", recommended && "ring-1 ring-brand/50")}>
+      <div className="flex items-start gap-3">
+        <span className="grid size-10 shrink-0 place-items-center rounded-xl border bg-secondary/60">
+          <Icon className="size-5" />
+        </span>
+        <div className="min-w-0 flex-1">
+          <div className="flex flex-wrap items-center gap-2">
+            <h2 className="text-[15px] font-medium">{title}</h2>
+            {recommended && <Badge variant="secondary">Für dieses Gerät</Badge>}
+          </div>
+          <p className="mt-0.5 text-xs text-muted-foreground">{subtitle}</p>
+        </div>
+      </div>
+      <div className="mt-4 flex-1 text-sm">{children}</div>
+      {actions && <div className="mt-4 flex flex-wrap items-center gap-2">{actions}</div>}
+      {footer}
+    </section>
+  );
+}
+
+function Steps({ items }: { items: React.ReactNode[] }) {
+  return (
+    <ol className="grid gap-1.5 text-muted-foreground">
+      {items.map((t, i) => (
+        <li key={i} className="flex gap-2.5">
+          <span className="nx-num mt-px grid size-5 shrink-0 place-items-center rounded-full border text-[11px]">{i + 1}</span>
+          <span>{t}</span>
+        </li>
+      ))}
+    </ol>
+  );
+}
+
+function IosCard({ recommended }: { recommended: boolean }) {
+  return (
+    <CardShell icon={TabletSmartphone} title="iPhone & iPad" subtitle="Als App auf dem Home-Bildschirm – ohne App Store" recommended={recommended}>
+      <Steps
+        items={[
+          <>Diese Seite in <strong className="text-foreground">Safari</strong> öffnen.</>,
+          <>Auf <Share className="inline size-3.5 align-[-2px]" /> <strong className="text-foreground">Teilen</strong> tippen.</>,
+          <><SquarePlus className="inline size-3.5 align-[-2px]" /> <strong className="text-foreground">Zum Home-Bildschirm</strong> wählen und bestätigen.</>,
+          "Die App startet im Vollbild, bleibt angemeldet und erhält Änderungen in Echtzeit.",
+        ]}
+      />
+    </CardShell>
+  );
+}
+
+function PwaCard({ prompt, onInstalled }: { prompt: InstallPrompt | null; onInstalled: () => void }) {
+  return (
+    <CardShell
+      icon={Download}
+      title="Direkt aus dem Browser installieren"
+      subtitle="Chrome, Edge, Samsung Internet · Windows, macOS, Android, ChromeOS"
+      actions={
+        prompt ? (
+          <Button
+            onClick={async () => {
+              await prompt.prompt();
+              const { outcome } = await prompt.userChoice;
+              if (outcome === "accepted") {
+                toast.success("App wird installiert");
+                onInstalled();
+              }
+            }}
+          >
+            <Download /> Jetzt installieren
+          </Button>
+        ) : undefined
+      }
+    >
+      <p className="text-muted-foreground">
+        Kleinste Variante ohne Download-Datei: Das Dashboard wird als eigenes Fenster mit Symbol installiert und aktualisiert sich automatisch.
+        {!prompt && " Ist kein Knopf sichtbar, im Browser-Menü „App installieren“ bzw. „Als App installieren“ wählen."}
+      </p>
+    </CardShell>
+  );
+}
+
+function ReleaseCard({ platform, release, recommended, canManage }: { platform: AppPlatform; release?: AppRelease; recommended: boolean; canManage: boolean }) {
+  const def = APP_PLATFORMS[platform];
+  const { run, pending } = useAction();
+  const [copied, setCopied] = useState(false);
+  return (
+    <CardShell
+      icon={ICONS[platform]}
+      title={`${def.label}-App`}
+      subtitle={release ? `Version ${release.version} · ${mb(release.size)} · ${fmtDateTime(release.uploadedAt)}` : `${def.fileLabel} · noch nicht bereitgestellt`}
+      recommended={recommended}
+      footer={canManage ? <UploadForm platform={platform} /> : undefined}
+      actions={
+        <>
+          {release ? (
+            <Button asChild>
+              {/* <a> statt <Link>: Datei-Download über eine Route */}
+              <a href={`/api/app-downloads/${platform}`} download={release.filename}>
+                <Download /> Herunterladen
+              </a>
+            </Button>
+          ) : (
+            <Button disabled variant="secondary">
+              <Download /> Noch nicht verfügbar
+            </Button>
+          )}
+          {canManage && release && (
+            <Button
+              variant="ghost"
+              size="icon"
+              aria-label="Datei entfernen"
+              disabled={pending}
+              onClick={() => {
+                if (confirm(`${def.label}-App ${release.version} wirklich entfernen?`)) run(() => deleteAppRelease({ platform }));
+              }}
+            >
+              <Trash2 />
+            </Button>
+          )}
+        </>
+      }
+    >
+      <Steps items={HINTS[platform]} />
+      {release && (
+        <button
+          type="button"
+          className="mt-3 flex max-w-full items-center gap-1.5 text-left font-mono text-[11px] text-muted-foreground hover:text-foreground"
+          title="SHA-256 kopieren"
+          onClick={async () => {
+            await navigator.clipboard.writeText(release.sha256);
+            setCopied(true);
+            setTimeout(() => setCopied(false), 1500);
+          }}
+        >
+          {copied ? <Check className="size-3 shrink-0" /> : <Copy className="size-3 shrink-0" />}
+          <span className="truncate">SHA-256 {release.sha256}</span>
+        </button>
+      )}
+
+    </CardShell>
+  );
+}
+
+function UploadForm({ platform }: { platform: AppPlatform }) {
+  const def = APP_PLATFORMS[platform];
+  const router = useRouter();
+  const fileRef = useRef<HTMLInputElement>(null);
+  const [version, setVersion] = useState("");
+  const [progress, setProgress] = useState<number | null>(null);
+
+  async function upload(file: File) {
+    if (!version.trim()) return toast.error("Bitte zuerst eine Version angeben (z. B. 1.0.0).");
+    const total = Math.max(1, Math.ceil(file.size / CHUNK));
+    let uploadId = "";
+    setProgress(0);
+    try {
+      for (let i = 0; i < total; i++) {
+        const res = await fetch("/api/app-downloads/upload", {
+          method: "POST",
+          headers: {
+            "x-platform": platform,
+            "x-filename": encodeURIComponent(file.name),
+            "x-version": version.trim(),
+            "x-chunk-index": String(i),
+            "x-chunk-total": String(total),
+            ...(uploadId ? { "x-upload-id": uploadId } : {}),
+            "content-type": "application/octet-stream",
+          },
+          body: file.slice(i * CHUNK, (i + 1) * CHUNK),
+        });
+        const data = (await res.json().catch(() => ({}))) as { error?: string; uploadId?: string };
+        if (!res.ok) throw new Error(data.error ?? `Upload fehlgeschlagen (${res.status})`);
+        if (data.uploadId) uploadId = data.uploadId;
+        setProgress(Math.round(((i + 1) / total) * 100));
+      }
+      toast.success(`${def.label}-App ${version.trim()} bereitgestellt`);
+      setVersion("");
+      router.refresh();
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : "Upload fehlgeschlagen");
+    } finally {
+      setProgress(null);
+      if (fileRef.current) fileRef.current.value = "";
+    }
+  }
+
+  return (
+    <div className="mt-4 border-t pt-4">
+      <p className="mb-2 text-xs text-muted-foreground">Neue Version hochladen (nur Administration)</p>
+      <div className="flex gap-2">
+        <Input value={version} onChange={(e) => setVersion(e.target.value)} placeholder="Version, z. B. 1.0.0" className="h-8 max-w-40" disabled={progress !== null} />
+        <input ref={fileRef} type="file" accept={def.ext} hidden onChange={(e) => e.target.files?.[0] && upload(e.target.files[0])} />
+        <Button variant="outline" disabled={progress !== null} onClick={() => fileRef.current?.click()}>
+          <Upload /> {def.ext}-Datei wählen
+        </Button>
+      </div>
+      {progress !== null && <Progress value={progress} className="mt-3" />}
+    </div>
+  );
+}

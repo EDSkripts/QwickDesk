@@ -1,0 +1,7 @@
+{
+  "appId": "de.maavimmoddingteam.dashboard",
+  "appName": "Maavim Team",
+  "appUrl": "https://maavim-modding-team.de",
+  "startPath": "/dashboard",
+  "version": "1.0.0"
+}
