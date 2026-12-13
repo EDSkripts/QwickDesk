@@ -41,7 +41,7 @@ export async function absentToday() {
 }
 
 /** Zählt Datensätze pro Tag der letzten n Tage (für Diagramme). */
-export async function dailyCounts(table: "Ticket" | "Application" | "Task" | "SystemEvent", dateColumn: string, days: number) {
+export async function dailyCounts(table: "Ticket" | "Application" | "Task" | "SystemEvent" | "Review", dateColumn: string, days: number) {
   const since = startOfDay(addDays(new Date(), -(days - 1)));
   const allowedCols = new Set(["createdAt", "submittedAt", "closedAt", "completedAt"]);
   if (!allowedCols.has(dateColumn)) throw new Error("Ungültige Spalte");

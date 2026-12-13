@@ -19,6 +19,7 @@ const TABS = [
   { key: "tickets", label: "Tickets" },
   { key: "applications", label: "Bewerbungen" },
   { key: "team", label: "Team & Aufgaben" },
+  { key: "reviews", label: "Bewertungen" },
   { key: "activity", label: "Aktivität" },
 ] as const;
 const RANGES = [7, 30, 90] as const;
@@ -60,6 +61,7 @@ export default async function AnalyticsPage({ searchParams }: PageArgs) {
       {tab === "applications" && <ApplicationStats days={days} since={since} />}
       {tab === "team" && <TeamStats days={days} since={since} />}
       {tab === "activity" && <ActivityStats days={days} since={since} />}
+      {tab === "reviews" && <ReviewStats days={days} since={since} />}
     </>
   );
 }
@@ -192,6 +194,69 @@ async function ActivityStats({ days, since }: { days: number; since: Date }) {
         <Panel title="Nach Bereich"><BarsChart data={byCategory.map((c) => ({ label: REPORT_CATEGORIES[c.category as keyof typeof REPORT_CATEGORIES] ?? c.category, anzahl: c._count }))} series={[{ key: "anzahl", label: "Ereignisse", color: COLORS[0] }]} /></Panel>
         <Panel title="Nach Quelle"><DonutChart data={bySource.map((s, i) => ({ name: LABELS.source[s.source], value: s._count, color: COLORS[i % COLORS.length] }))} /></Panel>
       </div>
+    </div>
+  );
+}
+
+const STAR_COLORS: Record<number, string> = { 1: "#f0525f", 2: "#f5a524", 3: "#94a3b8", 4: "#38bdf8", 5: "#2fc77a" };
+const stars = (n: number) => "★".repeat(n) + "☆".repeat(5 - n);
+const avgText = (v: number | null | undefined) => (v == null ? "—" : `${v.toFixed(2).replace(".", ",")} ★`);
+
+/** Discord-Bewertungen (Bot-Modul „Bewertungen“). Ausgeblendete Bewertungen zählen – wie im Bot – nicht in den Durchschnitt. */
+async function ReviewStats({ days, since }: { days: number; since: Date }) {
+  const visible = { hidden: false };
+  const [perDay, all, inRange, byRating, hiddenCount, replied, latest] = await Promise.all([
+    dailyCounts("Review", "createdAt", days),
+    db.review.aggregate({ where: visible, _avg: { rating: true }, _count: true }),
+    db.review.aggregate({ where: { ...visible, createdAt: { gte: since } }, _avg: { rating: true }, _count: true }),
+    db.review.groupBy({ by: ["rating"], where: visible, _count: true }),
+    db.review.count({ where: { hidden: true } }),
+    db.review.count({ where: { ...visible, staffReply: { not: null } } }),
+    db.review.findMany({ where: visible, orderBy: { createdAt: "desc" }, take: 8, select: { id: true, number: true, userTag: true, rating: true, comment: true, staffReply: true, createdAt: true } }),
+  ]);
+  const count = (r: number) => byRating.find((x) => x.rating === r)?._count ?? 0;
+  const positive = all._count ? Math.round(((count(4) + count(5)) / all._count) * 100) : null;
+  return (
+    <div className="space-y-5">
+      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        <StatCard label="Durchschnitt" value={avgText(all._avg.rating)} hint={`aus ${all._count} Bewertungen`} tone="brand" />
+        <StatCard label={`Neu (${days} Tage)`} value={inRange._count} hint={inRange._count ? `Ø ${avgText(inRange._avg.rating)}` : "keine im Zeitraum"} />
+        <StatCard label="Positiv (4–5 ★)" value={positive == null ? "—" : `${positive} %`} tone="success" />
+        <StatCard label="Mit Team-Antwort" value={all._count ? `${Math.round((replied / all._count) * 100)} %` : "—"} hint={hiddenCount ? `${hiddenCount} ausgeblendet` : undefined} />
+      </div>
+      <Panel title="Neue Bewertungen pro Tag"><TrendChart data={merge({ key: "bewertungen", rows: perDay })} series={[{ key: "bewertungen", label: "Bewertungen", color: COLORS[2] }]} /></Panel>
+      <div className="grid gap-5 lg:grid-cols-2">
+        <Panel title="Verteilung der Sterne">
+          {all._count === 0 ? <p className="text-sm text-muted-foreground">Noch keine Bewertungen.</p> : (
+            <BarsChart data={[5, 4, 3, 2, 1].map((r) => ({ label: `${r} ★`, anzahl: count(r) }))} series={[{ key: "anzahl", label: "Bewertungen", color: COLORS[2] }]} />
+          )}
+        </Panel>
+        <Panel title="Anteile">
+          {all._count === 0 ? <p className="text-sm text-muted-foreground">Noch keine Bewertungen.</p> : (
+            <DonutChart data={[5, 4, 3, 2, 1].filter((r) => count(r) > 0).map((r) => ({ name: `${r} Sterne`, value: count(r), color: STAR_COLORS[r] }))} />
+          )}
+        </Panel>
+      </div>
+      <Panel title="Neueste Bewertungen" actions={<Link href="/bot/reviews" className="text-xs text-muted-foreground hover:text-foreground">Alle verwalten →</Link>}>
+        {latest.length === 0 ? <p className="text-sm text-muted-foreground">Noch keine Bewertungen.</p> : (
+          <ul className="divide-y divide-white/[0.06]">
+            {latest.map((r) => (
+              <li key={r.id} className="flex gap-4 py-3 first:pt-0 last:pb-0">
+                <span className="nx-num w-10 shrink-0 text-xs text-muted-foreground">#{r.number}</span>
+                <div className="min-w-0 flex-1">
+                  <div className="flex flex-wrap items-baseline gap-3">
+                    <span className="text-sm font-medium">{r.userTag}</span>
+                    <span className="text-sm tracking-wider" style={{ color: STAR_COLORS[r.rating] }} aria-label={`${r.rating} von 5 Sternen`}>{stars(r.rating)}</span>
+                    <span className="text-xs text-muted-foreground">{format(r.createdAt, "dd.MM.yyyy", { locale: de })}</span>
+                  </div>
+                  <p className="mt-1 line-clamp-2 text-sm text-muted-foreground">{r.comment}</p>
+                  {r.staffReply && <p className="mt-1 line-clamp-1 text-xs text-muted-foreground/80">↳ Team: {r.staffReply}</p>}
+                </div>
+              </li>
+            ))}
+          </ul>
+        )}
+      </Panel>
     </div>
   );
 }
