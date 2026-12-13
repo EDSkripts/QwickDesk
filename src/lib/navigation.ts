@@ -52,6 +52,7 @@ export const NAVIGATION: NavSection[] = [
       { label: "Teamstatistiken", href: "/analytics?tab=team", icon: "ChartPie", perm: "analytics.view" },
       { label: "Ticketstatistiken", href: "/analytics?tab=tickets", icon: "ChartColumn", perm: "analytics.view" },
       { label: "Bewerbungsstatistiken", href: "/analytics?tab=applications", icon: "ChartLine", perm: "analytics.view" },
+      { label: "Bewertungsstatistiken", href: "/analytics?tab=reviews", icon: "Star", perm: "analytics.view" },
       { label: "Aktivitätsberichte", href: "/analytics?tab=activity", icon: "Activity", perm: "analytics.view" },
     ],
   },
