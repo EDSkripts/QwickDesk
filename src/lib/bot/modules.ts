@@ -297,6 +297,27 @@ export const honeypotSchema = z.object({
   warningText: text(1000, "⚠️ **Nicht in diesen Kanal schreiben!**\nDieser Kanal ist eine Falle für Spam-Bots. Wer hier etwas schreibt, wird automatisch vom Server entfernt."),
 });
 
+/** Eingeschränkte Kanäle: nur Bilder / Videos / Befehle erlaubt, alles andere wird gelöscht. */
+export const restrictedChannelsSchema = z.object({
+  channels: z.array(z.object({
+    id: uid,
+    channelId: optId,
+    commands: z.boolean().default(false),
+    images: z.boolean().default(true),
+    videos: z.boolean().default(false),
+  })).max(25).default([]),
+  /** Zeichen, mit denen Befehls-Nachrichten beginnen (z. B. „!“) */
+  commandPrefixes: z.string().max(20).default("!"),
+  dmAuthor: z.boolean().default(true),
+  replyInChannel: z.boolean().default(false),
+  /** Sekunden, nach denen die Antwort im Kanal wieder verschwindet */
+  replyDeleteAfter: z.number().int().min(3).max(120).default(8),
+  message: text(500, "Deine Nachricht in {channel} wurde gelöscht: Dort sind nur {allowed} erlaubt."),
+  exemptRoleIds: ids,
+  /** Team mit „Nachrichten verwalten“ darf immer schreiben */
+  exemptStaff: z.boolean().default(true),
+});
+
 export const AI_MODELS = {
   "claude-opus-5-5": { label: "Claude Opus 5.5 (beste Qualität)", input: 4, output: 20, cacheRead: 0.2 },
   "claude-sonnet-5-5": { label: "Claude Sonnet 5.5 (schnell, günstiger)", input: 2, output: 10, cacheRead: 0.1 },
@@ -341,6 +362,7 @@ export const MODULES = {
   antiRaid: { label: "Anti-Raid & Spam-Schutz", icon: "ShieldExclamationPoint", description: "Raid-Erkennung mit Lockdown, Kontoalter-Filter, Spam- und Mention-Schutz.", schema: antiRaidSchema },
   waitingRoom: { label: "Support-Warteraum", icon: "Headphones", description: "Warteschleife mit Musik, Team-Benachrichtigung und Übernahme per Klick.", schema: waitingRoomSchema },
   serverLog: { label: "Server-Log & Moderator-Kanal", icon: "ScrollText", description: "Protokolliert Nachrichten, Mitglieder, Rollen, Kanäle und Moderation in eigene Log-Kanäle.", schema: serverLogSchema },
+  restrictedChannels: { label: "Eingeschränkte Kanäle", icon: "ImagePlay", description: "Kanäle nur für Bilder, Videos oder Befehle – alles andere löscht der Bot automatisch.", schema: restrictedChannelsSchema },
   honeypot: { label: "Honeypot-Moderator", icon: "Bug", description: "Fallen-Kanal für Spam-Bots: Wer dort schreibt, wird automatisch entfernt.", schema: honeypotSchema },
   ai: { label: "KI-Assistent", icon: "Sparkles", description: "Beantwortet Fragen im Discord mit eurem Wissen und optional mit Websuche.", schema: aiSchema },
   captcha: { label: "Captcha-Verifizierung", icon: "ScanFace", description: "Neue Mitglieder bestätigen per Bild-Captcha, dass sie Menschen sind.", schema: captchaSchema },

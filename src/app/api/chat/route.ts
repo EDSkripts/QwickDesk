@@ -1,0 +1,35 @@
+import { NextResponse } from "next/server";
+import { getCurrentUser } from "@/lib/auth/dal";
+import { can } from "@/lib/permissions";
+import { db } from "@/lib/server/db";
+import { changesSince, recentMessages, unreadByChannel } from "@/lib/server/chat";
+
+export const dynamic = "force-dynamic";
+
+/**
+ * Team-Chat abfragen (Polling alle paar Sekunden):
+ *  ?channel=…&since=ISO  → neue/geänderte Nachrichten + ungelesen pro Kanal
+ *  ?channel=…&before=ISO → ältere Nachrichten nachladen
+ * Mit &read=1 wird der Kanal als gelesen markiert (nur, wenn das Fenster sichtbar ist).
+ */
+export async function GET(req: Request) {
+  const user = await getCurrentUser();
+  if (!user) return NextResponse.json({ error: "Nicht angemeldet" }, { status: 401 });
+  if (!can(user.access, "messages.use")) return NextResponse.json({ error: "Keine Berechtigung" }, { status: 403 });
+  const url = new URL(req.url);
+  const channelId = url.searchParams.get("channel") ?? "";
+  const channel = channelId ? await db.chatChannel.findFirst({ where: { id: channelId, archived: false }, select: { id: true } }) : null;
+  if (!channel) return NextResponse.json({ error: "Kanal nicht gefunden" }, { status: 404 });
+
+  const now = new Date();
+  const before = url.searchParams.get("before");
+  if (before) return NextResponse.json({ messages: await recentMessages(channel.id, new Date(before)), now: now.toISOString() });
+
+  const sinceRaw = url.searchParams.get("since");
+  const since = sinceRaw && !Number.isNaN(Date.parse(sinceRaw)) ? new Date(sinceRaw) : null;
+  const messages = since ? await changesSince(channel.id, new Date(since.getTime() - 1500)) : await recentMessages(channel.id);
+  if (url.searchParams.get("read") === "1") {
+    await db.chatRead.upsert({ where: { userId_channelId: { userId: user.id, channelId: channel.id } }, create: { userId: user.id, channelId: channel.id, lastReadAt: now }, update: { lastReadAt: now } });
+  }
+  return NextResponse.json({ messages, unread: await unreadByChannel(user.id), now: now.toISOString() }, { headers: { "Cache-Control": "no-store" } });
+}

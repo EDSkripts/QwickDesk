@@ -21,6 +21,7 @@ export const NAVIGATION: NavSection[] = [
       { label: "Kalender", href: "/calendar", icon: "CalendarDays", perm: "calendar.view" },
       { label: "Aufgaben", href: "/tasks", icon: "SquareKanban", perm: "tasks.view", badge: "tasks" },
       { label: "Ankündigungen", href: "/announcements", icon: "Megaphone", perm: "announcements.view", badge: "announcements" },
+      { label: "Chat", href: "/chat", icon: "MessagesSquare", perm: "messages.use", badge: "chat" },
       { label: "Nachrichten", href: "/messages", icon: "Mail", perm: "messages.use", badge: "messages" },
       { label: "Dokumente", href: "/documents", icon: "FileText", perm: "documents.view" },
     ],

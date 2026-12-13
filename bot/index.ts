@@ -26,6 +26,7 @@ import * as social from "./modules/social";
 import * as waitingRoom from "./modules/waiting-room";
 import * as serverLog from "./modules/server-log";
 import * as honeypot from "./modules/honeypot";
+import * as restrictedChannels from "./modules/restricted-channels";
 import * as ai from "./modules/ai";
 
 /**
@@ -128,6 +129,7 @@ client.on(Events.MessageCreate, (m) => {
   if (!m.inGuild() || m.author.bot || !inGuild(m.guildId)) return;
   void (async () => {
     if (await honeypot.onMessage(m)) return;
+    if (await restrictedChannels.onMessage(m)) return;
     if (await moderation.filterMessage(m)) return;
     if (await antiRaid.onMessage(m)) return;
     if (await suggestions.onMessage(m)) return;

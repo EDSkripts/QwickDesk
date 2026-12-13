@@ -1,0 +1,52 @@
+import "server-only";
+import { db } from "./db";
+import { displayName } from "@/lib/format";
+
+export const chatInclude = { author: { select: { id: true, username: true, firstName: true, lastName: true, avatarPath: true, role: { select: { color: true, name: true } } } } } as const;
+type Row = Awaited<ReturnType<typeof loadRows>>[number];
+const loadRows = (where: object, take: number) => db.chatMessage.findMany({ where, include: chatInclude, orderBy: { createdAt: "desc" }, take });
+
+export type ChatMsg = {
+  id: string; body: string; createdAt: string; editedAt: string | null; deleted: boolean;
+  author: { id: string; name: string; username: string; hasAvatar: boolean; color: string; role: string } | null;
+};
+
+export function toChatMsg(m: Row): ChatMsg {
+  return {
+    id: m.id, body: m.deletedAt ? "" : m.body, createdAt: m.createdAt.toISOString(), editedAt: m.editedAt?.toISOString() ?? null, deleted: !!m.deletedAt,
+    author: m.author ? { id: m.author.id, name: displayName(m.author), username: m.author.username, hasAvatar: !!m.author.avatarPath, color: m.author.role.color, role: m.author.role.name } : null,
+  };
+}
+
+/** Letzte Nachrichten eines Kanals (älteste zuerst) – optional vor einem Zeitpunkt (ältere nachladen). */
+export async function recentMessages(channelId: string, before?: Date, take = 80) {
+  const rows = await loadRows({ channelId, ...(before ? { createdAt: { lt: before } } : {}) }, take);
+  return rows.reverse().map(toChatMsg);
+}
+
+/** Alles, was seit `since` neu ist oder geändert/gelöscht wurde. */
+export async function changesSince(channelId: string, since: Date) {
+  const rows = await db.chatMessage.findMany({
+    where: { channelId, OR: [{ createdAt: { gt: since } }, { editedAt: { gt: since } }, { deletedAt: { gt: since } }] },
+    include: chatInclude, orderBy: { createdAt: "asc" }, take: 200,
+  });
+  return rows.map(toChatMsg);
+}
+
+/** Ungelesene Nachrichten pro Kanal (eigene zählen nicht). Ohne Lesestand gilt das Kontoalter als Start. */
+export async function unreadByChannel(userId: string) {
+  const [channels, reads, user] = await Promise.all([
+    db.chatChannel.findMany({ where: { archived: false }, select: { id: true } }),
+    db.chatRead.findMany({ where: { userId } }),
+    db.user.findUnique({ where: { id: userId }, select: { createdAt: true } }),
+  ]);
+  const map = new Map(reads.map((r) => [r.channelId, r.lastReadAt]));
+  const counts = await Promise.all(channels.map((c) => db.chatMessage.count({
+    where: { channelId: c.id, deletedAt: null, authorId: { not: userId }, createdAt: { gt: map.get(c.id) ?? user?.createdAt ?? new Date(0) } },
+  })));
+  return Object.fromEntries(channels.map((c, i) => [c.id, counts[i]])) as Record<string, number>;
+}
+
+export async function chatUnreadTotal(userId: string) {
+  return Object.values(await unreadByChannel(userId)).reduce((a, b) => a + b, 0);
+}

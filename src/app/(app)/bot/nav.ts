@@ -19,6 +19,7 @@ export const MODULE_ROUTES: Record<ModuleKey, string> = {
   captcha: "/bot/captcha",
   serverLog: "/bot/server-log",
   honeypot: "/bot/honeypot",
+  restrictedChannels: "/bot/restricted-channels",
   ai: "/bot/ai",
 };
 

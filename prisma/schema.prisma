@@ -214,6 +214,8 @@ model User {
   announcementReads     AnnouncementRead[]
   messagesSent          InternalMessage[]    @relation("MessageSender")
   messagesReceived      InternalMessage[]    @relation("MessageRecipient")
+  chatMessages          ChatMessage[]
+  chatReads             ChatRead[]
   documents             Document[]
   attachments           Attachment[]
   notifications         Notification[]
@@ -1249,4 +1251,40 @@ model Review {
 
   @@index([hidden, rating])
   @@index([createdAt])
+}
+
+/// Team-Chat (Organisation → Chat): Kanäle mit Nachrichten, ungelesen-Stand pro Person
+model ChatChannel {
+  id          String        @id @default(cuid())
+  name        String        @db.VarChar(60)
+  description String?       @db.Text
+  position    Int           @default(0)
+  archived    Boolean       @default(false)
+  createdAt   DateTime      @default(now())
+  messages    ChatMessage[]
+  reads       ChatRead[]
+}
+
+model ChatMessage {
+  id        String      @id @default(cuid())
+  channelId String
+  channel   ChatChannel @relation(fields: [channelId], references: [id], onDelete: Cascade)
+  authorId  String?
+  author    User?       @relation(fields: [authorId], references: [id], onDelete: SetNull)
+  body      String      @db.Text
+  editedAt  DateTime?
+  deletedAt DateTime?
+  createdAt DateTime    @default(now())
+
+  @@index([channelId, createdAt])
+}
+
+model ChatRead {
+  userId     String
+  user       User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  channelId  String
+  channel    ChatChannel @relation(fields: [channelId], references: [id], onDelete: Cascade)
+  lastReadAt DateTime    @default(now())
+
+  @@id([userId, channelId])
 }

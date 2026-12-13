@@ -1,0 +1,17 @@
+import type { Metadata } from "next";
+import { loadGuildCache } from "@/lib/server/discord-cache";
+import { loadModule } from "@/lib/server/bot-modules";
+import { ModuleHeader } from "../ui";
+import { RestrictedEditor } from "./editor";
+
+export const metadata: Metadata = { title: "Eingeschränkte Kanäle" };
+
+export default async function RestrictedChannelsPage() {
+  const [m, { channels, roles }] = await Promise.all([loadModule("restrictedChannels"), loadGuildCache()]);
+  return (
+    <>
+      <ModuleHeader moduleKey="restrictedChannels" enabled={m.enabled} />
+      <RestrictedEditor initial={m.config} channels={channels} roles={roles} />
+    </>
+  );
+}
