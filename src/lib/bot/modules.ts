@@ -136,6 +136,19 @@ export const suggestionsSchema = z.object({
   dmAuthor: z.boolean().default(true),
   /** Rollen, die in Discord über Vorschläge entscheiden dürfen (zusätzlich Bot-Rechte im Dashboard) */
   managerRoleIds: ids,
+  /** Anleitung mit Knopf „Vorschlag einreichen“ – steht immer als letzte Nachricht im Kanal */
+  guideTitle: text(100, "💡 Vorschläge für Maavim Modding"),
+  guideText: text(1500, "Du hast eine Idee für unsere Mods, Skripte oder den Server? Wir freuen uns drauf!\n\n**So geht’s:**\n**1.** Klick unten auf **„💡 Vorschlag einreichen“**.\n**2.** Gib einen kurzen Titel ein und beschreibe deine Idee.\n**3.** Die Community stimmt mit 👍 / 👎 ab. Unter jedem Vorschlag gibt es einen Thread zum Diskutieren.\n**4.** Das Team nimmt den Vorschlag an oder lehnt ihn ab – du bekommst Bescheid.\n\nDeinen eigenen Vorschlag kannst du über **„✏️ Bearbeiten“** ändern, solange das Team noch nicht entschieden hat."),
+  guideButton: text(80, "Vorschlag einreichen"),
+  keepGuideAtBottom: z.boolean().default(true),
+  /** Formular (Discord-Fenster): Discord erlaubt max. 45 Zeichen für Überschrift und Feldnamen */
+  formTitle: text(45, "Neuer Vorschlag"),
+  titleLabel: text(45, "Kurzer Titel"),
+  titlePlaceholder: text(100, "z. B. Eigener Kanal für Mod-Showcases"),
+  contentLabel: text(45, "Beschreibung"),
+  contentPlaceholder: text(100, "Was genau schlägst du vor und warum wäre das gut für den Server?"),
+  /** Ersteller dürfen ihren Vorschlag bearbeiten, solange er nicht entschieden ist */
+  allowAuthorEdit: z.boolean().default(true),
 });
 
 export const reviewsSchema = z.object({

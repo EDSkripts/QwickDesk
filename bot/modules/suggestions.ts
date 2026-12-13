@@ -1,6 +1,7 @@
 /**
- * Vorschläge: /vorschlag (Formular) oder einfach in den Vorschlagskanal schreiben.
- * Die Community stimmt per Button ab, das Team entscheidet in Discord oder im Dashboard.
+ * Vorschläge: Knopf in der Anleitung (immer letzte Nachricht), /vorschlag oder einfach in den Kanal schreiben.
+ * Die Community stimmt per Button ab, unter jedem Vorschlag entsteht ein Thread.
+ * Das Team nimmt an oder lehnt ab (Discord oder Dashboard), der Ersteller kann bis dahin bearbeiten.
  */
 import {
   ActionRowBuilder, ButtonBuilder, ButtonStyle, EmbedBuilder, MessageFlags, ModalBuilder, SlashCommandBuilder, StringSelectMenuBuilder,
@@ -11,10 +12,10 @@ import type { SuggestionStatus } from "@/generated/prisma/client";
 import { db } from "@/lib/server/db";
 import { recordError, recordEvent } from "@/lib/server/events";
 import { SUGGESTION_CLOSED, SUGGESTION_STATUS, SUGGESTION_STATUS_KEYS, approval, splitMessage, suggestionNo } from "@/lib/suggestions";
-import { ctx } from "../context";
+import { COLORS, ctx } from "../context";
 import { hasPerm, isGuildAdmin, linkedUser, memberHasRole } from "../perms";
 import { textChannel } from "./common";
-import { cfg, enabled } from "./state";
+import { cfg, enabled, getBotState, setBotState } from "./state";
 
 export const SUGGEST_COMMAND = new SlashCommandBuilder().setName("vorschlag").setDescription("Einen Vorschlag für den Server einreichen").setDMPermission(false);
 export const suggestCommandEnabled = () => enabled("suggestions") && !!cfg("suggestions").channelId;
@@ -38,15 +39,60 @@ async function payload(id: string) {
       { name: "Status", value: `${st.emoji} **${st.label}** – ${st.text}`, inline: false },
       { name: "Abstimmung", value: pct === null ? "Noch keine Stimmen – sei die erste Person!" : `\`${bar(pct)}\` **${pct} %** Zustimmung · 👍 ${up} · 👎 ${down}`, inline: false },
     )
-    .setFooter({ text: closed ? "Abstimmung beendet" : "Stimme mit den Buttons ab · erneut klicken zieht die Stimme zurück" })
+    .setFooter({ text: `${closed ? "Abstimmung beendet" : "Stimme mit 👍 / 👎 ab · erneut klicken zieht die Stimme zurück"}${s.editedAt ? " · bearbeitet" : ""}` })
     .setTimestamp(s.createdAt);
   if (s.staffNote) embed.addFields({ name: `Antwort des Teams${s.decidedByTag ? ` (${s.decidedByTag})` : ""}`, value: s.staffNote.slice(0, 1000) });
-  const row = new ActionRowBuilder<ButtonBuilder>().addComponents(
+  const vote = new ActionRowBuilder<ButtonBuilder>().addComponents(
     new ButtonBuilder().setCustomId(`sugg:vote:${s.id}:up`).setStyle(ButtonStyle.Success).setEmoji("👍").setLabel(String(up)).setDisabled(closed),
     new ButtonBuilder().setCustomId(`sugg:vote:${s.id}:down`).setStyle(ButtonStyle.Danger).setEmoji("👎").setLabel(String(down)).setDisabled(closed),
-    new ButtonBuilder().setCustomId(`sugg:manage:${s.id}`).setStyle(ButtonStyle.Secondary).setEmoji("⚙️").setLabel("Team"),
   );
-  return { s, data: { embeds: [embed], components: [row], allowedMentions: { parse: [] as [] } } };
+  if (cfg("suggestions").allowAuthorEdit) vote.addComponents(new ButtonBuilder().setCustomId(`sugg:edit:${s.id}`).setStyle(ButtonStyle.Secondary).setEmoji("✏️").setLabel("Bearbeiten").setDisabled(closed));
+  const team = new ActionRowBuilder<ButtonBuilder>().addComponents(
+    new ButtonBuilder().setCustomId(`sugg:accept:${s.id}`).setStyle(ButtonStyle.Success).setEmoji("✅").setLabel("Annehmen").setDisabled(s.status === "ACCEPTED"),
+    new ButtonBuilder().setCustomId(`sugg:reject:${s.id}`).setStyle(ButtonStyle.Danger).setEmoji("❌").setLabel("Ablehnen").setDisabled(s.status === "REJECTED"),
+    new ButtonBuilder().setCustomId(`sugg:manage:${s.id}`).setStyle(ButtonStyle.Secondary).setEmoji("⚙️").setLabel("Weitere Status"),
+  );
+  return { s, data: { embeds: [embed], components: [vote, team], allowedMentions: { parse: [] as [] } } };
+}
+
+// ───────────── Anleitung (immer letzte Nachricht) ─────────────
+
+const GUIDE_KEY = "suggestions.guide";
+type GuideState = { channelId: string | null; messageId: string | null };
+
+function guidePayload() {
+  const c = cfg("suggestions");
+  const embed = new EmbedBuilder().setColor(COLORS.brand).setTitle(c.guideTitle.slice(0, 256) || "💡 Vorschläge").setDescription(c.guideText.slice(0, 4000) || "Klick unten, um einen Vorschlag einzureichen.")
+    .setFooter({ text: "Diese Anleitung steht immer ganz unten im Kanal" });
+  const row = new ActionRowBuilder<ButtonBuilder>().addComponents(
+    new ButtonBuilder().setCustomId("sugg:new").setStyle(ButtonStyle.Primary).setEmoji("💡").setLabel((c.guideButton || "Vorschlag einreichen").slice(0, 80)),
+  );
+  return { embeds: [embed], components: [row], allowedMentions: { parse: [] as [] } };
+}
+
+/** Anleitung posten bzw. aktualisieren. `moveToBottom` löscht sie und postet sie neu am Kanalende. */
+export async function publishGuide(moveToBottom = false) {
+  const ch = await textChannel(cfg("suggestions").channelId);
+  if (!ch) throw new Error("Vorschlagskanal nicht gefunden – bitte im Dashboard einen Kanal wählen");
+  const st = await getBotState<GuideState>(GUIDE_KEY, { channelId: null, messageId: null });
+  const existing = st.messageId && st.channelId === ch.id ? await ch.messages.fetch(st.messageId).catch(() => null) : null;
+  if (existing && !moveToBottom) { await existing.edit(guidePayload()); return "aktualisiert"; }
+  if (existing && ch.lastMessageId === existing.id) { await existing.edit(guidePayload()); return "aktualisiert"; }
+  if (existing) await existing.delete().catch(() => undefined);
+  else if (st.messageId && st.channelId) await (await textChannel(st.channelId))?.messages.delete(st.messageId).catch(() => undefined);
+  const msg = await ch.send(guidePayload());
+  await setBotState(GUIDE_KEY, { channelId: ch.id, messageId: msg.id });
+  return "ans Ende gesetzt";
+}
+
+let guideTimer: NodeJS.Timeout | null = null;
+function scheduleGuide() {
+  if (!cfg("suggestions").keepGuideAtBottom) return;
+  if (guideTimer) clearTimeout(guideTimer);
+  guideTimer = setTimeout(() => {
+    guideTimer = null;
+    void publishGuide(true).catch((e) => recordError("bot", e, "Vorschlags-Anleitung"));
+  }, 2_000);
 }
 
 /** Vorschlag posten oder vorhandene Nachricht aktualisieren. */
@@ -65,6 +111,7 @@ export async function publish(id: string) {
     threadId = thread?.id ?? null;
   }
   await db.suggestion.update({ where: { id }, data: { channelId: ch.id, messageId: msg.id, threadId } });
+  scheduleGuide();
   return "gepostet";
 }
 
@@ -94,13 +141,52 @@ async function create(input: { title: string; content: string; authorId: string;
 
 // ───────────── Einreichen ─────────────
 
-export async function command(i: ChatInputCommandInteraction) {
+/** Formular für neue oder bearbeitete Vorschläge – Texte kommen aus dem Dashboard. */
+function form(customId: string, title: string, values?: { title: string; content: string }) {
+  const c = cfg("suggestions");
+  const t = new TextInputBuilder().setCustomId("title").setLabel((c.titleLabel || "Kurzer Titel").slice(0, 45)).setStyle(TextInputStyle.Short).setRequired(true).setMinLength(3).setMaxLength(100);
+  const d = new TextInputBuilder().setCustomId("content").setLabel((c.contentLabel || "Beschreibung").slice(0, 45)).setStyle(TextInputStyle.Paragraph).setRequired(true).setMinLength(Math.max(1, c.minLength)).setMaxLength(1500);
+  if (c.titlePlaceholder) t.setPlaceholder(c.titlePlaceholder.slice(0, 100));
+  if (c.contentPlaceholder) d.setPlaceholder(c.contentPlaceholder.slice(0, 100));
+  if (values) { t.setValue(values.title.slice(0, 100)); d.setValue(values.content.slice(0, 1500)); }
+  return new ModalBuilder().setCustomId(customId).setTitle(title.slice(0, 45)).addComponents(
+    new ActionRowBuilder<TextInputBuilder>().addComponents(t),
+    new ActionRowBuilder<TextInputBuilder>().addComponents(d),
+  );
+}
+
+export async function command(i: ChatInputCommandInteraction | ButtonInteraction) {
   if (!suggestCommandEnabled()) return i.reply({ content: "Vorschläge sind derzeit deaktiviert.", flags: MessageFlags.Ephemeral });
+  return i.showModal(form("sugg:submit", cfg("suggestions").formTitle || "Neuer Vorschlag"));
+}
+
+// ───────────── Eigenen Vorschlag bearbeiten ─────────────
+
+export async function onEdit(i: ButtonInteraction, id: string) {
+  const s = await db.suggestion.findUnique({ where: { id } });
+  if (!s) return i.reply({ content: "Diesen Vorschlag gibt es nicht mehr.", flags: MessageFlags.Ephemeral });
+  if (!cfg("suggestions").allowAuthorEdit) return i.reply({ content: "Vorschläge können derzeit nicht bearbeitet werden.", flags: MessageFlags.Ephemeral });
+  if (s.authorId !== i.user.id) return i.reply({ content: "Nur die Person, die den Vorschlag eingereicht hat, kann ihn bearbeiten.", flags: MessageFlags.Ephemeral });
+  if (SUGGESTION_CLOSED.includes(s.status)) return i.reply({ content: "Über diesen Vorschlag wurde schon entschieden – er kann nicht mehr bearbeitet werden.", flags: MessageFlags.Ephemeral });
+  return i.showModal(form(`sugg:editsave:${id}`, `Vorschlag ${suggestionNo(s.number)} bearbeiten`, { title: s.title, content: s.content }));
+}
+
+export async function onEditSubmit(i: ModalSubmitInteraction, id: string) {
+  const s = await db.suggestion.findUnique({ where: { id } });
+  if (!s || s.authorId !== i.user.id) return i.reply({ content: "Dieser Vorschlag kann nicht bearbeitet werden.", flags: MessageFlags.Ephemeral });
+  if (SUGGESTION_CLOSED.includes(s.status)) return i.reply({ content: "Über diesen Vorschlag wurde inzwischen entschieden.", flags: MessageFlags.Ephemeral });
+  const title = i.fields.getTextInputValue("title").trim().slice(0, 120);
+  const content = i.fields.getTextInputValue("content").trim().slice(0, 3500);
   const min = cfg("suggestions").minLength;
-  return i.showModal(new ModalBuilder().setCustomId("sugg:submit").setTitle("Neuer Vorschlag").addComponents(
-    new ActionRowBuilder<TextInputBuilder>().addComponents(new TextInputBuilder().setCustomId("title").setLabel("Kurzer Titel").setStyle(TextInputStyle.Short).setRequired(true).setMinLength(3).setMaxLength(100).setPlaceholder("z. B. Eigener Kanal für Mod-Showcases")),
-    new ActionRowBuilder<TextInputBuilder>().addComponents(new TextInputBuilder().setCustomId("content").setLabel("Beschreibung").setStyle(TextInputStyle.Paragraph).setRequired(true).setMinLength(Math.max(1, min)).setMaxLength(1500).setPlaceholder("Was genau schlägst du vor und warum wäre das gut für den Server?")),
-  ));
+  if (content.length < min) return i.reply({ content: `Bitte beschreibe deinen Vorschlag etwas genauer (mindestens ${min} Zeichen).`, flags: MessageFlags.Ephemeral });
+  await db.suggestion.update({ where: { id }, data: { title, content, editedAt: new Date() } });
+  await i.reply({ content: `✏️ Vorschlag **${suggestionNo(s.number)}** wurde aktualisiert.`, flags: MessageFlags.Ephemeral });
+  await publish(id);
+  if (s.threadId && title !== s.title) {
+    const th = await ctx.client!.channels.fetch(s.threadId).catch(() => null);
+    if (th?.isThread()) await th.setName(`💬 ${suggestionNo(s.number)} ${title}`.slice(0, 100)).catch(() => undefined);
+  }
+  await recordEvent({ type: "suggestion_edited", category: "communication", module: "Vorschläge", actor: { id: null, label: s.authorTag }, source: "DISCORD", report: false, summary: `Vorschlag ${suggestionNo(s.number)} vom Ersteller bearbeitet` });
 }
 
 export async function onSubmit(i: ModalSubmitInteraction) {
@@ -167,12 +253,22 @@ export async function onManage(i: ButtonInteraction, id: string) {
   return i.reply({ content: `Vorschlag **${suggestionNo(s.number)}** bearbeiten:`, components: [new ActionRowBuilder<StringSelectMenuBuilder>().addComponents(menu)], flags: MessageFlags.Ephemeral });
 }
 
-export async function onStatusSelected(i: StringSelectMenuInteraction, id: string) {
-  if (!(await canManage(i))) return i.reply({ content: "Keine Berechtigung.", flags: MessageFlags.Ephemeral });
-  const status = i.values[0] as SuggestionStatus;
+/** „✅ Annehmen“ / „❌ Ablehnen“ direkt am Vorschlag – nur für das Team. */
+export async function onQuickDecision(i: ButtonInteraction, id: string, status: "ACCEPTED" | "REJECTED") {
+  if (!(await canManage(i))) return i.reply({ content: "Nur Teammitglieder mit den passenden Rechten können Vorschläge annehmen oder ablehnen. Stimme gern mit 👍 oder 👎 ab!", flags: MessageFlags.Ephemeral });
+  return decisionModal(i, id, status);
+}
+
+function decisionModal(i: ButtonInteraction | StringSelectMenuInteraction, id: string, status: SuggestionStatus) {
   return i.showModal(new ModalBuilder().setCustomId(`sugg:decide:${id}:${status}`).setTitle(`Status: ${SUGGESTION_STATUS[status].label}`).addComponents(
     new ActionRowBuilder<TextInputBuilder>().addComponents(new TextInputBuilder().setCustomId("note").setLabel("Antwort an die Community (optional)").setStyle(TextInputStyle.Paragraph).setRequired(false).setMaxLength(1000)),
   ));
+}
+
+export async function onStatusSelected(i: StringSelectMenuInteraction, id: string) {
+  if (!(await canManage(i))) return i.reply({ content: "Keine Berechtigung.", flags: MessageFlags.Ephemeral });
+  const status = i.values[0] as SuggestionStatus;
+  return decisionModal(i, id, status);
 }
 
 export async function onDecision(i: ModalSubmitInteraction, id: string, status: string) {

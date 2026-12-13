@@ -1235,6 +1235,7 @@ model Suggestion {
   staffNote    String?          @db.Text
   decidedByTag String?          @db.Text
   decidedAt    DateTime?
+  editedAt     DateTime?
   channelId    String?          @db.Text
   messageId    String?          @db.Text
   threadId     String?          @db.Text

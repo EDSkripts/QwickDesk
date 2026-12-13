@@ -29,8 +29,8 @@ function Stars({ value, className = "size-4" }: { value: number; className?: str
   );
 }
 
-export function ReviewsEditor({ initial, reviews, channels, roles, enabled, panelPosted }: {
-  initial: ModuleConfig<"reviews">; reviews: R[]; channels: Channel[]; roles: DRole[]; enabled: boolean; panelPosted: boolean;
+export function ReviewsEditor({ initial, reviews, channels, roles, enabled, panelPosted, manageOnly = false }: {
+  initial: ModuleConfig<"reviews">; reviews: R[]; channels: Channel[]; roles: DRole[]; enabled: boolean; panelPosted: boolean; manageOnly?: boolean;
 }) {
   const { cfg, set, save, pending: savePending, dirty, publish, publishing, publishHint } = useModuleConfig<ModuleConfig<"reviews">>("reviews", initial);
   const { run, pending } = useAction();
@@ -50,7 +50,7 @@ export function ReviewsEditor({ initial, reviews, channels, roles, enabled, pane
   }, [reviews, filter, sort, q]);
 
   return (
-    <div className="grid gap-5 xl:grid-cols-[minmax(0,1fr)_380px]">
+    <div className={manageOnly ? "grid gap-5" : "grid gap-5 xl:grid-cols-[minmax(0,1fr)_380px]"}>
       <div className="min-w-0 space-y-5">
         <Panel title="Gesamtbewertung" description="Ausgeblendete Bewertungen zählen nicht mit.">
           <div className="grid gap-6 sm:grid-cols-[auto_1fr] sm:items-center">
@@ -123,7 +123,7 @@ export function ReviewsEditor({ initial, reviews, channels, roles, enabled, pane
         </Panel>
       </div>
 
-      <div className="space-y-5 xl:sticky xl:top-20 xl:self-start">
+      {!manageOnly && <div className="space-y-5 xl:sticky xl:top-20 xl:self-start">
         <Panel title="Einstellungen">
           <div className="space-y-4">
             <FormRow label="Bewertungskanal" hint="Am besten ein Kanal, in dem Mitglieder nicht selbst schreiben dürfen – bewertet wird über die Sterne-Buttons.">
@@ -144,7 +144,7 @@ export function ReviewsEditor({ initial, reviews, channels, roles, enabled, pane
           <Button disabled={pending || dirty} onClick={() => run(() => publishReviewPanel({}))}><Send /> {panelPosted ? "Panel neu posten" : "Panel posten"}</Button>
           {dirty && <p className="mt-2 text-xs text-muted-foreground">Erst die Einstellungen speichern.</p>}
         </Panel>
-      </div>
+      </div>}
 
       <ReviewDialog r={edit} onClose={() => setEdit(null)} />
     </div>

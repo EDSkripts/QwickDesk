@@ -71,7 +71,7 @@ const PUBLISH_HINT: Partial<Record<ModuleKey, string>> = {
   statsChannels: "Speichert und benennt die Statistik-Kanäle sofort neu.",
   customCommands: "Speichert und meldet die Slash-Befehle sofort neu bei Discord an.",
   ai: "Speichert und meldet /frage sofort neu bei Discord an.",
-  suggestions: "Speichert und meldet /vorschlag sofort neu bei Discord an.",
+  suggestions: "Speichert und postet die Anleitung mit dem Knopf „Vorschlag einreichen“ als letzte Nachricht im Vorschlagskanal.",
 };
 
 export function SaveBar({ onSave, pending, dirty, onPublish, publishing = false, hint }: {

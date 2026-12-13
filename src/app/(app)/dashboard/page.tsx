@@ -4,8 +4,9 @@ import { addDays } from "date-fns";
 import { format } from "date-fns";
 import { de } from "date-fns/locale";
 import {
-  Activity, Bot, CalendarClock, CheckSquare, ClipboardList, Database, Inbox, Plane, Send, UserCheck, Users,
+  Activity, Bot, CalendarClock, CheckSquare, ClipboardList, Database, Inbox, Lightbulb, Plane, Send, Star, UserCheck, Users,
 } from "lucide-react";
+import { fmtAvg } from "@/lib/reviews";
 import { requirePermission, hasPerm } from "@/lib/auth/dal";
 import { db } from "@/lib/server/db";
 import { absentToday, dailyCounts, eventsInRange } from "@/lib/server/queries";
@@ -22,7 +23,14 @@ export default async function DashboardPage() {
   const user = await requirePermission("dashboard.view");
   const canTickets = hasPerm(user, "tickets.view");
   const canApps = hasPerm(user, "applications.view");
+  const canCommunity = hasPerm(user, "bot.configure") || hasPerm(user, "bot.moderate");
   const now = new Date();
+  const [openSuggestions, reviewAgg] = canCommunity
+    ? await Promise.all([
+        db.suggestion.count({ where: { status: { in: ["OPEN", "REVIEW"] } } }),
+        db.review.aggregate({ where: { hidden: false }, _avg: { rating: true }, _count: true }),
+      ])
+    : [0, null];
 
   const [
     teamSize, activeMembers, absences, openTickets, myTickets, newApps, openTasks, myTasks, occurrences,
@@ -79,6 +87,8 @@ export default async function DashboardPage() {
         <StatCard label="Heute abwesend" value={absences.length} icon={Plane} tone={absences.length ? "warning" : "default"} href="/team/absences" />
         {canTickets && <StatCard label="Offene Tickets" value={openTickets} icon={Inbox} tone="brand" hint={`${myTickets} mir zugewiesen`} href="/tickets?view=open" />}
         {canApps && <StatCard label="Neue Bewerbungen" value={newApps} icon={ClipboardList} tone={newApps ? "brand" : "default"} href="/applications?status=NEW" />}
+        {canCommunity && <StatCard label="Offene Vorschläge" value={openSuggestions} icon={Lightbulb} tone={openSuggestions ? "brand" : "default"} hint="warten auf eine Entscheidung" href="/community/suggestions" />}
+        {canCommunity && <StatCard label="Bewertung" value={reviewAgg?._count ? `${fmtAvg(reviewAgg._avg.rating)} ★` : "—"} icon={Star} hint={`${reviewAgg?._count ?? 0} Bewertungen`} href="/community/reviews" />}
         <StatCard label="Offene Aufgaben" value={openTasks} icon={CheckSquare} hint={`${myTasks.length} bei dir`} href="/tasks" />
         <StatCard label="Termine (14 Tage)" value={occurrences.length} icon={CalendarClock} hint={`${meetings} Meetings & Besprechungen`} href="/calendar" />
         <StatCard label="Discord-Bot" value={<span className={botOnline ? "text-success" : "text-muted-foreground"}>{botOnline ? "Online" : "Offline"}</span>} icon={Bot} hint={bot?.lastHeartbeat ? `Signal ${fmtRelative(bot.lastHeartbeat)}` : "Noch nie verbunden"} href="/discord" />

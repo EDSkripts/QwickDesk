@@ -5,6 +5,7 @@ import * as captcha from "./captcha";
 import * as reviews from "./reviews";
 import * as honeypot from "./honeypot";
 import * as stats from "./stats";
+import * as suggestions from "./suggestions";
 
 const DONE = "Einstellungen übernommen";
 
@@ -22,6 +23,7 @@ export async function publishModule(key: string): Promise<string> {
     case "captcha": return `${DONE} · Verifizierungs-Nachricht ${await captcha.publish()}`;
     case "reviews": return `${DONE} · Bewertungs-Panel ${await reviews.publishPanel(false)}`;
     case "honeypot": return `${DONE} · ${await honeypot.ensureWarning(true)}`;
+    case "suggestions": return `${DONE} · Anleitung im Vorschlagskanal ${await suggestions.publishGuide(true)}`;
     case "statsChannels": await stats.tick(true); return `${DONE} · Statistik-Kanäle aktualisiert`;
     default: return `${DONE} – der Bot arbeitet ab sofort damit`;
   }

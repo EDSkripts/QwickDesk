@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { MessageSquareText, ThumbsDown, ThumbsUp, Trash2 } from "lucide-react";
+import { Check, MessageSquareText, ThumbsDown, ThumbsUp, Trash2, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -22,13 +22,13 @@ type S = {
 const TONE: Record<SuggestionStatusKey, Tone> = { OPEN: "neutral", REVIEW: "warning", PLANNED: "brand", ACCEPTED: "success", REJECTED: "danger", DONE: "violet" };
 const SORTS = { new: "Neueste", top: "Meiste Zustimmung", votes: "Meiste Stimmen" } as const;
 
-export function SuggestionsEditor({ initial, suggestions, channels, roles }: { initial: ModuleConfig<"suggestions">; suggestions: S[]; channels: Channel[]; roles: DRole[] }) {
+export function SuggestionsEditor({ initial, suggestions, channels, roles, manageOnly = false }: { initial: ModuleConfig<"suggestions">; suggestions: S[]; channels: Channel[]; roles: DRole[]; manageOnly?: boolean }) {
   const { cfg, set, save, pending: savePending, dirty, publish, publishing, publishHint } = useModuleConfig<ModuleConfig<"suggestions">>("suggestions", initial);
   const { run, pending } = useAction();
   const [filter, setFilter] = useState<SuggestionStatusKey | "ALL">("ALL");
   const [sort, setSort] = useState<keyof typeof SORTS>("new");
   const [q, setQ] = useState("");
-  const [edit, setEdit] = useState<S | null>(null);
+  const [edit, setEdit] = useState<(S & { preset?: SuggestionStatusKey }) | null>(null);
 
   const counts = useMemo(() => Object.fromEntries(SUGGESTION_STATUS_KEYS.map((k) => [k, suggestions.filter((s) => s.status === k).length])) as Record<SuggestionStatusKey, number>, [suggestions]);
   const list = useMemo(() => {
@@ -40,8 +40,8 @@ export function SuggestionsEditor({ initial, suggestions, channels, roles }: { i
   }, [suggestions, filter, sort, q]);
 
   return (
-    <div className="grid gap-5 xl:grid-cols-[minmax(0,1fr)_380px]">
-      <Panel title="Vorschläge" description="Ideen der Community – abgestimmt per 👍/👎 in Discord.">
+    <div className={manageOnly ? "grid gap-5" : "grid gap-5 xl:grid-cols-[minmax(0,1fr)_380px]"}>
+      <Panel title="Vorschläge" description="Ideen der Community – abgestimmt per 👍/👎 in Discord. Annehmen oder ablehnen geht hier oder direkt am Vorschlag in Discord.">
         <div className="mb-4 flex flex-wrap items-center gap-2">
           <button type="button" onClick={() => setFilter("ALL")} className={`rounded-full border px-3 py-1 text-xs ${filter === "ALL" ? "border-white/40 text-foreground" : "text-muted-foreground"}`}>Alle {suggestions.length}</button>
           {SUGGESTION_STATUS_KEYS.map((k) => (
@@ -82,8 +82,10 @@ export function SuggestionsEditor({ initial, suggestions, channels, roles }: { i
                   {s.staffNote && <p className="mt-3 rounded-lg border-l-2 border-white/30 bg-white/[0.03] px-3 py-1.5 text-sm"><span className="text-muted-foreground">Antwort{s.decidedByTag ? ` von ${s.decidedByTag}` : ""}:</span> {s.staffNote}</p>}
                   <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
                     <span className="text-xs text-muted-foreground">von {s.authorTag} · {fmtRelative(new Date(s.createdAt))}</span>
-                    <div className="flex gap-1">
-                      <Button size="sm" variant="secondary" disabled={pending} onClick={() => setEdit(s)}><MessageSquareText /> Entscheiden</Button>
+                    <div className="flex flex-wrap gap-1">
+                      {s.status !== "ACCEPTED" && <Button size="sm" variant="outline" className="text-success" disabled={pending} onClick={() => setEdit({ ...s, preset: "ACCEPTED" })}><Check /> Annehmen</Button>}
+                      {s.status !== "REJECTED" && <Button size="sm" variant="outline" className="text-destructive" disabled={pending} onClick={() => setEdit({ ...s, preset: "REJECTED" })}><X /> Ablehnen</Button>}
+                      <Button size="sm" variant="secondary" disabled={pending} onClick={() => setEdit(s)}><MessageSquareText /> Status & Antwort</Button>
                       <ConfirmButton title={`Vorschlag #${s.number} löschen?`} description="Die Nachricht und der Diskussions-Thread in Discord werden ebenfalls gelöscht." variant="ghost" size="icon-sm" pending={pending} onConfirm={() => run(() => deleteSuggestion({ id: s.id }))}><Trash2 /></ConfirmButton>
                     </div>
                   </div>
@@ -94,7 +96,7 @@ export function SuggestionsEditor({ initial, suggestions, channels, roles }: { i
         )}
       </Panel>
 
-      <div className="space-y-5 xl:sticky xl:top-20 xl:self-start">
+      {!manageOnly && <div className="space-y-5 xl:sticky xl:top-20 xl:self-start">
         <Panel title="Einstellungen">
           <div className="space-y-4">
             {!cfg.channelId && <StatusNote tone="warning">Wähle einen Vorschlagskanal – erst dann gibt es /vorschlag in Discord.</StatusNote>}
@@ -105,17 +107,37 @@ export function SuggestionsEditor({ initial, suggestions, channels, roles }: { i
             <NumberField label="Wartezeit zwischen zwei Vorschlägen" value={cfg.cooldownMin} onChange={(v) => set({ cooldownMin: v })} min={0} max={1440} suffix="Min." hint="0 = keine Wartezeit" />
             <NumberField label="Mindestlänge der Beschreibung" value={cfg.minLength} onChange={(v) => set({ minLength: v })} min={0} max={500} suffix="Zeichen" />
             <FormRow label="Wer darf in Discord entscheiden?" hint="Zusätzlich alle mit Bot- oder Moderationsrechten im Dashboard und Server-Admins"><RoleMulti value={cfg.managerRoleIds} onChange={(v) => set({ managerRoleIds: v })} roles={roles} /></FormRow>
-            <SaveBar onSave={save} pending={savePending} dirty={dirty} onPublish={publish} publishing={publishing} hint={publishHint} />
           </div>
         </Panel>
-      </div>
+        <Panel title="Anleitung im Kanal" description="Steht immer als letzte Nachricht im Vorschlagskanal – mit dem Knopf zum Einreichen.">
+          <div className="space-y-4">
+            <FormRow label="Überschrift"><Input value={cfg.guideTitle} onChange={(e) => set({ guideTitle: e.target.value })} maxLength={100} /></FormRow>
+            <FormRow label="Anleitung" hint="Discord-Formatierung möglich, z. B. **fett**"><Textarea value={cfg.guideText} onChange={(e) => set({ guideText: e.target.value })} rows={9} maxLength={1500} /></FormRow>
+            <FormRow label="Beschriftung des Knopfs"><Input value={cfg.guideButton} onChange={(e) => set({ guideButton: e.target.value })} maxLength={80} /></FormRow>
+            <ToggleRow label="Anleitung immer unten halten" hint="Nach jedem neuen Vorschlag rückt die Anleitung ans Kanalende." checked={cfg.keepGuideAtBottom} onChange={(v) => set({ keepGuideAtBottom: v })} />
+          </div>
+        </Panel>
+        <Panel title="Formular" description="Das Fenster, das sich nach dem Klick auf den Knopf (oder /vorschlag) öffnet. Discord erlaubt höchstens 45 Zeichen für Überschrift und Feldnamen.">
+          <div className="space-y-4">
+            <FormRow label="Überschrift des Formulars"><Input value={cfg.formTitle} onChange={(e) => set({ formTitle: e.target.value })} maxLength={45} /></FormRow>
+            <div className="grid gap-3 sm:grid-cols-2">
+              <FormRow label="Feld 1 – Name"><Input value={cfg.titleLabel} onChange={(e) => set({ titleLabel: e.target.value })} maxLength={45} /></FormRow>
+              <FormRow label="Feld 1 – Beispieltext"><Input value={cfg.titlePlaceholder} onChange={(e) => set({ titlePlaceholder: e.target.value })} maxLength={100} /></FormRow>
+              <FormRow label="Feld 2 – Name"><Input value={cfg.contentLabel} onChange={(e) => set({ contentLabel: e.target.value })} maxLength={45} /></FormRow>
+              <FormRow label="Feld 2 – Beispieltext"><Input value={cfg.contentPlaceholder} onChange={(e) => set({ contentPlaceholder: e.target.value })} maxLength={100} /></FormRow>
+            </div>
+            <ToggleRow label="Ersteller dürfen ihren Vorschlag bearbeiten" hint="Knopf „✏️ Bearbeiten“ am Vorschlag – nur bis das Team entschieden hat." checked={cfg.allowAuthorEdit} onChange={(v) => set({ allowAuthorEdit: v })} />
+          </div>
+        </Panel>
+        <SaveBar onSave={save} pending={savePending} dirty={dirty} onPublish={publish} publishing={publishing} hint={publishHint} />
+      </div>}
 
       <FormDialog
-        key={edit?.id ?? "none"} open={!!edit} onOpenChange={(o) => !o && setEdit(null)} title={edit ? `Vorschlag #${edit.number}: ${edit.title}` : ""} pending={pending}
+        key={edit ? `${edit.id}-${edit.preset ?? ""}` : "none"} open={!!edit} onOpenChange={(o) => !o && setEdit(null)} title={edit ? `Vorschlag #${edit.number}: ${edit.title}` : ""} pending={pending}
         onSubmit={(fd) => edit && run(() => decideSuggestion({ id: edit.id, status: fd.get("status") as SuggestionStatusKey, note: String(fd.get("note") ?? ""), notify: fd.get("notify") === "on" }), { onSuccess: () => setEdit(null) })}
       >
         <FormRow label="Status" htmlFor="status">
-          <NativeSelect id="status" name="status" defaultValue={edit?.status}>
+          <NativeSelect id="status" name="status" defaultValue={edit?.preset ?? edit?.status}>
             {SUGGESTION_STATUS_KEYS.map((k) => <option key={k} value={k}>{SUGGESTION_STATUS[k].emoji} {SUGGESTION_STATUS[k].label} – {SUGGESTION_STATUS[k].text}</option>)}
           </NativeSelect>
         </FormRow>

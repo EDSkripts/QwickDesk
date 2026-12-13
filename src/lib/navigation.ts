@@ -48,6 +48,13 @@ export const NAVIGATION: NavSection[] = [
     ],
   },
   {
+    title: "Community",
+    items: [
+      { label: "Vorschläge", href: "/community/suggestions", icon: "Lightbulb", perm: ["bot.configure", "bot.moderate"], badge: "suggestions" },
+      { label: "Bewertungen", href: "/community/reviews", icon: "Star", perm: ["bot.configure", "bot.moderate"] },
+    ],
+  },
+  {
     title: "Analytics",
     items: [
       { label: "Teamstatistiken", href: "/analytics?tab=team", icon: "ChartPie", perm: "analytics.view" },

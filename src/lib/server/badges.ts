@@ -4,7 +4,8 @@ import { can, type AccessContext } from "@/lib/permissions";
 
 /** Zähler für die Sidebar – nur für Module, die der Benutzer sehen darf. */
 export async function getNavBadges(userId: string, access: AccessContext) {
-  const [tickets, applications, tasks, notifications, messages, announcements, chat] = await Promise.all([
+  const community = can(access, "bot.configure") || can(access, "bot.moderate");
+  const [tickets, applications, tasks, notifications, messages, announcements, chat, suggestions] = await Promise.all([
     can(access, "tickets.view") ? db.ticket.count({ where: { status: { in: ["OPEN", "IN_PROGRESS", "WAITING"] } } }) : 0,
     can(access, "applications.view") ? db.application.count({ where: { status: "NEW", anonymizedAt: null } }) : 0,
     can(access, "tasks.view") ? db.task.count({ where: { assigneeId: userId, status: { in: ["OPEN", "IN_PROGRESS", "WAITING"] } } }) : 0,
@@ -20,6 +21,7 @@ export async function getNavBadges(userId: string, access: AccessContext) {
         })
       : 0,
     can(access, "messages.use") ? chatUnreadTotal(userId).catch(() => 0) : 0,
+    community ? db.suggestion.count({ where: { status: { in: ["OPEN", "REVIEW"] } } }) : 0,
   ]);
-  return { tickets, applications, tasks, notifications, messages, announcements, chat } as Record<string, number>;
+  return { tickets, applications, tasks, notifications, messages, announcements, chat, suggestions } as Record<string, number>;
 }
