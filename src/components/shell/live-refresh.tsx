@@ -38,7 +38,11 @@ export function LiveRefresh({ intervalMs = 60_000, pollMs = 5_000, realtime = fa
     };
 
     const onVersion = (v: string) => {
-      if (versionRef.current !== null && versionRef.current !== v) refresh();
+      if (versionRef.current !== null && versionRef.current !== v) {
+        refresh();
+        // Signal für Benachrichtigungs-Ton/-Anzeige (läuft auch, wenn das Fenster im Hintergrund ist)
+        window.dispatchEvent(new Event("nexora:version"));
+      }
       versionRef.current = v;
     };
 

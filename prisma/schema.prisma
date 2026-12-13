@@ -219,6 +219,7 @@ model User {
   documents             Document[]
   attachments           Attachment[]
   notifications         Notification[]
+  pushSubscriptions     PushSubscription[]
   memberRecordsAuthored MemberRecord[]       @relation("RecordAuthor")
   auditLogs             AuditLog[]           @relation("AuditActor")
   auditLogsTarget       AuditLog[]           @relation("AuditTarget")
@@ -737,8 +738,34 @@ model Notification {
   link      String?   @db.Text
   readAt    DateTime?
   createdAt DateTime  @default(now())
+  /// Zeitpunkt des Push-Versands (null = noch nicht gepusht). Versand über den Push-Dispatcher im Webprozess.
+  pushedAt  DateTime?
 
   @@index([userId, readAt])
+  @@index([pushedAt, createdAt])
+}
+
+enum PushKind {
+  WEB
+  FCM
+}
+
+/// Push-Abo eines Geräts: Web-Push (Browser/PWA, iPhone ab iOS 16.4) oder FCM (Android-App).
+model PushSubscription {
+  id         String    @id @default(cuid())
+  userId     String
+  user       User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  kind       PushKind
+  /// Web-Push-Endpunkt bzw. FCM-Geräte-Token (eindeutig)
+  endpoint   String    @unique @db.VarChar(768)
+  p256dh     String?   @db.Text
+  auth       String?   @db.Text
+  userAgent  String?   @db.Text
+  createdAt  DateTime  @default(now())
+  lastUsedAt DateTime?
+  failures   Int       @default(0)
+
+  @@index([userId])
 }
 
 // ───────────────────────────── Dokumente ─────────────────────────────

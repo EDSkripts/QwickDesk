@@ -95,11 +95,44 @@ Dateien liegen außerhalb von `httpdocs` (Standard: neben `UPLOAD_DIR` in `app-d
 
 **iPhone/iPad** brauchen keine Datei: Die Seite zeigt die Installation über Safari „Zum Home-Bildschirm“. Eine iOS-App im App Store/TestFlight erfordert ein Apple-Developer-Konto (99 €/Jahr) – siehe unten.
 
+## Benachrichtigungen: Ton & Push
+
+**Aktualisierung:** Alle Apps und der Browser gleichen sich in Echtzeit ab (Server-Sent Events, ~1–3 s) und fragen zusätzlich **alle 30 Sekunden** nach – auch wenn das Fenster minimiert oder im Hintergrund ist (Desktop-App: `backgroundThrottling: false`).
+
+**Ton:** Bei jeder neuen Benachrichtigung spielt das Gerät einen kurzen Gong (Web Audio, keine Audiodatei). Pro Gerät abschaltbar unter *Benachrichtigungen → Auf diesem Gerät → Ton*.
+
+| Gerät | App geöffnet / im Vordergrund | Fenster im Hintergrund / minimiert | App geschlossen |
+|---|---|---|---|
+| **Desktop-App (EXE/DMG)** | Ton + Hinweis im Dashboard | Ton + Windows-/macOS-Mitteilung, Taskleiste blinkt | läuft im **Infobereich (Tray)** weiter → Ton + Mitteilung. Ganz beenden: Tray-Symbol → *Beenden*. Optional *Beim Anmelden starten*. |
+| **Android-App (APK)** | Ton + Hinweis | Ton + Android-Mitteilung | **Push über Firebase** – nur wenn `google-services.json` eingebunden ist (siehe unten) |
+| **iPhone/iPad** (Home-Bildschirm) | Ton + Hinweis | Push | **Web-Push** (ab iOS 16.4), nach *Push* einschalten |
+| **Browser / installierte Web-App** | Ton + Hinweis | Mitteilung | **Web-Push**, solange der Browser läuft |
+
+Einschalten: Dashboard → **Benachrichtigungen** → Karte *Auf diesem Gerät* → **Push** an → Erlaubnis bestätigen → **Test**.
+
+**Technik:** Benachrichtigungen werden wie bisher in der Tabelle `Notification` angelegt (Web-Aktionen und Discord-Bot). Ein Push-Takt im Webserver (`src/instrumentation.ts` → `push-dispatcher.ts`, alle 4 s) beansprucht neue Einträge atomar und versendet sie an alle Geräte des Empfängers (`PushSubscription`). Ungültige Abos (404/410) werden automatisch entfernt; Einträge älter als 15 Minuten werden nicht mehr nachträglich gepusht. Der Inhalt eines Push enthält nur Titel, Kurztext und Link und ist Ende-zu-Ende verschlüsselt (Web-Push, aes128gcm).
+
+**Schlüssel:** Die VAPID-Schlüssel für Web-Push erzeugt der Server beim ersten Bedarf selbst und speichert sie in `Setting` (privater Schlüssel AES-256-GCM-verschlüsselt mit `APP_ENCRYPTION_KEY`). Alternativ fest vorgeben: `VAPID_PUBLIC_KEY`/`VAPID_PRIVATE_KEY`.
+
+### Android-Push bei geschlossener App (Firebase, einmalig)
+
+1. In der [Firebase-Konsole](https://console.firebase.google.com) ein Projekt anlegen (kostenlos) → *Android-App hinzufügen* mit Paketname `de.maavimmoddingteam.dashboard`.
+2. `google-services.json` herunterladen → nach `apps/mobile/android/app/google-services.json` legen (nicht ins Git – steht in `.gitignore`).
+3. *Projekteinstellungen → Dienstkonten → Neuen privaten Schlüssel generieren* → JSON-Datei auf dem Server ablegen und in der `.env` setzen: `FIREBASE_SERVICE_ACCOUNT=/pfad/zur/datei.json` (alternativ den JSON-Inhalt Base64-kodiert).
+4. APK neu bauen (`npm run android:apk` in `apps/mobile`) und im Dashboard hochladen. Die neue App meldet sich mit „NexoraFCM“ und registriert sich beim Einschalten von *Push* automatisch.
+
+Ohne diese Schritte funktioniert in der Android-App alles außer Push bei **komplett geschlossener** App.
+
+### iOS-App (nativ, optional)
+
+Für eine native iOS-App mit Push werden ein Apple-Developer-Konto, ein APNs-Schlüssel und die Push-Capability in Xcode benötigt. Bis dahin: iPhone/iPad nutzen die Web-App vom Home-Bildschirm – mit Web-Push.
+
 ## Testen
 
 ```powershell
 npm run typecheck; npm run lint; npm test
 npx tsx scripts/apps-e2e.mts http://localhost:3000   # lokale E2E-Prüfung (Dev-Server + DB müssen laufen)
+npx tsx scripts/notify-e2e.mts http://localhost:3000 # Ton, Mitteilungen, Push, Desktop-App (Tray)
 ```
 
 Die E2E-Prüfung meldet sich in zwei getrennten Browsern an („Handy“ und „Desktop“), lädt eine Test-APK in zwei Teilen hoch, prüft, dass das zweite Gerät die neue Version **ohne Neuladen** sieht, vergleicht die Prüfsumme des Downloads, testet die Ablehnung falscher Dateien und räumt wieder auf.
@@ -131,5 +164,6 @@ Manuell:
 ## Grenzen
 
 - **Offline-Bearbeitung** gilt für die geöffnete App: wartende Aktionen gehen verloren, wenn die App vor der Wiederverbindung geschlossen wird. Seiten, die offline erstmals aufgerufen werden, zeigen die Offline-Seite (bewusst kein Zwischenspeichern personenbezogener Daten).
-- **Push-Benachrichtigungen** bei geschlossener App sind nicht enthalten (bräuchte Web-Push/FCM/APNs-Schlüssel). In geöffneten Apps kommen Benachrichtigungen in Echtzeit über die Glocke.
+- **Android-Push bei komplett geschlossener App** braucht das Firebase-Projekt (siehe oben). Ohne Firebase: Ton + Mitteilung, solange die App geöffnet oder im Hintergrund aktiv ist.
+- **iPhone/iPad:** Push nur über die Web-App vom Home-Bildschirm (iOS 16.4+), nicht in Safari-Tabs.
 - Für macOS- und iOS-Builds ist ein Mac oder GitHub Actions nötig; dieser Windows-PC kann sie nicht erzeugen.

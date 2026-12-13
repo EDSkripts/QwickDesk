@@ -11,7 +11,8 @@ import { APP_PLATFORMS, type AppPlatform, type AppRelease } from "@/lib/app-plat
  * Liegt außerhalb von /public (Standard: neben dem Upload-Ordner, übersteht Deployments) und wird
  * nur an angemeldete Benutzer ausgeliefert. Metadaten stehen in `releases.json` im selben Ordner.
  */
-export const DOWNLOAD_ROOT = path.resolve(process.env.APP_DOWNLOAD_DIR ?? path.join(UPLOAD_ROOT, "..", "app-downloads"));
+// turbopackIgnore: Pfad ist erst zur Laufzeit bekannt – sonst würde der Build das ganze Projekt ins Deploy-Paket aufnehmen
+export const DOWNLOAD_ROOT = path.resolve(/* turbopackIgnore: true */ process.env.APP_DOWNLOAD_DIR ?? path.join(/* turbopackIgnore: true */ UPLOAD_ROOT, "..", "app-downloads"));
 const META = path.join(DOWNLOAD_ROOT, "releases.json");
 const TMP = path.join(DOWNLOAD_ROOT, ".tmp");
 export const MAX_APP_BYTES = Number(process.env.MAX_APP_UPLOAD_MB ?? 400) * 1024 * 1024;

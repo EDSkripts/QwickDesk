@@ -5,8 +5,9 @@ import { NextResponse, type NextRequest } from "next/server";
  * Die verbindliche Prüfung (gültige, nicht widerrufene Session + Rechte) erfolgt serverseitig
  * im Data Access Layer jeder Seite/Action/Route.
  */
-const PUBLIC_PATHS = ["/", "/bewerben", "/login", "/forgot-password", "/reset-password", "/forbidden"];
-const PUBLIC_PREFIXES = ["/api/auth/", "/api/health", "/api/public/"];
+const PUBLIC_PATHS = ["/", "/bewerben", "/login", "/forgot-password", "/reset-password", "/forbidden", "/install"];
+// /api/app-downloads/: Routen prüfen Session bzw. Installations-Link (QR-Code) selbst
+const PUBLIC_PREFIXES = ["/api/auth/", "/api/health", "/api/public/", "/api/app-downloads/"];
 
 export function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;

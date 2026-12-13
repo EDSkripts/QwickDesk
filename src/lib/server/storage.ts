@@ -8,7 +8,8 @@ import { randomToken } from "./crypto";
  *  - zufällige Dateinamen (kein Path-Traversal, keine Kollisionen)
  *  - Größenlimit + Whitelist von MIME-Typen + Magic-Byte-Prüfung für Bilder/PDF
  */
-export const UPLOAD_ROOT = path.resolve(process.env.UPLOAD_DIR ?? "./storage/uploads");
+// turbopackIgnore: Pfade sind erst zur Laufzeit bekannt – verhindert, dass der Build das ganze Projekt ins Deploy-Paket aufnimmt
+export const UPLOAD_ROOT = path.resolve(/* turbopackIgnore: true */ process.env.UPLOAD_DIR ?? "./storage/uploads");
 export const MAX_UPLOAD_BYTES = Number(process.env.MAX_UPLOAD_MB ?? 15) * 1024 * 1024;
 
 export const ALLOWED_MIME: Record<string, string> = {
@@ -91,7 +92,7 @@ export async function storeFile(file: File, opts?: { imagesOnly?: boolean; audio
 
   const now = new Date();
   const rel = path.posix.join(String(now.getFullYear()), String(now.getMonth() + 1).padStart(2, "0"), `${randomToken(18)}.${ext}`);
-  const abs = path.join(UPLOAD_ROOT, rel);
+  const abs = path.join(/* turbopackIgnore: true */ UPLOAD_ROOT, rel);
   await mkdir(path.dirname(abs), { recursive: true });
   await writeFile(abs, buf, { flag: "wx" });
   const filename = file.name.replace(/[^\w.\- äöüÄÖÜß()]/g, "_").slice(0, 160) || `datei.${ext}`;
@@ -103,13 +104,13 @@ export function storedFilePath(rel: string) {
 }
 
 function safeAbs(rel: string) {
-  const abs = path.resolve(UPLOAD_ROOT, rel);
+  const abs = path.resolve(/* turbopackIgnore: true */ UPLOAD_ROOT, rel);
   if (!abs.startsWith(UPLOAD_ROOT + path.sep)) throw new UploadError("Ungültiger Pfad");
   return abs;
 }
 
 export async function readStoredFile(rel: string) {
-  return readFile(safeAbs(rel));
+  return readFile(/* turbopackIgnore: true */ safeAbs(rel));
 }
 
 export async function deleteStoredFile(rel: string | null | undefined) {

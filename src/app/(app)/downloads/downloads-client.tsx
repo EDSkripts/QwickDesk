@@ -3,7 +3,7 @@
 import { Fragment, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
-import { Check, Copy, Download, Laptop, MonitorDown, Share, Smartphone, SquarePlus, TabletSmartphone, Trash2, Upload } from "lucide-react";
+import { Check, Copy, Download, Laptop, MonitorDown, QrCode, Share, Smartphone, SquarePlus, TabletSmartphone, Trash2, Upload } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
@@ -49,7 +49,9 @@ const isStandalone = () => window.matchMedia("(display-mode: standalone)").match
 
 const mb = (n: number) => `${(n / 1024 / 1024).toFixed(1).replace(".", ",")} MB`;
 
-export function DownloadsClient({ releases, canManage }: { releases: Releases; canManage: boolean }) {
+type Qr = { svg: string; url: string; validMinutes: number };
+
+export function DownloadsClient({ releases, canManage, qr }: { releases: Releases; canManage: boolean; qr: Qr }) {
   // Gerät erst im Browser bestimmen (Server rendert neutral)
   const device = useSyncExternalStore(noopSubscribe, detectDevice, () => null);
   const standalone = useSyncExternalStore(noopSubscribe, isStandalone, () => false);
@@ -83,6 +85,9 @@ export function DownloadsClient({ releases, canManage }: { releases: Releases; c
         </div>
       )}
 
+      {/* Am Computer: QR-Code für die Handy-Installation (auf dem Handy selbst überflüssig) */}
+      {device !== "android" && device !== "ios" && <QrCard qr={qr} hasAndroid={!!releases.android} />}
+
       <div className="grid gap-5 md:grid-cols-2">
         {cards.map((c) => (
           <Fragment key={c.key}>{c.node}</Fragment>
@@ -99,6 +104,48 @@ export function DownloadsClient({ releases, canManage }: { releases: Releases; c
         </ul>
       </section>
     </div>
+  );
+}
+
+function QrCard({ qr, hasAndroid }: { qr: Qr; hasAndroid: boolean }) {
+  const [copied, setCopied] = useState(false);
+  return (
+    <section className="nx-card flex flex-col items-center gap-6 p-5 sm:flex-row sm:items-center">
+      {/* SVG stammt aus der qrcode-Bibliothek (serverseitig aus einer eigenen URL erzeugt, kein Fremdinhalt) */}
+      <div
+        role="img"
+        aria-label="QR-Code zur App-Installation"
+        className="shrink-0 overflow-hidden rounded-xl bg-white p-2 [&>svg]:block [&>svg]:h-full [&>svg]:w-full"
+        style={{ width: 176, height: 176 }}
+        dangerouslySetInnerHTML={{ __html: qr.svg }}
+      />
+      <div className="min-w-0 flex-1">
+        <div className="flex items-center gap-2">
+          <QrCode className="size-4 text-muted-foreground" />
+          <h2 className="text-[15px] font-medium">Mit dem Handy scannen</h2>
+        </div>
+        <p className="mt-1.5 max-w-xl text-sm text-muted-foreground">
+          Kamera auf den Code richten und den Link öffnen. <strong className="text-foreground">Android</strong>{" "}
+          {hasAndroid ? "lädt die App direkt herunter" : "zeigt die Installation, sobald die APK hochgeladen ist"},{" "}
+          <strong className="text-foreground">iPhone/iPad</strong> zeigt die Schritte für den Home-Bildschirm. Auf dem Handy ist dafür keine Anmeldung nötig.
+        </p>
+        <p className="mt-2 text-xs text-muted-foreground">
+          Persönlicher Link, {qr.validMinutes} Minuten gültig, nur für die App-Installation – nicht weitergeben.
+        </p>
+        <Button
+          variant="outline"
+          size="sm"
+          className="mt-3"
+          onClick={async () => {
+            await navigator.clipboard.writeText(qr.url);
+            setCopied(true);
+            setTimeout(() => setCopied(false), 1500);
+          }}
+        >
+          {copied ? <Check /> : <Copy />} Link kopieren
+        </Button>
+      </div>
+    </section>
   );
 }
 

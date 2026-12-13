@@ -8,6 +8,7 @@ import { SidebarBrand, SidebarNav } from "@/components/shell/sidebar";
 import { Header } from "@/components/shell/header";
 import { LiveRefresh } from "@/components/shell/live-refresh";
 import { OfflineBanner } from "@/components/shell/offline-banner";
+import { NotificationAlerts } from "@/components/shell/notification-alerts";
 
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
   const user = await requireUser();
@@ -50,8 +51,9 @@ export default async function AppLayout({ children }: { children: React.ReactNod
         />
         <main className="mx-auto w-full max-w-[1400px] flex-1 px-4 py-6 sm:px-6 lg:px-8 lg:py-8">{children}</main>
       </div>
-      <LiveRefresh intervalMs={60_000} realtime />
+      <LiveRefresh intervalMs={30_000} realtime />
       <OfflineBanner />
+      <NotificationAlerts />
     </div>
   );
 }

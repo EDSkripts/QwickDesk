@@ -7,6 +7,7 @@ import { EmptyState, PageHeader } from "@/components/common/page";
 import { fmtDateTime, fmtRelative } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { NotificationToolbar, NotificationOpen } from "./notification-client";
+import { DeviceNotificationSettings } from "./device-settings";
 
 export const metadata: Metadata = { title: "Benachrichtigungen" };
 
@@ -17,6 +18,7 @@ export default async function NotificationsPage() {
   return (
     <>
       <PageHeader kicker="Persönlich" title="Benachrichtigungen" description={unread ? `${unread} ungelesen` : "Alles gelesen"} actions={<NotificationToolbar hasUnread={unread > 0} hasRead={items.length > unread} />} />
+      <DeviceNotificationSettings />
       <div className="nx-card overflow-hidden">
         {items.length === 0 ? <EmptyState icon={Bell} title="Keine Benachrichtigungen" description="Hier erscheinen Zuweisungen, neue Tickets, Bewerbungen, Termine und Nachrichten." /> : (
           <ul className="divide-y">

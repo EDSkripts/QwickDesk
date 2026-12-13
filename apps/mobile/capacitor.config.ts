@@ -1,5 +1,5 @@
 import type { CapacitorConfig } from "@capacitor/cli";
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 
 /**
  * Android- und iOS-App (Capacitor).
@@ -13,13 +13,16 @@ const shared = JSON.parse(readFileSync(new URL("../app.config.json", import.meta
   appId: string; appName: string; appUrl: string; startPath: string;
 };
 const appUrl = new URL(process.env.NEXORA_APP_URL || shared.appUrl);
+/** Push bei geschlossener App (Firebase Cloud Messaging) nur, wenn das Firebase-Projekt eingebunden ist */
+const fcm = existsSync(new URL("./android/app/google-services.json", import.meta.url));
 
 const config: CapacitorConfig = {
   appId: shared.appId,
   appName: shared.appName,
   webDir: "www",
   backgroundColor: "#000000",
-  appendUserAgent: "NexoraApp/1.0 (Mobile)",
+  // „NexoraFCM“ sagt dem Dashboard, dass diese App-Version Push über Firebase empfangen kann
+  appendUserAgent: `NexoraApp/1.0 (Mobile)${fcm ? " NexoraFCM" : ""}`,
   server: {
     url: new URL(shared.startPath || "/", appUrl).toString(),
     // nur HTTPS (Ausnahme: lokaler Test über NEXORA_APP_URL=http://…)
@@ -32,6 +35,10 @@ const config: CapacitorConfig = {
   android: {
     allowMixedContent: false,
     webContentsDebuggingEnabled: false,
+  },
+  plugins: {
+    LocalNotifications: { smallIcon: "ic_stat_notify", iconColor: "#FFFFFF" },
+    PushNotifications: { presentationOptions: ["badge", "sound", "alert"] },
   },
   ios: {
     contentInset: "never",

@@ -6,7 +6,7 @@
  * Offline-Seite. Bei fehlender Verbindung zeigt eine Seitennavigation die Offline-Seite;
  * Aktionen innerhalb der geöffneten App wartet Next.js ab und sendet sie später (useOffline).
  */
-const VERSION = "nexora-v1";
+const VERSION = "nexora-v2";
 const STATIC_CACHE = `${VERSION}-static`;
 const OFFLINE_URL = "/offline.html";
 const PRECACHE = [OFFLINE_URL, "/app/icon-192.png", "/app/icon-512.png", "/brand/mm-logo.png"];
@@ -61,4 +61,44 @@ self.addEventListener("fetch", (event) => {
   if (req.mode === "navigate") {
     event.respondWith(fetch(req).catch(() => caches.match(OFFLINE_URL)));
   }
+});
+
+// ───────────── Push-Benachrichtigungen (Web-Push / VAPID) ─────────────
+// Payload: { id, title, body, link } – nur Titel/Kurztext, keine weiteren Daten.
+self.addEventListener("push", (event) => {
+  let data = {};
+  try {
+    data = event.data ? event.data.json() : {};
+  } catch {
+    data = { title: event.data ? event.data.text() : "" };
+  }
+  const title = data.title || "Maavim Team";
+  event.waitUntil(
+    self.registration.showNotification(title, {
+      body: data.body || "",
+      icon: "/app/icon-192.png",
+      badge: "/app/icon-192.png",
+      // renotify nur zusammen mit tag (sonst wirft showNotification einen Fehler)
+      ...(data.id ? { tag: data.id, renotify: true } : {}),
+      silent: false,
+      data: { link: data.link || "/notifications" },
+    }),
+  );
+});
+
+self.addEventListener("notificationclick", (event) => {
+  event.notification.close();
+  const target = new URL(event.notification.data?.link || "/notifications", self.location.origin);
+  if (target.origin !== self.location.origin) return; // nur eigene Seiten öffnen
+  event.waitUntil(
+    self.clients.matchAll({ type: "window", includeUncontrolled: true }).then((list) => {
+      for (const c of list) {
+        if (new URL(c.url).origin === self.location.origin && "focus" in c) {
+          c.navigate(target.href).catch(() => {});
+          return c.focus();
+        }
+      }
+      return self.clients.openWindow(target.href);
+    }),
+  );
 });

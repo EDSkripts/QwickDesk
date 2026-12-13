@@ -8,3 +8,6 @@ android/keystore.properties
 *.jks
 *.keystore
 ios/App/Pods/
+
+# Firebase-Konfiguration (Projektdaten, nicht ins Repository)
+google-services.json

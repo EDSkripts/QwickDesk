@@ -5,11 +5,17 @@ import { NextResponse, type NextRequest } from "next/server";
 import { getCurrentUser } from "@/lib/auth/dal";
 import { APP_PLATFORMS } from "@/lib/app-platforms";
 import { isPlatform, listReleases, releasePath } from "@/lib/server/app-downloads";
+import { installTokenUser } from "@/lib/server/install-access";
 
-/** Liefert die aktuelle Installationsdatei einer Plattform aus – nur für angemeldete Benutzer. */
-export async function GET(_req: NextRequest, { params }: { params: Promise<{ platform: string }> }) {
+/**
+ * Liefert die aktuelle Installationsdatei einer Plattform aus – für angemeldete Benutzer oder mit
+ * gültigem Installations-Link aus dem QR-Code (`?t=`, 30 Min., nur für aktive Konten).
+ */
+export async function GET(req: NextRequest, { params }: { params: Promise<{ platform: string }> }) {
   const user = await getCurrentUser();
-  if (!user) return NextResponse.json({ error: "Nicht angemeldet" }, { status: 401 });
+  if (!user && !(await installTokenUser(req.nextUrl.searchParams.get("t")))) {
+    return NextResponse.json({ error: "Nicht angemeldet oder Link abgelaufen" }, { status: 401 });
+  }
   const { platform } = await params;
   if (!isPlatform(platform)) return NextResponse.json({ error: "Unbekannte Plattform" }, { status: 404 });
 

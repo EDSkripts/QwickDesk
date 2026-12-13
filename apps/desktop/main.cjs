@@ -7,8 +7,11 @@
  *
  * Sicherheit: kein Node.js im Webinhalt (contextIsolation + sandbox), nur die eigene HTTPS-Domain wird
  * in der App angezeigt, alles andere öffnet der Standardbrowser, Berechtigungsanfragen werden abgelehnt.
+ *
+ * Benachrichtigungen: Die App läuft beim Schließen im Infobereich (Tray) weiter, damit Ton und
+ * Windows-/macOS-Mitteilungen auch ankommen, wenn das Fenster zu ist. Beenden über das Tray-Menü.
  */
-const { app, BrowserWindow, Menu, session, shell, nativeTheme } = require("electron");
+const { app, BrowserWindow, Menu, Tray, ipcMain, nativeImage, session, shell, nativeTheme } = require("electron");
 const path = require("node:path");
 const fs = require("node:fs");
 
@@ -19,13 +22,29 @@ const START_URL = new URL(config.startPath || "/", APP_URL).toString();
 const AUTH_HOSTS = new Set(["discord.com", "www.discord.com"]);
 
 nativeTheme.themeSource = "dark";
+// Benachrichtigungston ohne vorherigen Klick erlauben (eigene App, nur eigene Domain wird geladen)
+app.commandLine.appendSwitch("autoplay-policy", "no-user-gesture-required");
 app.setAppUserModelId(config.appId);
+
+// Getrenntes Profil (nur für automatische Tests neben einer installierten App)
+if (process.env.NEXORA_USER_DATA) app.setPath("userData", process.env.NEXORA_USER_DATA);
 
 // Nur eine Instanz: zweiter Start holt das vorhandene Fenster nach vorn
 if (!app.requestSingleInstanceLock()) app.quit();
 
 /** @type {BrowserWindow | null} */
 let win = null;
+/** @type {Tray | null} */
+let tray = null;
+let quitting = false;
+let unread = 0;
+
+const showWindow = () => {
+  if (!win) return createWindow();
+  if (win.isMinimized()) win.restore();
+  win.show();
+  win.focus();
+};
 
 const isAppUrl = (u) => {
   try {
@@ -76,9 +95,29 @@ function createWindow() {
       nodeIntegration: false,
       webSecurity: true,
       spellcheck: true,
+      // Echtzeit-Abgleich und 30-Sekunden-Takt auch bei minimiertem/verstecktem Fenster
+      backgroundThrottling: false,
     },
   });
-  win.once("ready-to-show", () => win?.show());
+  win.once("ready-to-show", () => {
+    if (!process.argv.includes("--hidden")) win?.show();
+  });
+  // Schließen = in den Infobereich (Benachrichtigungen kommen weiter an); Beenden über das Tray-Menü
+  win.on("close", (e) => {
+    if (quitting || !tray) return;
+    e.preventDefault();
+    win?.hide();
+  });
+  win.on("closed", () => {
+    win = null;
+  });
+  // Fensterzustand an die Seite melden (versteckt/minimiert/inaktiv → Windows-/macOS-Mitteilung statt Hinweis)
+  const report = () => {
+    if (!win || win.isDestroyed()) return;
+    win.webContents.send("nexora:window", { active: win.isVisible() && !win.isMinimized() && win.isFocused() });
+  };
+  for (const ev of ["show", "hide", "minimize", "restore", "focus", "blur"]) win.on(ev, report);
+  win.webContents.on("did-finish-load", report);
 
   const wc = win.webContents;
   // Links mit target=_blank: eigene Seiten in neuem App-Fenster, Rest im Standardbrowser
@@ -124,10 +163,50 @@ Menu.setApplicationMenu(
   ]),
 );
 
-app.on("second-instance", () => {
-  if (!win) return;
-  if (win.isMinimized()) win.restore();
-  win.focus();
+app.on("second-instance", () => showWindow());
+
+// Signale aus dem Preload – nur vom Hauptfenster mit eigener Domain
+const fromMain = (e) => !!win && e.sender === win.webContents && isAppUrl(e.senderFrame?.url ?? "");
+ipcMain.on("nexora:focus", (e) => {
+  if (fromMain(e)) showWindow();
+});
+ipcMain.on("nexora:badge", (e, n) => {
+  if (!fromMain(e) || typeof n !== "number") return;
+  const prev = unread;
+  unread = n;
+  app.setBadgeCount(n); // macOS/Linux: Zahl am Symbol
+  tray?.setToolTip(n ? `${config.appName} – ${n} ungelesen` : config.appName);
+  // Windows: Taskleiste blinkt bei neuen Benachrichtigungen, solange das Fenster nicht aktiv ist
+  if (n > prev && win && !win.isFocused()) win.flashFrame(true);
+});
+
+function createTray() {
+  const icon = nativeImage.createFromPath(path.join(__dirname, "icon.png")).resize({ width: isMac ? 18 : 32, height: isMac ? 18 : 32 });
+  tray = new Tray(icon);
+  tray.setToolTip(config.appName);
+  const autostart = () => app.getLoginItemSettings().openAtLogin;
+  const menu = () =>
+    Menu.buildFromTemplate([
+      { label: `${config.appName} öffnen`, click: showWindow },
+      { label: "Benachrichtigungen", click: () => { showWindow(); win?.loadURL(new URL("/notifications", APP_URL).toString()); } },
+      { type: "separator" },
+      {
+        label: "Beim Anmelden starten (im Hintergrund)",
+        type: "checkbox",
+        checked: autostart(),
+        visible: !app.isPackaged ? false : process.platform !== "linux",
+        click: (item) => app.setLoginItemSettings({ openAtLogin: item.checked, args: ["--hidden"] }),
+      },
+      { type: "separator" },
+      { label: "Beenden", click: () => { quitting = true; app.quit(); } },
+    ]);
+  tray.setContextMenu(menu());
+  tray.on("right-click", () => tray?.setContextMenu(menu()));
+  tray.on("click", showWindow);
+}
+
+app.on("before-quit", () => {
+  quitting = true;
 });
 
 // Zusätzliche Absicherung: keine Webviews, keine Navigation fremder Fenster
@@ -137,8 +216,13 @@ app.on("web-contents-created", (_e, contents) => {
 
 app.whenReady().then(() => {
   createWindow();
+  try {
+    createTray();
+  } catch {
+    tray = null; // ohne Infobereich (z. B. manche Linux-Desktops): Schließen beendet die App wie gewohnt
+  }
   app.on("activate", () => {
-    if (BrowserWindow.getAllWindows().length === 0) createWindow();
+    showWindow();
   });
 });
 

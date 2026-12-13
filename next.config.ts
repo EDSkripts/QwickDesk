@@ -6,7 +6,11 @@ const nextConfig: NextConfig = {
   cacheComponents: false,
   output: "standalone",
   poweredByHeader: false,
-  serverExternalPackages: ["@node-rs/argon2", "discord.js", "mariadb"],
+  // Deploy-Paket schlank halten: native App-Projekte, lokale Daten, Doku und Tests gehören nicht auf den Server
+  outputFileTracingExcludes: {
+    "*": ["apps/**", "storage/**", ".data/**", "backups/**", "docs/**", "tests/**", ".deploy/**"],
+  },
+  serverExternalPackages: ["@node-rs/argon2", "discord.js", "mariadb", "web-push"],
   experimental: {
     serverActions: { bodySizeLimit: "2mb" },
     // Bewerbungen mit Anhängen (max. 50 MB) laufen durch den Proxy – Standard wären 10 MB
