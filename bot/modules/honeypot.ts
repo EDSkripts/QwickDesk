@@ -54,20 +54,31 @@ export async function onMessage(m: Message<true>): Promise<boolean> {
   return true;
 }
 
-/** Warnhinweis im Fallen-Kanal anlegen bzw. aktualisieren (nur wenn sich Kanal oder Text geändert haben). */
-export async function ensureWarning() {
-  if (!enabled("honeypot")) return;
+/**
+ * Warnhinweis im Fallen-Kanal anlegen bzw. aktualisieren (nur wenn sich Kanal oder Text geändert haben).
+ * force: zusätzlich prüfen, ob die Nachricht noch existiert, und sie sonst neu posten.
+ */
+export async function ensureWarning(force = false): Promise<string> {
+  if (!enabled("honeypot")) return "Modul ausgeschaltet";
   const c = cfg("honeypot");
   const want = c.warning && c.channelId ? createHash("sha1").update(`${c.channelId}|${c.warningText}`).digest("hex") : null;
   const state = await getBotState<{ channelId: string; messageId: string; hash: string } | null>("honeypot:warning", null);
-  if (state?.hash === want) return;
+  if (state && state.hash === want) {
+    if (!force) return "Warnhinweis ist aktuell";
+    const exists = await (await textChannel(state.channelId))?.messages.fetch(state.messageId).catch(() => null);
+    if (exists) return "Warnhinweis ist aktuell";
+  }
   if (state) {
     const old = await textChannel(state.channelId);
     await old?.messages.delete(state.messageId).catch(() => undefined);
   }
-  if (!want || !c.channelId) return void (await setBotState("honeypot:warning", null));
+  if (!want || !c.channelId) {
+    await setBotState("honeypot:warning", null);
+    return c.channelId ? "Warnhinweis ist ausgeschaltet" : "kein Fallen-Kanal gewählt";
+  }
   const ch = await textChannel(c.channelId);
-  if (!ch) return;
+  if (!ch) throw new Error("Fallen-Kanal nicht gefunden – bitte im Dashboard einen Kanal wählen");
   const msg = await ch.send({ embeds: [new EmbedBuilder().setColor(hex("#f0525f")).setDescription(c.warningText)], allowedMentions: { parse: [] } });
   await setBotState("honeypot:warning", { channelId: c.channelId, messageId: msg.id, hash: want });
+  return "Warnhinweis gepostet";
 }

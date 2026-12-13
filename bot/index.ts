@@ -225,7 +225,7 @@ client.once(Events.ClientReady, async (c) => {
   }
   await refreshGuildCache().catch((e) => recordError("bot", e, "Server-Cache laden"));
   await honeypot.ensureWarning().catch((e) => recordError("bot", e, "Honeypot-Warnung"));
-  onModulesReloaded(() => honeypot.ensureWarning().catch((e) => recordError("bot", e, "Honeypot-Warnung")));
+  onModulesReloaded(() => void honeypot.ensureWarning().catch((e) => recordError("bot", e, "Honeypot-Warnung")));
   await recordEvent({ type: "bot_started", category: "bot", module: "Discord-Bot", actor: SYSTEM_ACTOR, source: "SYSTEM", severity: "SUCCESS", summary: `Bot gestartet als ${c.user.tag}` });
   await botLog(`🟢 Maavim-Modding-Bot gestartet (${c.user.tag})`);
   if (guildId() && !c.guilds.cache.has(guildId()!)) console.warn(`[bot] Der Bot ist nicht auf dem konfigurierten Server ${guildId()} – Einladungslink siehe docs/DISCORD_BOT_SETUP.md`);

@@ -9,7 +9,7 @@ import { ChannelSelect, ListSection, NumberField, SaveBar, ToggleRow, newId, use
 type Cfg = ModuleConfig<"tempChannels">;
 
 export function TempChannelsEditor({ initial, channels, active }: { initial: Cfg; channels: Channel[]; active: number }) {
-  const { cfg, set, save, pending, dirty } = useModuleConfig<Cfg>("tempChannels", initial);
+  const { cfg, set, save, pending, dirty, publish, publishing, publishHint } = useModuleConfig<Cfg>("tempChannels", initial);
   const up = (i: number, p: Partial<Cfg["hubs"][number]>) => set({ hubs: cfg.hubs.map((x, j) => (j === i ? { ...x, ...p } : x)) });
   return (
     <div className="space-y-5">
@@ -30,7 +30,7 @@ export function TempChannelsEditor({ initial, channels, active }: { initial: Cfg
           </div>
         )}
       />
-      <SaveBar onSave={save} pending={pending} dirty={dirty} />
+      <SaveBar onSave={save} pending={pending} dirty={dirty} onPublish={publish} publishing={publishing} hint={publishHint} />
     </div>
   );
 }

@@ -18,7 +18,7 @@ type Poll = {
 };
 
 export function PollsEditor({ initial, polls, channels, roles }: { initial: ModuleConfig<"polls">; polls: Poll[]; channels: Channel[]; roles: DRole[] }) {
-  const { cfg, set, save, pending: savePending, dirty } = useModuleConfig<ModuleConfig<"polls">>("polls", initial);
+  const { cfg, set, save, pending: savePending, dirty, publish, publishing, publishHint } = useModuleConfig<ModuleConfig<"polls">>("polls", initial);
   const { run, pending } = useAction();
   const [form, setForm] = useState({ question: "", options: ["", ""], channelId: initial.defaultChannelId, multiple: false, durationH: 24 });
 
@@ -70,7 +70,7 @@ export function PollsEditor({ initial, polls, channels, roles }: { initial: Modu
             <FormRow label="Standardkanal"><ChannelSelect value={cfg.defaultChannelId} onChange={(v) => set({ defaultChannelId: v })} channels={channels} /></FormRow>
             <FormRow label="Wer darf /umfrage in Discord nutzen?" hint="Zusätzlich alle mit dem Recht Bot-Einstellungen"><RoleMulti value={cfg.managerRoleIds} onChange={(v) => set({ managerRoleIds: v })} roles={roles} /></FormRow>
           </div>
-          <div className="mt-4"><SaveBar onSave={save} pending={savePending} dirty={dirty} /></div>
+          <div className="mt-4"><SaveBar onSave={save} pending={savePending} dirty={dirty} onPublish={publish} publishing={publishing} hint={publishHint} /></div>
         </Panel>
       </div>
 

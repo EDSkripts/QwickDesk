@@ -1,7 +1,7 @@
 "use client";
 
 import { useRef, useState } from "react";
-import { ImagePlus, Loader2, Music, Plus, RefreshCw, Save, Trash2, Upload } from "lucide-react";
+import { ImagePlus, Loader2, Music, Plus, RefreshCw, Save, Send, Trash2, Upload } from "lucide-react";
 import { toast } from "sonner";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
@@ -13,7 +13,7 @@ import { useAction } from "@/components/common/use-action";
 import { Panel, Pill } from "@/components/common/page";
 import { cn } from "@/lib/utils";
 import { MODULES, type ModuleKey } from "@/lib/bot/modules";
-import { deleteAsset, saveModuleConfig, syncGuildNow, toggleModule } from "./actions";
+import { deleteAsset, publishModule, saveModuleConfig, syncGuildNow, toggleModule } from "./actions";
 import { BotIcon } from "./bot-nav";
 
 export type Channel = { id: string; name: string; type: string; parentId: string | null };
@@ -58,14 +58,36 @@ export function useModuleConfig<T extends Record<string, unknown>>(key: ModuleKe
     setDirty(true);
   };
   const save = () => run(() => saveModuleConfig({ key, config: cfg }), { onSuccess: () => setDirty(false) });
-  return { cfg, set, save, pending, dirty };
+  const pub = useAction();
+  const publish = () => pub.run(() => publishModule({ key, config: dirty ? cfg : undefined }), { onSuccess: () => setDirty(false) });
+  return { cfg, set, save, pending, dirty, publish, publishing: pub.pending, publishHint: PUBLISH_HINT[key] ?? PUBLISH_DEFAULT };
 }
 
-export function SaveBar({ onSave, pending, dirty }: { onSave: () => void; pending: boolean; dirty: boolean }) {
+const PUBLISH_DEFAULT = "Speichert und schickt die Einstellungen sofort an den Bot.";
+const PUBLISH_HINT: Partial<Record<ModuleKey, string>> = {
+  captcha: "Speichert und postet bzw. aktualisiert die Verifizierungs-Nachricht im gewählten Kanal.",
+  reviews: "Speichert und postet bzw. aktualisiert das Bewertungs-Panel im gewählten Kanal.",
+  honeypot: "Speichert und postet den Warnhinweis im Fallen-Kanal (neu, falls er gelöscht wurde).",
+  statsChannels: "Speichert und benennt die Statistik-Kanäle sofort neu.",
+  customCommands: "Speichert und meldet die Slash-Befehle sofort neu bei Discord an.",
+  ai: "Speichert und meldet /frage sofort neu bei Discord an.",
+  suggestions: "Speichert und meldet /vorschlag sofort neu bei Discord an.",
+};
+
+export function SaveBar({ onSave, pending, dirty, onPublish, publishing = false, hint }: {
+  onSave: () => void; pending: boolean; dirty: boolean; onPublish?: () => void; publishing?: boolean; hint?: string;
+}) {
+  const busy = pending || publishing;
   return (
-    <div className="sticky bottom-4 z-10 mt-6 flex items-center justify-end gap-3 rounded-xl border bg-background/85 px-4 py-3 backdrop-blur">
-      <span className="mr-auto text-xs text-muted-foreground">{dirty ? "Ungespeicherte Änderungen" : "Alle Änderungen gespeichert"}</span>
-      <Button onClick={onSave} disabled={pending || !dirty}>{pending ? <Loader2 className="animate-spin" /> : <Save />} Speichern</Button>
+    <div className="sticky bottom-4 z-10 mt-6 flex flex-wrap items-center justify-end gap-3 rounded-xl border bg-background/85 px-4 py-3 backdrop-blur sm:flex-nowrap">
+      <div className="mr-auto min-w-0 flex-1 text-xs text-muted-foreground">
+        <div>{dirty ? "Ungespeicherte Änderungen" : "Alle Änderungen gespeichert"}</div>
+        {onPublish && hint ? <div className="hidden truncate sm:block" title={hint}>„Veröffentlichen“: {hint}</div> : null}
+      </div>
+      <Button className="shrink-0" variant={onPublish ? "outline" : "default"} onClick={onSave} disabled={busy || !dirty}>{pending ? <Loader2 className="animate-spin" /> : <Save />} Speichern</Button>
+      {onPublish && (
+        <Button className="shrink-0" onClick={onPublish} disabled={busy} title={hint}>{publishing ? <Loader2 className="animate-spin" /> : <Send />} {dirty ? "Speichern & veröffentlichen" : "Veröffentlichen"}</Button>
+      )}
     </div>
   );
 }

@@ -26,7 +26,7 @@ const tokensOf = (chars: number) => Math.round(chars / 4);
 export function AiEditor({ initial, channels, roles, keyStatus, knowledge, stats, recent }: {
   initial: Cfg; channels: Channel[]; roles: DRole[]; keyStatus: { masked: string | null; fromEnv: boolean }; knowledge: Entry[]; stats: Stats; recent: Log[];
 }) {
-  const { cfg, set, save, pending, dirty } = useModuleConfig<Cfg>("ai", initial);
+  const { cfg, set, save, pending, dirty, publish, publishing, publishHint } = useModuleConfig<Cfg>("ai", initial);
   const [domains, setDomains] = useState(cfg.allowedDomains.join("\n"));
   return (
     <div className="space-y-5">
@@ -80,7 +80,7 @@ export function AiEditor({ initial, channels, roles, keyStatus, knowledge, stats
           <NumberField label="Höchstens Suchen pro Frage" value={cfg.maxSearches} min={1} max={10} onChange={(v) => set({ maxSearches: v })} />
         </div>
       </Panel>
-      <SaveBar onSave={save} pending={pending} dirty={dirty} />
+      <SaveBar onSave={save} pending={pending} dirty={dirty} onPublish={publish} publishing={publishing} hint={publishHint} />
 
       <KnowledgePanel entries={knowledge} />
 

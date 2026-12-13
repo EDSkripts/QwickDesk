@@ -19,6 +19,7 @@ import * as antiRaid from "./modules/anti-raid";
 import * as social from "./modules/social";
 import * as stats from "./modules/stats";
 import { textChannel } from "./modules/common";
+import { publishModule } from "./modules/publish";
 
 /**
  * Outbox-Konsument (Web → Discord).
@@ -51,6 +52,7 @@ const HANDLERS: Record<string, (p: P) => Promise<string | void>> = {
   "settings.reload": async () => { await reloadSettings(); return "neu geladen"; },
   "panel.publish": async () => { await tickets.publishPanel(); return "veröffentlicht"; },
   "panel.refresh": async () => { tickets.schedulePanelRefresh(0); return "eingeplant"; },
+  "module.publish": async (p) => publishModule(String(p.key)),
   "modules.reload": async () => { await reloadModuleState(); await syncCommands(); return "Module neu geladen"; },
   "commands.sync": async () => syncCommands(),
   "mod.action": async (p) => {

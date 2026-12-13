@@ -14,7 +14,7 @@ const VARS = ["user", "username", "server", "memberCount"];
 export function WelcomeEditor({ initial, channels, roles, assets, serverName, memberCount }: {
   initial: Cfg; channels: Channel[]; roles: DRole[]; assets: Asset[]; serverName: string; memberCount: number;
 }) {
-  const { cfg, set, save, pending, dirty } = useModuleConfig<Cfg>("welcome", initial);
+  const { cfg, set, save, pending, dirty, publish, publishing, publishHint } = useModuleConfig<Cfg>("welcome", initial);
   const w = cfg.welcome, g = cfg.goodbye, dm = cfg.dm;
   const vars = { user: "@NeuesMitglied", username: "NeuesMitglied", server: serverName, memberCount: memberCount + 1 };
   const image = w.imageAssetId ? `/api/bot/assets/${w.imageAssetId}` : null;
@@ -95,7 +95,7 @@ export function WelcomeEditor({ initial, channels, roles, assets, serverName, me
           </Panel>
         )}
       </div>
-      <div className="2xl:col-span-2"><SaveBar onSave={save} pending={pending} dirty={dirty} /></div>
+      <div className="2xl:col-span-2"><SaveBar onSave={save} pending={pending} dirty={dirty} onPublish={publish} publishing={publishing} hint={publishHint} /></div>
     </div>
   );
 }

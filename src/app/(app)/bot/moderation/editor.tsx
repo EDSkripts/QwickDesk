@@ -12,7 +12,7 @@ const ACTIONS = { TIMEOUT: "Timeout", KICK: "Kick", BAN: "Bann" } as const;
 const lines = (s: string) => s.split("\n").map((x) => x.trim()).filter(Boolean);
 
 export function ModerationEditor({ initial, channels, roles }: { initial: Cfg; channels: Channel[]; roles: DRole[] }) {
-  const { cfg, set, save, pending, dirty } = useModuleConfig<Cfg>("moderation", initial);
+  const { cfg, set, save, pending, dirty, publish, publishing, publishHint } = useModuleConfig<Cfg>("moderation", initial);
   const f = cfg.filters;
   const setF = (p: Partial<Cfg["filters"]>) => set({ filters: { ...f, ...p } });
   const esc = cfg.escalation.map((e, i) => ({ ...e, id: String(i) }));
@@ -72,7 +72,7 @@ export function ModerationEditor({ initial, channels, roles }: { initial: Cfg; c
           </div>
         </div>
       </Panel>
-      <SaveBar onSave={save} pending={pending} dirty={dirty} />
+      <SaveBar onSave={save} pending={pending} dirty={dirty} onPublish={publish} publishing={publishing} hint={publishHint} />
     </div>
   );
 }

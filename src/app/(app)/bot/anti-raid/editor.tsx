@@ -12,7 +12,7 @@ import { ChannelMulti, ChannelSelect, NumberField, RoleMulti, RoleSelect, SaveBa
 type Cfg = ModuleConfig<"antiRaid">;
 
 export function AntiRaidEditor({ initial, channels, roles }: { initial: Cfg; channels: Channel[]; roles: DRole[] }) {
-  const { cfg, set, save, pending, dirty } = useModuleConfig<Cfg>("antiRaid", initial);
+  const { cfg, set, save, pending, dirty, publish, publishing, publishHint } = useModuleConfig<Cfg>("antiRaid", initial);
   const { raid, accountAge: age, spam, mentions } = cfg;
   const { run, pending: unlocking } = useAction();
   return (
@@ -78,7 +78,7 @@ export function AntiRaidEditor({ initial, channels, roles }: { initial: Cfg; cha
           </div>
         </Panel>
       </div>
-      <SaveBar onSave={save} pending={pending} dirty={dirty} />
+      <SaveBar onSave={save} pending={pending} dirty={dirty} onPublish={publish} publishing={publishing} hint={publishHint} />
     </div>
   );
 }

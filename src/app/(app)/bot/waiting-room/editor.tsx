@@ -23,7 +23,7 @@ export function WaitingRoomEditor({ initial, channels, roles, audio, waiting, st
   initial: Cfg; channels: Channel[]; roles: DRole[]; audio: Asset[]; waiting: Waiting[]; ticketHours: SupportDay[] | null;
   stats: { sessions: number; handled: number; left: number; avgWaitMin: number | null }; recent: Recent[];
 }) {
-  const { cfg, set, save, pending, dirty } = useModuleConfig<Cfg>("waitingRoom", initial);
+  const { cfg, set, save, pending, dirty, publish, publishing, publishHint } = useModuleConfig<Cfg>("waitingRoom", initial);
 
   return (
     <div className="space-y-5">
@@ -131,7 +131,7 @@ export function WaitingRoomEditor({ initial, channels, roles, audio, waiting, st
           </ul>
         )}
       </Panel>
-      <SaveBar onSave={save} pending={pending} dirty={dirty} />
+      <SaveBar onSave={save} pending={pending} dirty={dirty} onPublish={publish} publishing={publishing} hint={publishHint} />
     </div>
   );
 }

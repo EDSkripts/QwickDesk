@@ -11,7 +11,7 @@ type Row = { id: string; tag: string; total: number; left: number; fake: number;
 type Recent = { id: string; memberTag: string; inviterTag: string | null; code: string | null; fake: boolean; left: boolean; joinedAt: string };
 
 export function InvitesEditor({ initial, channels, leaderboard, recent }: { initial: Cfg; channels: Channel[]; roles: DRole[]; leaderboard: Row[]; recent: Recent[] }) {
-  const { cfg, set, save, pending, dirty } = useModuleConfig<Cfg>("invites", initial);
+  const { cfg, set, save, pending, dirty, publish, publishing, publishHint } = useModuleConfig<Cfg>("invites", initial);
   return (
     <div className="grid gap-5 xl:grid-cols-2">
       <Panel title="Rangliste" description="Netto = Einladungen − verlassen − Fake-Konten. In Discord: /invites">
@@ -45,7 +45,7 @@ export function InvitesEditor({ initial, channels, leaderboard, recent }: { init
           <div className="lg:col-span-2"><TemplateField label="Nachricht im Log-Kanal" value={cfg.message} onChange={(v) => set({ message: v })} vars={["user", "inviter", "invites", "code"]} max={500} /></div>
         </div>
         <p className="mt-3 text-xs text-muted-foreground">Der Bot benötigt dafür die Berechtigung „Server verwalten“, um Einladungen auslesen zu können.</p>
-        <SaveBar onSave={save} pending={pending} dirty={dirty} />
+        <SaveBar onSave={save} pending={pending} dirty={dirty} onPublish={publish} publishing={publishing} hint={publishHint} />
       </Panel>
     </div>
   );

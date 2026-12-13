@@ -23,7 +23,7 @@ const TONE: Record<SuggestionStatusKey, Tone> = { OPEN: "neutral", REVIEW: "warn
 const SORTS = { new: "Neueste", top: "Meiste Zustimmung", votes: "Meiste Stimmen" } as const;
 
 export function SuggestionsEditor({ initial, suggestions, channels, roles }: { initial: ModuleConfig<"suggestions">; suggestions: S[]; channels: Channel[]; roles: DRole[] }) {
-  const { cfg, set, save, pending: savePending, dirty } = useModuleConfig<ModuleConfig<"suggestions">>("suggestions", initial);
+  const { cfg, set, save, pending: savePending, dirty, publish, publishing, publishHint } = useModuleConfig<ModuleConfig<"suggestions">>("suggestions", initial);
   const { run, pending } = useAction();
   const [filter, setFilter] = useState<SuggestionStatusKey | "ALL">("ALL");
   const [sort, setSort] = useState<keyof typeof SORTS>("new");
@@ -105,7 +105,7 @@ export function SuggestionsEditor({ initial, suggestions, channels, roles }: { i
             <NumberField label="Wartezeit zwischen zwei Vorschlägen" value={cfg.cooldownMin} onChange={(v) => set({ cooldownMin: v })} min={0} max={1440} suffix="Min." hint="0 = keine Wartezeit" />
             <NumberField label="Mindestlänge der Beschreibung" value={cfg.minLength} onChange={(v) => set({ minLength: v })} min={0} max={500} suffix="Zeichen" />
             <FormRow label="Wer darf in Discord entscheiden?" hint="Zusätzlich alle mit Bot- oder Moderationsrechten im Dashboard und Server-Admins"><RoleMulti value={cfg.managerRoleIds} onChange={(v) => set({ managerRoleIds: v })} roles={roles} /></FormRow>
-            <SaveBar onSave={save} pending={savePending} dirty={dirty} />
+            <SaveBar onSave={save} pending={savePending} dirty={dirty} onPublish={publish} publishing={publishing} hint={publishHint} />
           </div>
         </Panel>
       </div>

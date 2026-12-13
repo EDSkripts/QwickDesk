@@ -9,7 +9,7 @@ import { ChannelMulti, ChannelSelect, SaveBar, ToggleRow, useModuleConfig, type 
 type Cfg = ModuleConfig<"serverLog">;
 
 export function ServerLogEditor({ initial, channels }: { initial: Cfg; channels: Channel[] }) {
-  const { cfg, set, save, pending, dirty } = useModuleConfig<Cfg>("serverLog", initial);
+  const { cfg, set, save, pending, dirty, publish, publishing, publishHint } = useModuleConfig<Cfg>("serverLog", initial);
   const toggle = (k: LogEventKey, v: boolean) => set({ events: { ...cfg.events, [k]: v } });
   const setGroup = (keys: readonly { key: LogEventKey }[], v: boolean) => set({ events: { ...cfg.events, ...Object.fromEntries(keys.map((e) => [e.key, v])) } });
   return (
@@ -48,7 +48,7 @@ export function ServerLogEditor({ initial, channels }: { initial: Cfg; channels:
           );
         })}
       </div>
-      <SaveBar onSave={save} pending={pending} dirty={dirty} />
+      <SaveBar onSave={save} pending={pending} dirty={dirty} onPublish={publish} publishing={publishing} hint={publishHint} />
     </div>
   );
 }

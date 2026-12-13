@@ -11,7 +11,7 @@ type Sched = Cfg["scheduled"][number];
 const DAYS = ["Sonntag", "Montag", "Dienstag", "Mittwoch", "Donnerstag", "Freitag", "Samstag"];
 
 export function AutomationsEditor({ initial, channels }: { initial: Cfg; channels: Channel[]; roles: DRole[] }) {
-  const { cfg, set, save, pending, dirty } = useModuleConfig<Cfg>("automations", initial);
+  const { cfg, set, save, pending, dirty, publish, publishing, publishHint } = useModuleConfig<Cfg>("automations", initial);
   const upR = (i: number, p: Partial<Resp>) => set({ autoResponders: cfg.autoResponders.map((x, j) => (j === i ? { ...x, ...p } : x)) });
   const upS = (i: number, p: Partial<Sched>) => set({ scheduled: cfg.scheduled.map((x, j) => (j === i ? { ...x, ...p } : x)) });
   return (
@@ -79,7 +79,7 @@ export function AutomationsEditor({ initial, channels }: { initial: Cfg; channel
           </div>
         )}
       />
-      <SaveBar onSave={save} pending={pending} dirty={dirty} />
+      <SaveBar onSave={save} pending={pending} dirty={dirty} onPublish={publish} publishing={publishing} hint={publishHint} />
     </div>
   );
 }

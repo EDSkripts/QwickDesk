@@ -20,7 +20,7 @@ function Chip({ label, checked, onChange }: { label: string; checked: boolean; o
 }
 
 export function RestrictedEditor({ initial, channels, roles }: { initial: Cfg; channels: Channel[]; roles: DRole[] }) {
-  const { cfg, set, save, pending, dirty } = useModuleConfig<Cfg>("restrictedChannels", initial);
+  const { cfg, set, save, pending, dirty, publish, publishing, publishHint } = useModuleConfig<Cfg>("restrictedChannels", initial);
   const setRule = (i: number, patch: Partial<Rule>) => set({ channels: cfg.channels.map((r, j) => (j === i ? { ...r, ...patch } : r)) });
   const first = cfg.channels[0];
   const channelName = channels.find((c) => c.id === first?.channelId)?.name ?? "screenshots";
@@ -63,7 +63,7 @@ export function RestrictedEditor({ initial, channels, roles }: { initial: Cfg; c
             <FormRow label="Zusätzlich ausgenommene Rollen"><RoleMulti value={cfg.exemptRoleIds} onChange={(v) => set({ exemptRoleIds: v })} roles={roles} /></FormRow>
           </div>
         </Panel>
-        <SaveBar onSave={save} pending={pending} dirty={dirty} />
+        <SaveBar onSave={save} pending={pending} dirty={dirty} onPublish={publish} publishing={publishing} hint={publishHint} />
       </div>
       <div className="space-y-5 xl:sticky xl:top-20 xl:self-start">
         <Panel title="Vorschau des Hinweises">

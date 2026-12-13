@@ -26,10 +26,7 @@ export const toggleModule = secureAction("bot.configure", z.object({ key: module
   return { ok: true, message: `${MODULES[key].label} ${enabled ? "aktiviert" : "deaktiviert"}.` };
 });
 
-export const saveModuleConfig = secureAction(
-  "bot.configure",
-  z.object({ key: moduleKey, config: z.record(z.string(), z.unknown()) }),
-  async ({ key, config }, user) => {
+async function storeModuleConfig(key: ModuleKey, config: Record<string, unknown>, user: Parameters<typeof actorOf>[0]) {
     const r = MODULES[key].schema.safeParse(config);
     if (!r.success) {
       const issue = r.error.issues[0];
@@ -43,8 +40,45 @@ export const saveModuleConfig = secureAction(
       summary: `Modul „${MODULES[key].label}“ konfiguriert`,
       audit: { action: "update", entityType: "BotModule", entityId: key, oldValue: (before?.config ?? null) as Prisma.InputJsonValue, newValue: data },
     });
+}
+
+export const saveModuleConfig = secureAction(
+  "bot.configure",
+  z.object({ key: moduleKey, config: z.record(z.string(), z.unknown()) }),
+  async ({ key, config }, user) => {
+    await storeModuleConfig(key, config, user);
     await reloadModules();
     return { ok: true, message: "Gespeichert – der Bot übernimmt die Änderungen in wenigen Sekunden." };
+  },
+);
+
+/**
+ * „Veröffentlichen“: speichert (falls übergeben), schickt das Modul sofort an den Bot und wartet kurz auf seine Antwort,
+ * damit im Dashboard steht, was in Discord passiert ist.
+ */
+export const publishModule = secureAction(
+  "bot.configure",
+  z.object({ key: moduleKey, config: z.record(z.string(), z.unknown()).optional() }),
+  async ({ key, config }, user) => {
+    if (config) await storeModuleConfig(key, config, user);
+    const job = await db.discordOutbox.create({ data: { type: "module.publish", payload: { key } } });
+    await recordEvent({
+      type: "bot_module_published", category: "bot", module: "Bot-Einstellungen", actor: actorOf(user), source: "WEB",
+      summary: `Modul „${MODULES[key].label}“ veröffentlicht`, audit: { action: "publish", entityType: "BotModule", entityId: key },
+    });
+    const deadline = Date.now() + 15_000;
+    while (Date.now() < deadline) {
+      await new Promise((r) => setTimeout(r, 750));
+      const j = await db.discordOutbox.findUnique({ where: { id: job.id }, select: { status: true, result: true, lastError: true } });
+      if (!j) break;
+      if (j.status === "SENT") return { ok: true, message: `${MODULES[key].label}: ${typeof j.result === "string" ? j.result : "veröffentlicht"}.` };
+      if (j.status === "FAILED" || j.status === "DEAD") {
+        // nicht still im Hintergrund wiederholen – der Fehler wird hier gemeldet
+        await db.discordOutbox.updateMany({ where: { id: job.id, status: { in: ["FAILED", "DEAD"] } }, data: { status: "DEAD" } });
+        throw new ActionError(`Veröffentlichen fehlgeschlagen: ${j.lastError ?? "unbekannter Fehler"}`);
+      }
+    }
+    return { ok: true, message: "Gespeichert und an den Bot geschickt – er antwortet gerade nicht und übernimmt es, sobald er wieder erreichbar ist." };
   },
 );
 

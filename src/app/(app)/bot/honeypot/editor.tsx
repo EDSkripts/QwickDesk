@@ -19,7 +19,7 @@ const ACTIONS: Record<Cfg["action"], { label: string; hint: string }> = {
 };
 
 export function HoneypotEditor({ initial, channels, roles, recent }: { initial: Cfg; channels: Channel[]; roles: DRole[]; recent: Recent[] }) {
-  const { cfg, set, save, pending, dirty } = useModuleConfig<Cfg>("honeypot", initial);
+  const { cfg, set, save, pending, dirty, publish, publishing, publishHint } = useModuleConfig<Cfg>("honeypot", initial);
   return (
     <div className="grid gap-5 xl:grid-cols-[minmax(0,1fr)_420px]">
       <div className="space-y-5">
@@ -50,7 +50,7 @@ export function HoneypotEditor({ initial, channels, roles, recent }: { initial: 
             {cfg.warning && <TemplateField label="Text" value={cfg.warningText} onChange={(v) => set({ warningText: v })} vars={[]} rows={4} max={1000} />}
           </div>
         </Panel>
-        <SaveBar onSave={save} pending={pending} dirty={dirty} />
+        <SaveBar onSave={save} pending={pending} dirty={dirty} onPublish={publish} publishing={publishing} hint={publishHint} />
       </div>
       <div className="space-y-5 xl:sticky xl:top-20 xl:self-start">
         {cfg.warning && (

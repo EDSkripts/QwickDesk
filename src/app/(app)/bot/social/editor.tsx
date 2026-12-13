@@ -43,7 +43,7 @@ function ConnectionPill({ f }: { f: Feed }) {
 }
 
 export function SocialEditor({ initial, feeds, channels, roles, tiktokResult, ...ctx }: { initial: ModuleConfig<"social">; feeds: Feed[]; channels: Channel[]; roles: DRole[]; tiktokResult: string | null } & Ctx) {
-  const { cfg, set, save, pending: savePending, dirty } = useModuleConfig<ModuleConfig<"social">>("social", initial);
+  const { cfg, set, save, pending: savePending, dirty, publish, publishing, publishHint } = useModuleConfig<ModuleConfig<"social">>("social", initial);
   const { run, pending } = useAction();
   const [edit, setEdit] = useState<Feed | null>(null);
   if (edit) return <FeedForm initial={edit} channels={channels} roles={roles} ctx={ctx} onClose={() => setEdit(null)} />;
@@ -88,7 +88,7 @@ export function SocialEditor({ initial, feeds, channels, roles, tiktokResult, ..
           <li>Instagram: Zugangsschlüssel aus der Meta-App (Instagram API mit Instagram-Login) im Feed eintragen. Er wird verschlüsselt gespeichert und automatisch erneuert. Alternativ eine Feed-URL, z. B. von rss.app.</li>
           <li>TikTok: {ctx.tiktokConfigured ? "Feed speichern und dann „Mit TikTok verbinden“." : <>braucht <code>TIKTOK_CLIENT_KEY</code> und <code>TIKTOK_CLIENT_SECRET</code> in der <code>.env</code> (developers.tiktok.com, Produkt „Login Kit“ + „Display API“).</>} Redirect-URI: <code>{ctx.tiktokRedirect}</code>. Alternativ eine Feed-URL.</li>
         </ul>
-        <SaveBar onSave={save} pending={savePending} dirty={dirty} />
+        <SaveBar onSave={save} pending={savePending} dirty={dirty} onPublish={publish} publishing={publishing} hint={publishHint} />
       </Panel>
     </div>
   );

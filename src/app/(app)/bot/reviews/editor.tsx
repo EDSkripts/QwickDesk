@@ -32,7 +32,7 @@ function Stars({ value, className = "size-4" }: { value: number; className?: str
 export function ReviewsEditor({ initial, reviews, channels, roles, enabled, panelPosted }: {
   initial: ModuleConfig<"reviews">; reviews: R[]; channels: Channel[]; roles: DRole[]; enabled: boolean; panelPosted: boolean;
 }) {
-  const { cfg, set, save, pending: savePending, dirty } = useModuleConfig<ModuleConfig<"reviews">>("reviews", initial);
+  const { cfg, set, save, pending: savePending, dirty, publish, publishing, publishHint } = useModuleConfig<ModuleConfig<"reviews">>("reviews", initial);
   const { run, pending } = useAction();
   const [filter, setFilter] = useState<number | "ALL" | "HIDDEN">("ALL");
   const [sort, setSort] = useState<keyof typeof SORTS>("new");
@@ -135,7 +135,7 @@ export function ReviewsEditor({ initial, reviews, channels, roles, enabled, pane
             <ToggleRow label="Bewertung änderbar" hint="Erneut auf die Sterne klicken ändert die eigene Bewertung (eine pro Person)." checked={cfg.allowEdit} onChange={(v) => set({ allowEdit: v })} />
             <ToggleRow label="Panel immer unten halten" hint="Nach jeder neuen Bewertung rückt das Panel ans Kanalende." checked={cfg.keepPanelAtBottom} onChange={(v) => set({ keepPanelAtBottom: v })} />
             <FormRow label="Rollen, die nicht bewerten dürfen" hint="z. B. das Team"><RoleMulti value={cfg.blockedRoleIds} onChange={(v) => set({ blockedRoleIds: v })} roles={roles} /></FormRow>
-            <SaveBar onSave={save} pending={savePending} dirty={dirty} />
+            <SaveBar onSave={save} pending={savePending} dirty={dirty} onPublish={publish} publishing={publishing} hint={publishHint} />
           </div>
         </Panel>
         <Panel title="Panel in Discord">

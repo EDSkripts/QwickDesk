@@ -10,7 +10,7 @@ type Cfg = ModuleConfig<"statsChannels">;
 const LABEL: Record<string, string> = { members: "Mitglieder", humans: "Menschen", bots: "Bots", boosts: "Boosts", channels: "Kanäle", roles: "Rollen", openTickets: "Offene Tickets", team: "Teammitglieder" };
 
 export function StatsEditor({ initial, channels, sample }: { initial: Cfg; channels: Channel[]; sample: Record<string, number> }) {
-  const { cfg, set, save, pending, dirty } = useModuleConfig<Cfg>("statsChannels", initial);
+  const { cfg, set, save, pending, dirty, publish, publishing, publishHint } = useModuleConfig<Cfg>("statsChannels", initial);
   const up = (i: number, p: Partial<Cfg["channels"][number]>) => set({ channels: cfg.channels.map((x, j) => (j === i ? { ...x, ...p } : x)) });
   return (
     <div className="space-y-5">
@@ -32,7 +32,7 @@ export function StatsEditor({ initial, channels, sample }: { initial: Cfg; chann
           </div>
         )}
       />
-      <SaveBar onSave={save} pending={pending} dirty={dirty} />
+      <SaveBar onSave={save} pending={pending} dirty={dirty} onPublish={publish} publishing={publishing} hint={publishHint} />
     </div>
   );
 }

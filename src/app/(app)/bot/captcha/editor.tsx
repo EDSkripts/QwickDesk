@@ -14,7 +14,7 @@ import { publishCaptchaPanel } from "../actions";
 type Cfg = ModuleConfig<"captcha">;
 
 export function CaptchaEditor({ initial, channels, roles }: { initial: Cfg; channels: Channel[]; roles: DRole[] }) {
-  const { cfg, set, save, pending, dirty } = useModuleConfig<Cfg>("captcha", initial);
+  const { cfg, set, save, pending, dirty, publish, publishing, publishHint } = useModuleConfig<Cfg>("captcha", initial);
   const { run, pending: pubPending } = useAction();
   return (
     <div className="grid gap-5 2xl:grid-cols-[minmax(0,1fr)_440px]">
@@ -41,7 +41,7 @@ export function CaptchaEditor({ initial, channels, roles }: { initial: Cfg; chan
             {dirty && <p className="text-xs text-muted-foreground">Erst speichern, dann veröffentlichen.</p>}
           </div>
         </Panel>
-        <SaveBar onSave={save} pending={pending} dirty={dirty} />
+        <SaveBar onSave={save} pending={pending} dirty={dirty} onPublish={publish} publishing={publishing} hint={publishHint} />
       </div>
       <div className="2xl:sticky 2xl:top-20 2xl:self-start">
         <Panel title="Vorschau">
