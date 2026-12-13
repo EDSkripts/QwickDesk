@@ -115,8 +115,12 @@ async function route(i: Interaction) {
 }
 
 client.on(Events.InteractionCreate, async (i) => {
+  const t0 = Date.now();
+  const label = i.isCommand() ? `/${i.commandName}` : "customId" in i ? i.customId.split(":").slice(0, 2).join(":") : String(i.type);
+  if (i.isModalSubmit() || i.isButton()) console.log(`[bot] Interaktion ${label}`);
   try {
     await route(i);
+    if ((i.isModalSubmit() || i.isButton()) && i.isRepliable() && !i.replied && !i.deferred) console.warn(`[bot] Interaktion ${label} ohne Antwort (${Date.now() - t0} ms)`);
   } catch (e) {
     await recordError("bot", e, `Interaktion ${i.isCommand() ? i.commandName : "customId" in i ? i.customId.split(":").slice(0, 2).join(":") : i.type}`);
     if (i.isRepliable()) {

@@ -179,8 +179,9 @@ export async function onEditSubmit(i: ModalSubmitInteraction, id: string) {
   const content = i.fields.getTextInputValue("content").trim().slice(0, 3500);
   const min = cfg("suggestions").minLength;
   if (content.length < min) return i.reply({ content: `Bitte beschreibe deinen Vorschlag etwas genauer (mindestens ${min} Zeichen).`, flags: MessageFlags.Ephemeral });
+  await i.deferReply({ flags: MessageFlags.Ephemeral });
   await db.suggestion.update({ where: { id }, data: { title, content, editedAt: new Date() } });
-  await i.reply({ content: `✏️ Vorschlag **${suggestionNo(s.number)}** wurde aktualisiert.`, flags: MessageFlags.Ephemeral });
+  await i.editReply({ content: `✏️ Vorschlag **${suggestionNo(s.number)}** wurde aktualisiert.` });
   await publish(id);
   if (s.threadId && title !== s.title) {
     const th = await ctx.client!.channels.fetch(s.threadId).catch(() => null);
@@ -190,9 +191,11 @@ export async function onEditSubmit(i: ModalSubmitInteraction, id: string) {
 }
 
 export async function onSubmit(i: ModalSubmitInteraction) {
+  // sofort bestätigen – Posten, Thread und Anleitung verschieben dauern oft länger als Discords 3 Sekunden
+  await i.deferReply({ flags: MessageFlags.Ephemeral });
   const r = await create({ title: i.fields.getTextInputValue("title").trim(), content: i.fields.getTextInputValue("content").trim(), authorId: i.user.id, authorTag: i.user.globalName ?? i.user.username });
   const ch = cfg("suggestions").channelId;
-  return i.reply({ content: r.ok ? `✅ Danke! Dein Vorschlag **${suggestionNo(r.number)}** steht jetzt in <#${ch}> zur Abstimmung.` : r.error, flags: MessageFlags.Ephemeral });
+  return i.editReply({ content: r.ok ? `✅ Danke! Dein Vorschlag **${suggestionNo(r.number)}** steht jetzt in <#${ch}> zur Abstimmung.` : r.error });
 }
 
 /** Nachrichten im Vorschlagskanal werden zu Vorschlägen (Original wird gelöscht). */
