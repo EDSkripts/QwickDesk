@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { webMessageParts } from "@/lib/bot/ticket-message";
+import { replyDelivery, webMessageParts } from "@/lib/bot/ticket-message";
 import { isCopyableAttachment } from "@/lib/server/discord-attachments";
 
 describe("webMessageParts", () => {
@@ -54,5 +54,36 @@ describe("sniffImageMime", () => {
     expect(sniffImageMime(Buffer.from("GIF89a"))).toBe("image/gif");
     expect(sniffImageMime(Buffer.concat([Buffer.from("RIFF"), Buffer.alloc(4), Buffer.from("WEBP")]))).toBe("image/webp");
     expect(sniffImageMime(Buffer.from("<html>"))).toBeNull();
+  });
+});
+
+describe("replyDelivery", () => {
+  const user = "123456789012345678";
+  const bot = "999999999999999999";
+
+  it("Discord-Nachricht: echter Reply pingt den Autor", () => {
+    const r = replyDelivery({ source: "DISCORD", authorDiscordId: user, discordMessageId: "111111111111111111" }, bot);
+    expect(r.reply).toEqual({ messageReference: "111111111111111111", failIfNotExists: false });
+    expect(r.prefix).toBe("");
+    expect(r.allowedMentions).toEqual({ parse: [], users: [], repliedUser: true });
+  });
+
+  it("Web-Nachricht (vom Bot gepostet): Reply ohne Bot-Ping, Autor per Erwähnung", () => {
+    const r = replyDelivery({ source: "WEB", authorDiscordId: user, discordMessageId: "222222222222222222" }, bot);
+    expect(r.reply?.messageReference).toBe("222222222222222222");
+    expect(r.prefix).toBe(`<@${user}> `);
+    expect(r.allowedMentions).toEqual({ parse: [], users: [user], repliedUser: false });
+  });
+
+  it("ohne Discord-ID wird niemand gepingt", () => {
+    const r = replyDelivery({ source: "WEB", authorDiscordId: null, discordMessageId: null });
+    expect(r.reply).toBeUndefined();
+    expect(r.prefix).toBe("");
+    expect(r.allowedMentions.users).toEqual([]);
+    expect(r.allowedMentions.repliedUser).toBe(false);
+  });
+
+  it("keine Antwort → keine Erwähnung", () => {
+    expect(replyDelivery(null)).toEqual({ reply: undefined, prefix: "", allowedMentions: { parse: [], users: [], repliedUser: false } });
   });
 });

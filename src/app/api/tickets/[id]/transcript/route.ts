@@ -1,5 +1,5 @@
 import { NextResponse, type NextRequest } from "next/server";
-import { getCurrentUser, hasPerm, actorOf } from "@/lib/auth/dal";
+import { getCurrentUser, hasPerm, ticketActorOf } from "@/lib/auth/dal";
 import { recordEvent } from "@/lib/server/events";
 import { TicketError, buildTranscript } from "@/lib/services/tickets";
 import { ticketNo } from "@/lib/format";
@@ -13,7 +13,7 @@ export async function GET(_req: NextRequest, { params }: { params: Promise<{ id:
   try {
     const { html, filename, ticket } = await buildTranscript(id);
     await recordEvent({
-      type: "ticket_transcript", category: "tickets", module: "Tickets", actor: actorOf(user), source: "WEB", report: false,
+      type: "ticket_transcript", category: "tickets", module: "Tickets", actor: ticketActorOf(user), source: "WEB", report: false,
       summary: `Transcript für ${ticketNo(ticket.number)} heruntergeladen`, audit: { action: "transcript", entityType: "Ticket", entityId: ticket.id },
     });
     return new NextResponse(html, {

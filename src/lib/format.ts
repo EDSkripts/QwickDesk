@@ -45,6 +45,11 @@ export function displayName(u: { firstName?: string | null; lastName?: string | 
   return [u.firstName, u.lastName].filter(Boolean).join(" ") || u.username;
 }
 
+/** In Tickets (Web + Discord) wird von Teammitgliedern IMMER nur der Benutzername gezeigt – nie Vor-/Nachname. */
+export function ticketName(u: { username: string } | null | undefined) {
+  return u?.username ?? "—";
+}
+
 export const LABELS = {
   ticketStatus: { OPEN: "Offen", IN_PROGRESS: "In Bearbeitung", WAITING: "Wartet", CLOSED: "Geschlossen", ARCHIVED: "Archiviert" },
   priority: { LOW: "Niedrig", NORMAL: "Normal", HIGH: "Hoch", URGENT: "Dringend" },

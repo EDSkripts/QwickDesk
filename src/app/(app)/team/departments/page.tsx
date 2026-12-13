@@ -17,7 +17,7 @@ export default async function DepartmentsPage() {
     db.department.findMany({
       orderBy: { name: "asc" },
       include: {
-        lead: { select: { id: true, username: true, firstName: true, lastName: true, avatarPath: true } },
+        leads: { orderBy: { username: "asc" }, select: { id: true, username: true, firstName: true, lastName: true, avatarPath: true } },
         members: { where: { status: { not: "LEFT" } }, include: { user: { select: { id: true, username: true, firstName: true, lastName: true, avatarPath: true } } }, take: 8 },
         _count: { select: { members: { where: { status: { not: "LEFT" } } } } },
       },
@@ -43,7 +43,7 @@ export default async function DepartmentsPage() {
                 </div>
                 {canManage && (
                   <div className="flex gap-1">
-                    <DepartmentDialog leads={leadOptions} value={{ id: d.id, name: d.name, description: d.description, color: d.color, leadId: d.leadId }} />
+                    <DepartmentDialog leads={leadOptions} value={{ id: d.id, name: d.name, description: d.description, color: d.color, leadIds: d.leads.map((l) => l.id) }} />
                     <DepartmentDelete id={d.id} name={d.name} />
                   </div>
                 )}
@@ -59,7 +59,16 @@ export default async function DepartmentsPage() {
                 </div>
                 <span className="text-xs text-muted-foreground">{d._count.members} Mitglieder</span>
               </div>
-              <p className="mt-3 text-xs text-muted-foreground">Leitung: <span className="text-foreground/90">{d.lead ? displayName(d.lead) : "—"}</span></p>
+              <div className="mt-3 flex flex-wrap items-center gap-x-2 gap-y-1.5 text-xs text-muted-foreground">
+                {d.leads.length > 1 ? "Leitungen:" : "Leitung:"}
+                {d.leads.length === 0 && <span className="text-foreground/90">—</span>}
+                {d.leads.map((l) => (
+                  <span key={l.id} className="inline-flex items-center gap-1.5 text-foreground/90">
+                    <UserAvatar userId={l.id} name={displayName(l)} hasAvatar={!!l.avatarPath} className="size-5" />
+                    {displayName(l)}
+                  </span>
+                ))}
+              </div>
             </div>
           ))}
         </div>

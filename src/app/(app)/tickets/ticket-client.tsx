@@ -1,9 +1,9 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
-  AlertTriangle, Archive, CheckCircle2, Download, FileText, Hand, Loader2, Lock, Paperclip, Plus, RotateCcw, Send, StickyNote, Trash2, UserMinus, UserPlus, X,
+  AlertTriangle, Archive, AtSign, CheckCircle2, CornerUpLeft, Download, FileText, Hand, Loader2, Lock, Paperclip, Plus, Reply, RotateCcw, Send, StickyNote, Trash2, UserMinus, UserPlus, X,
 } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -28,6 +28,8 @@ type Att = { id: string; filename: string; size: number; mimeType: string };
 export type ThreadMessage = {
   id: string; content: string; source: "WEB" | "DISCORD" | "SYSTEM" | "API"; isStaff: boolean; authorName: string; createdAt: string;
   authorUserId: string | null; hasAvatar: boolean; avatarUrl: string | null; syncStatus: string; syncError: string | null; attachments: Att[];
+  authorDiscordId: string | null;
+  replyTo: { id: string; authorName: string; content: string; deleted: boolean } | null;
 };
 
 const isImage = (a: Att) => /^image\/(png|jpeg|gif|webp)$/.test(a.mimeType);
@@ -91,6 +93,8 @@ export function TicketView({ ticket, messages, notes, history, drafts, categorie
   const closed = ticket.status === "CLOSED" || ticket.status === "ARCHIVED";
   const [closeOpen, setCloseOpen] = useState(false);
   const [deleteOpen, setDeleteOpen] = useState(false);
+  const [replyTo, setReplyTo] = useState<ThreadMessage | null>(null);
+  const canReply = perms.reply && !closed;
 
   return (
     <div className="grid gap-5 xl:grid-cols-[minmax(0,1fr)_340px]">
@@ -98,9 +102,9 @@ export function TicketView({ ticket, messages, notes, history, drafts, categorie
         <div className="nx-card">
           <div className="space-y-1 p-4 sm:p-5">
             {messages.length === 0 && <p className="py-10 text-center text-sm text-muted-foreground">Noch keine Nachrichten.</p>}
-            {messages.map((m) => <MessageRow key={m.id} m={m} />)}
+            {messages.map((m) => <MessageRow key={m.id} m={m} onReply={canReply ? () => setReplyTo(m) : undefined} active={replyTo?.id === m.id} />)}
           </div>
-          {perms.reply && !closed && <Composer ticketId={ticket.id} drafts={drafts} hasChannel={!!ticket.discordChannelId} />}
+          {canReply && <Composer ticketId={ticket.id} drafts={drafts} hasChannel={!!ticket.discordChannelId} replyTo={replyTo} onCancelReply={() => setReplyTo(null)} />}
           {closed && (
             <div className="flex items-center gap-2 border-t px-5 py-4 text-sm text-muted-foreground">
               <Lock className="size-4" /> Ticket ist {LABELS.ticketStatus[ticket.status].toLowerCase()}
@@ -215,12 +219,40 @@ export function TicketView({ ticket, messages, notes, history, drafts, categorie
   );
 }
 
-function MessageRow({ m }: { m: ThreadMessage }) {
+/** Springt zur Originalnachricht und hebt sie kurz hervor. */
+function jumpTo(id: string) {
+  const el = document.getElementById(`msg-${id}`);
+  if (!el) return;
+  el.scrollIntoView({ behavior: "smooth", block: "center" });
+  el.classList.add("ring-1", "ring-brand/60");
+  setTimeout(() => el.classList.remove("ring-1", "ring-brand/60"), 1400);
+}
+
+function MessageRow({ m, onReply, active }: { m: ThreadMessage; onReply?: () => void; active?: boolean }) {
   if (m.source === "SYSTEM") {
     return <div className="py-2 text-center text-xs text-muted-foreground">{m.content} · {fmtRelative(m.createdAt)}</div>;
   }
   return (
-    <div className={cn("flex gap-3 rounded-xl p-3", m.isStaff && "bg-brand/[0.04]")}>
+    <div id={`msg-${m.id}`} className={cn("group relative rounded-xl p-3 transition-shadow", m.isStaff && "bg-brand/[0.04]", active && "ring-1 ring-brand/50")}>
+      {m.replyTo && (
+        <button
+          type="button" onClick={() => jumpTo(m.replyTo!.id)}
+          className="mb-1.5 ml-[18px] flex max-w-full items-center gap-1.5 truncate pl-6 text-left text-xs text-muted-foreground hover:text-foreground"
+        >
+          <CornerUpLeft className="size-3 shrink-0 -scale-x-100 opacity-70" />
+          <span className="shrink-0 font-medium text-foreground/80">@{m.replyTo.authorName}</span>
+          <span className="truncate">{m.replyTo.deleted ? <i>Nachricht gelöscht</i> : m.replyTo.content}</span>
+        </button>
+      )}
+      {onReply && (
+        <button
+          type="button" onClick={onReply} aria-label={`Auf Nachricht von ${m.authorName} antworten`}
+          className="absolute right-2 top-2 inline-flex items-center gap-1 rounded-md border bg-card px-2 py-1 text-xs text-muted-foreground opacity-0 shadow-sm transition hover:text-foreground focus-visible:opacity-100 group-hover:opacity-100"
+        >
+          <Reply className="size-3.5" /> Antworten
+        </button>
+      )}
+      <div className="flex gap-3">
       {m.avatarUrl && !m.authorUserId ? (
         // eslint-disable-next-line @next/next/no-img-element
         <img src={m.avatarUrl} alt="" className="size-8 shrink-0 rounded-full border border-white/10" referrerPolicy="no-referrer" />
@@ -256,15 +288,20 @@ function MessageRow({ m }: { m: ThreadMessage }) {
           </div>
         )}
       </div>
+      </div>
     </div>
   );
 }
 
-function Composer({ ticketId, drafts, hasChannel }: { ticketId: string; drafts: Att[]; hasChannel: boolean }) {
+function Composer({ ticketId, drafts, hasChannel, replyTo, onCancelReply }: {
+  ticketId: string; drafts: Att[]; hasChannel: boolean; replyTo: ThreadMessage | null; onCancelReply: () => void;
+}) {
   const [text, setText] = useState("");
   const [uploading, setUploading] = useState(false);
   const { run, pending } = useAction();
   const router = useRouter();
+  const input = useRef<HTMLTextAreaElement>(null);
+  useEffect(() => { if (replyTo) input.current?.focus(); }, [replyTo]);
 
   const upload = async (file: File) => {
     setUploading(true);
@@ -278,14 +315,26 @@ function Composer({ ticketId, drafts, hasChannel }: { ticketId: string; drafts: 
     router.refresh();
   };
   const send = () =>
-    run(() => replyTicket({ ticketId, content: text, attachmentIds: drafts.slice(0, 5).map((d) => d.id) }), { onSuccess: () => setText("") });
+    run(() => replyTicket({ ticketId, content: text, attachmentIds: drafts.slice(0, 5).map((d) => d.id), replyToId: replyTo?.id }), { onSuccess: () => { setText(""); onCancelReply(); } });
+  const pings = !!(hasChannel && replyTo?.authorDiscordId);
 
   return (
     <div className="border-t p-4 sm:p-5">
+      {replyTo && (
+        <div className="mb-2 flex items-center gap-2 rounded-lg border bg-muted/30 px-3 py-2 text-xs">
+          <Reply className="size-3.5 shrink-0 text-muted-foreground" />
+          <span className="min-w-0 flex-1 truncate">
+            Antwort an <b className="font-medium">{replyTo.authorName}</b>
+            <span className="text-muted-foreground"> · {replyTo.content.slice(0, 80)}</span>
+          </span>
+          {pings && <span className="inline-flex shrink-0 items-center gap-1 text-brand" title="Der Autor wird im Discord-Ticketkanal erwähnt"><AtSign className="size-3" /> wird in Discord gepingt</span>}
+          <button type="button" aria-label="Antwort abbrechen" onClick={onCancelReply} className="shrink-0 text-muted-foreground hover:text-foreground"><X className="size-3.5" /></button>
+        </div>
+      )}
       <Textarea
-        value={text} onChange={(e) => setText(e.target.value)} rows={3} maxLength={4000}
+        ref={input} value={text} onChange={(e) => setText(e.target.value)} rows={3} maxLength={4000}
         placeholder={hasChannel ? "Antwort schreiben – wird im Discord-Ticketkanal gepostet …" : "Antwort schreiben …"}
-        onKeyDown={(e) => { if (e.key === "Enter" && (e.ctrlKey || e.metaKey) && text.trim()) send(); }}
+        onKeyDown={(e) => { if (e.key === "Enter" && (e.ctrlKey || e.metaKey) && text.trim()) send(); if (e.key === "Escape" && replyTo) onCancelReply(); }}
       />
       {drafts.length > 0 && (
         <div className="mt-2 flex flex-wrap gap-2">

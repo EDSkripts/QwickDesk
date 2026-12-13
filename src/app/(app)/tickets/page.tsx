@@ -7,7 +7,7 @@ import { db } from "@/lib/server/db";
 import { EmptyState, PageHeader, Pill, StatusPill } from "@/components/common/page";
 import { FilterBar, Pagination } from "@/components/common/filter-bar";
 import { LiveRefresh } from "@/components/shell/live-refresh";
-import { LABELS, displayName, fmtRelative, ticketNo } from "@/lib/format";
+import { LABELS, ticketName, fmtRelative, ticketNo } from "@/lib/format";
 import { sp, type PageArgs } from "@/lib/types";
 import { cn } from "@/lib/utils";
 import { OPEN_STATUSES } from "@/lib/services/tickets";
@@ -102,7 +102,7 @@ export default async function TicketsPage({ searchParams }: PageArgs) {
         filters={[
           { key: "category", label: "Alle Kategorien", options: categories.map((c) => ({ value: c.id, label: c.label })) },
           { key: "priority", label: "Alle Prioritäten", options: Object.entries(LABELS.priority).map(([value, label]) => ({ value, label })) },
-          { key: "assignee", label: "Alle Bearbeiter", options: staff.map((u) => ({ value: u.id, label: displayName(u) })) },
+          { key: "assignee", label: "Alle Bearbeiter", options: staff.map((u) => ({ value: u.id, label: ticketName(u) })) },
         ]}
       />
 
@@ -140,7 +140,7 @@ export default async function TicketsPage({ searchParams }: PageArgs) {
                     <td className="px-3 py-3 text-muted-foreground">{t.category.emoji} {t.category.label}</td>
                     <td className="px-3 py-3"><StatusPill status={t.status} label={LABELS.ticketStatus[t.status]} /></td>
                     <td className="px-3 py-3"><StatusPill status={t.priority} label={LABELS.priority[t.priority]} /></td>
-                    <td className="px-3 py-3 text-muted-foreground">{t.assignee ? displayName(t.assignee) : <Pill>offen</Pill>}</td>
+                    <td className="px-3 py-3 text-muted-foreground">{t.assignee ? ticketName(t.assignee) : <Pill>offen</Pill>}</td>
                     <td className="px-5 py-3 text-right text-muted-foreground">{fmtRelative(t.updatedAt)}</td>
                   </tr>
                 ))}

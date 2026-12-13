@@ -12,22 +12,30 @@ const schema = z.object({
   name: z.string().trim().min(2, "Name zu kurz").max(60),
   description: z.string().trim().max(500).optional(),
   color: z.string().regex(/^#[0-9a-fA-F]{6}$/).default("#3b82f6"),
-  leadId: z.string().optional(),
+  leadIds: z.array(z.string()).max(20).default([]),
 });
 
 export const saveDepartment = secureAction("departments.manage", schema, async (input, user) => {
   const dup = await db.department.findFirst({ where: { name: { equals: input.name }, ...(input.id ? { NOT: { id: input.id } } : {}) } });
   if (dup) throw new ActionError("Eine Abteilung mit diesem Namen existiert bereits.");
-  const data = { name: input.name, description: input.description || null, color: input.color, leadId: input.leadId || null };
+  const leadIds = [...new Set(input.leadIds)];
+  if (leadIds.length) {
+    const found = await db.user.count({ where: { id: { in: leadIds } } });
+    if (found !== leadIds.length) throw new ActionError("Mindestens eine ausgewählte Leitung existiert nicht mehr.");
+  }
+  const data = { name: input.name, description: input.description || null, color: input.color };
+  const leads = leadIds.map((id) => ({ id }));
   await db.$transaction(async (tx) => {
-    const before = input.id ? await tx.department.findUnique({ where: { id: input.id } }) : null;
-    const dep = input.id ? await tx.department.update({ where: { id: input.id }, data }) : await tx.department.create({ data });
+    const before = input.id ? await tx.department.findUnique({ where: { id: input.id }, include: { leads: { select: { id: true } } } }) : null;
+    const dep = input.id
+      ? await tx.department.update({ where: { id: input.id }, data: { ...data, leads: { set: leads } } })
+      : await tx.department.create({ data: { ...data, leads: { connect: leads } } });
     await recordEvent(
       {
         type: input.id ? "department_updated" : "department_created", category: "team", module: "Abteilungen", actor: actorOf(user), source: "WEB",
         summary: input.id ? `Abteilung „${dep.name}“ aktualisiert` : `Abteilung „${dep.name}“ erstellt`,
         fields: [{ name: "Abteilung", value: dep.name }],
-        audit: { action: input.id ? "update" : "create", entityType: "Department", entityId: dep.id, oldValue: before, newValue: data },
+        audit: { action: input.id ? "update" : "create", entityType: "Department", entityId: dep.id, oldValue: before ? { ...before, leads: before.leads.map((l) => l.id) } : null, newValue: { ...data, leadIds } },
       },
       tx,
     );

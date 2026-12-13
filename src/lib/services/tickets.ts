@@ -3,7 +3,7 @@ import { Prisma } from "@/generated/prisma/client";
 import { db } from "@/lib/server/db";
 import { recordEvent, type Actor } from "@/lib/server/events";
 import { enqueueDiscord, notifyPermission, notifyUsers } from "@/lib/server/notify";
-import { LABELS, displayName, ticketNo } from "@/lib/format";
+import { LABELS, ticketName, ticketNo } from "@/lib/format";
 
 /**
  * Ticket-Service – gemeinsame Geschäftslogik für Web-Dashboard UND Discord-Bot.
@@ -65,12 +65,20 @@ export async function createTicket(input: {
 
 export async function addTicketMessage(input: {
   ticketId: string; content: string; source: Source; authorName: string; authorUserId?: string | null; authorDiscordId?: string | null;
-  authorAvatarUrl?: string | null; isStaff: boolean; discordMessageId?: string | null; attachmentIds?: string[];
+  authorAvatarUrl?: string | null; isStaff: boolean; discordMessageId?: string | null; attachmentIds?: string[]; replyToId?: string | null;
   externalAttachments?: { filename: string; url: string; size: number; mimeType: string; storagePath?: string | null }[];
 }) {
   const ticket = await db.ticket.findUnique({ where: { id: input.ticketId } });
   if (!ticket) throw new TicketError("Ticket nicht gefunden.");
   if (ticket.status === "ARCHIVED") throw new TicketError("Archivierte Tickets können nicht beantwortet werden.");
+  let replyToId: string | null = null;
+  if (input.replyToId) {
+    const parent = await db.ticketMessage.findUnique({ where: { id: input.replyToId }, select: { ticketId: true, source: true, deletedAt: true } });
+    const valid = !!parent && parent.ticketId === ticket.id && parent.source !== "SYSTEM" && !parent.deletedAt;
+    // Aus Discord eingehende Nachrichten nie verwerfen – nur die Verknüpfung entfällt.
+    if (!valid && input.source === "WEB") throw new TicketError("Die Nachricht, auf die geantwortet wird, existiert nicht mehr.");
+    if (valid) replyToId = input.replyToId;
+  }
 
   try {
     const msg = await db.$transaction(async (tx) => {
@@ -78,7 +86,7 @@ export async function addTicketMessage(input: {
         data: {
           ticketId: ticket.id, source: input.source, content: input.content.slice(0, 4000), authorName: input.authorName.slice(0, 100),
           authorUserId: input.authorUserId ?? null, authorDiscordId: input.authorDiscordId ?? null, authorAvatarUrl: input.authorAvatarUrl ?? null,
-          isStaff: input.isStaff, discordMessageId: input.discordMessageId ?? null,
+          isStaff: input.isStaff, discordMessageId: input.discordMessageId ?? null, replyToId,
           syncStatus: input.source === "WEB" && ticket.discordChannelId ? "PENDING" : input.source === "DISCORD" ? "SYNCED" : "NOT_REQUIRED",
           ...(input.externalAttachments?.length
             ? { attachments: { create: input.externalAttachments.map((a) => ({ filename: a.filename.slice(0, 160), externalUrl: a.url, storagePath: a.storagePath ?? null, size: a.size, mimeType: a.mimeType })) } }
@@ -168,7 +176,7 @@ export async function assignTicket(input: { ticketId: string; assigneeId: string
   const assignee = input.assigneeId ? await db.user.findUnique({ where: { id: input.assigneeId } }) : null;
   if (input.assigneeId && (!assignee || assignee.status !== "ACTIVE")) throw new TicketError("Mitarbeiter nicht gefunden oder inaktiv.");
   const claim = !!input.actor.id && input.actor.id === input.assigneeId;
-  const name = assignee ? displayName(assignee) : "niemand";
+  const name = assignee ? ticketName(assignee) : "niemand";
 
   const updated = await db.$transaction(async (tx) => {
     const u = await tx.ticket.update({ where: { id: t.id }, data: { assigneeId: input.assigneeId, ...(t.status === "OPEN" && input.assigneeId ? { status: "IN_PROGRESS" } : {}) } });
@@ -232,7 +240,7 @@ const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&
 export async function buildTranscript(ticketId: string) {
   const t = await db.ticket.findUnique({
     where: { id: ticketId },
-    include: { category: true, assignee: true, messages: { where: { deletedAt: null }, orderBy: { createdAt: "asc" }, include: { attachments: true } } },
+    include: { category: true, assignee: true, messages: { where: { deletedAt: null }, orderBy: { createdAt: "asc" }, include: { attachments: true, authorUser: { select: { username: true } } } } },
   });
   if (!t) throw new TicketError("Ticket nicht gefunden.");
   const fmt = (d: Date) => new Intl.DateTimeFormat("de-DE", { dateStyle: "medium", timeStyle: "short", timeZone: "Europe/Berlin" }).format(d);
@@ -240,7 +248,7 @@ export async function buildTranscript(ticketId: string) {
     .map((m) =>
       m.source === "SYSTEM"
         ? `<div class="sys">${esc(m.content)} · ${fmt(m.createdAt)}</div>`
-        : `<div class="msg${m.isStaff ? " staff" : ""}"><div class="meta"><b>${esc(m.authorName)}</b>${m.isStaff ? ' <span class="tag">Team</span>' : ""} <span>${fmt(m.createdAt)} · ${m.source === "DISCORD" ? "Discord" : "Web"}</span></div><div class="body">${esc(m.content).replace(/\n/g, "<br>")}</div>${
+        : `<div class="msg${m.isStaff ? " staff" : ""}"><div class="meta"><b>${esc(m.isStaff && m.authorUser ? m.authorUser.username : m.authorName)}</b>${m.isStaff ? ' <span class="tag">Team</span>' : ""} <span>${fmt(m.createdAt)} · ${m.source === "DISCORD" ? "Discord" : "Web"}</span></div><div class="body">${esc(m.content).replace(/\n/g, "<br>")}</div>${
             m.attachments.length ? `<div class="att">${m.attachments.map((a) => `📎 ${esc(a.filename)}`).join("<br>")}</div>` : ""
           }</div>`,
     )
@@ -251,7 +259,7 @@ h1{font-size:22px;margin:0 0 4px}.sub{color:#8b95a7;font-size:13px;margin-bottom
 .staff{border-color:#555}.meta{font-size:12px;color:#8b95a7;margin-bottom:6px}.meta b{color:#eef1f6}.tag{background:#ffffff1a;color:#e6e6e6;border-radius:99px;padding:1px 7px}
 .body{font-size:14px;line-height:1.5;white-space:normal}.sys{text-align:center;color:#6b7587;font-size:12px;margin:14px 0}.att{margin-top:8px;font-size:12px;color:#8b95a7}</style></head>
 <body><main><h1>Ticket ${ticketNo(t.number)} – ${esc(t.subject)}</h1><div class="sub">${esc(t.category.label)} · erstellt ${fmt(t.createdAt)} von ${esc(t.creatorName)} · Status: ${LABELS.ticketStatus[t.status]}${
-    t.assignee ? ` · Bearbeiter: ${esc(displayName(t.assignee))}` : ""
+    t.assignee ? ` · Bearbeiter: ${esc(ticketName(t.assignee))}` : ""
   }</div>${rows}</main></body></html>`;
   return { html, filename: `transcript-${t.number}.html`, ticket: t };
 }

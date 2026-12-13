@@ -12,7 +12,7 @@ import { absentToday, dailyCounts, eventsInRange } from "@/lib/server/queries";
 import { EmptyState, PageHeader, Panel, Pill, StatCard, StatusPill } from "@/components/common/page";
 import { BarsChart, DonutChart } from "@/components/common/charts";
 import { UserAvatar } from "@/components/common/user-avatar";
-import { LABELS, displayName, fmtRelative, fmtTime, ticketNo } from "@/lib/format";
+import { LABELS, displayName, ticketName, fmtRelative, fmtTime, ticketNo } from "@/lib/format";
 
 export const metadata: Metadata = { title: "Übersicht" };
 
@@ -187,7 +187,7 @@ export default async function DashboardPage() {
                       <span className="nx-num w-12 shrink-0 text-xs text-muted-foreground">{ticketNo(t.number)}</span>
                       <div className="min-w-0 flex-1">
                         <div className="truncate text-sm">{t.subject}</div>
-                        <div className="truncate text-xs text-muted-foreground">{t.category.label} · {t.assignee ? displayName(t.assignee) : "Nicht zugewiesen"}</div>
+                        <div className="truncate text-xs text-muted-foreground">{t.category.label} · {t.assignee ? ticketName(t.assignee) : "Nicht zugewiesen"}</div>
                       </div>
                       <StatusPill status={t.priority} label={LABELS.priority[t.priority]} />
                     </Link>

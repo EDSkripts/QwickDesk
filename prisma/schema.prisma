@@ -193,7 +193,7 @@ model User {
   sessions              Session[]
   resetTokens           PasswordResetToken[]
   member                TeamMember?
-  ledDepartments        Department[]         @relation("DepartmentLead")
+  ledDepartments        Department[]         @relation("DepartmentLeads")
   ticketsAssigned       Ticket[]             @relation("TicketAssignee")
   ticketsClosed         Ticket[]             @relation("TicketClosedBy")
   ticketMessages        TicketMessage[]
@@ -312,8 +312,8 @@ model Department {
   name        String       @unique
   description String?      @db.Text
   color       String       @default("#3b82f6") @db.Text
-  leadId      String?
-  lead        User?        @relation("DepartmentLead", fields: [leadId], references: [id], onDelete: SetNull)
+  /// Mehrere Leitungen möglich (implizite n:m-Tabelle `_DepartmentLeads`).
+  leads       User[]       @relation("DepartmentLeads")
   createdAt   DateTime     @default(now())
   updatedAt   DateTime     @updatedAt
   members     TeamMember[]
@@ -431,12 +431,17 @@ model TicketMessage {
   syncStatus       SyncStatus   @default(NOT_REQUIRED)
   syncError        String?      @db.Text
   isStaff          Boolean      @default(false)
+  /// Antwort auf eine frühere Nachricht im selben Ticket (Web-Antwort bzw. Discord-Reply).
+  replyToId        String?
+  replyTo          TicketMessage?  @relation("TicketMessageReply", fields: [replyToId], references: [id], onDelete: SetNull)
+  replies          TicketMessage[] @relation("TicketMessageReply")
   createdAt        DateTime     @default(now())
   editedAt         DateTime?
   deletedAt        DateTime?
   attachments      Attachment[]
 
   @@index([ticketId, createdAt])
+  @@index([replyToId])
   @@index([syncStatus])
 }
 

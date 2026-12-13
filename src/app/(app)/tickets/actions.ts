@@ -3,7 +3,7 @@
 import { z } from "zod";
 import { redirect } from "next/navigation";
 import { ActionError, secureAction } from "@/lib/auth/action";
-import { actorOf, hasPerm } from "@/lib/auth/dal";
+import { hasPerm, ticketActorOf } from "@/lib/auth/dal";
 import { db } from "@/lib/server/db";
 import { recordEvent } from "@/lib/server/events";
 import { enqueueDiscord } from "@/lib/server/notify";
@@ -36,7 +36,7 @@ export const createTicketAction = secureAction(
     const t = await wrap(() =>
       createTicket({
         categoryId: input.categoryId, subject: input.subject, description: input.description, priority: input.priority,
-        creatorDiscordId: input.creatorDiscordId ?? user.discordId ?? null, creatorName: user.displayName, creatorUserId: user.id, source: "WEB", actor: actorOf(user),
+        creatorDiscordId: input.creatorDiscordId ?? user.discordId ?? null, creatorName: user.username, creatorUserId: user.id, source: "WEB", actor: ticketActorOf(user),
       }),
     );
     return { ok: true, data: { number: t.number }, message: `Ticket ${ticketNo(t.number)} erstellt.` };
@@ -45,17 +45,23 @@ export const createTicketAction = secureAction(
 
 export const replyTicket = secureAction(
   "tickets.reply",
-  z.object({ ticketId: z.string(), content: z.string().trim().min(1, "Nachricht ist leer").max(4000), attachmentIds: z.array(z.string()).max(5).default([]) }),
+  z.object({
+    ticketId: z.string(), content: z.string().trim().min(1, "Nachricht ist leer").max(4000), attachmentIds: z.array(z.string()).max(5).default([]),
+    replyToId: z.string().optional(),
+  }),
   async (input, user) => {
     await wrap(() =>
-      addTicketMessage({ ticketId: input.ticketId, content: input.content, source: "WEB", authorName: user.displayName, authorUserId: user.id, authorDiscordId: user.discordId, isStaff: true, attachmentIds: input.attachmentIds }),
+      addTicketMessage({
+        ticketId: input.ticketId, content: input.content, source: "WEB", authorName: user.username, authorUserId: user.id, authorDiscordId: user.discordId,
+        isStaff: true, attachmentIds: input.attachmentIds, replyToId: input.replyToId ?? null,
+      }),
     );
     return { ok: true };
   },
 );
 
 export const addNote = secureAction("tickets.reply", z.object({ ticketId: z.string(), content: z.string().trim().min(1).max(4000) }), async (input, user) => {
-  await addTicketNote({ ticketId: input.ticketId, content: input.content, actor: actorOf(user) });
+  await addTicketNote({ ticketId: input.ticketId, content: input.content, actor: ticketActorOf(user) });
   return { ok: true, message: "Interne Notiz gespeichert." };
 });
 
@@ -68,12 +74,12 @@ export const deleteNote = secureAction("tickets.reply", z.object({ id: z.string(
 });
 
 export const claimTicket = secureAction("tickets.reply", z.object({ ticketId: z.string() }), async ({ ticketId }, user) => {
-  await wrap(() => assignTicket({ ticketId, assigneeId: user.id, actor: actorOf(user), source: "WEB" }));
+  await wrap(() => assignTicket({ ticketId, assigneeId: user.id, actor: ticketActorOf(user), source: "WEB" }));
   return { ok: true, message: "Ticket übernommen." };
 });
 
 export const assignTicketAction = secureAction("tickets.edit", z.object({ ticketId: z.string(), assigneeId: z.string().optional() }), async (input, user) => {
-  await wrap(() => assignTicket({ ticketId: input.ticketId, assigneeId: input.assigneeId ?? null, actor: actorOf(user), source: "WEB" }));
+  await wrap(() => assignTicket({ ticketId: input.ticketId, assigneeId: input.assigneeId ?? null, actor: ticketActorOf(user), source: "WEB" }));
   return { ok: true, message: "Zuweisung gespeichert." };
 });
 
@@ -81,7 +87,7 @@ export const updateTicketMetaAction = secureAction(
   "tickets.edit",
   z.object({ ticketId: z.string(), priority: PRIORITY.optional(), categoryId: z.string().optional() }),
   async (input, user) => {
-    await wrap(() => updateTicketMeta({ ...input, actor: actorOf(user), source: "WEB" }));
+    await wrap(() => updateTicketMeta({ ...input, actor: ticketActorOf(user), source: "WEB" }));
     return { ok: true };
   },
 );
@@ -94,7 +100,7 @@ export const setStatusAction = secureAction(
     if (!t) throw new ActionError("Ticket nicht gefunden.");
     const closingOrReopening = input.status === "CLOSED" || input.status === "ARCHIVED" || t.status === "CLOSED" || t.status === "ARCHIVED";
     if (closingOrReopening && !hasPerm(user, "tickets.close")) throw new ActionError("Keine Berechtigung zum Schließen/Wiedereröffnen.");
-    await wrap(() => setTicketStatus({ ticketId: input.ticketId, status: input.status, reason: input.reason, actor: actorOf(user), source: "WEB" }));
+    await wrap(() => setTicketStatus({ ticketId: input.ticketId, status: input.status, reason: input.reason, actor: ticketActorOf(user), source: "WEB" }));
     return { ok: true, message: "Status aktualisiert." };
   },
 );
@@ -111,11 +117,11 @@ export const manageParticipant = secureAction(
     await db.$transaction(async (tx) => {
       await tx.ticket.update({ where: { id: t.id }, data: { extraDiscordIds: [...ids] } });
       await tx.ticketMessage.create({
-        data: { ticketId: t.id, source: "SYSTEM", authorName: "System", isStaff: true, content: `Discord-Nutzer ${input.discordId} ${input.mode === "add" ? "hinzugefügt" : "entfernt"} (${user.displayName})` },
+        data: { ticketId: t.id, source: "SYSTEM", authorName: "System", isStaff: true, content: `Discord-Nutzer ${input.discordId} ${input.mode === "add" ? "hinzugefügt" : "entfernt"} (${user.username})` },
       });
       await recordEvent(
         {
-          type: input.mode === "add" ? "ticket_user_added" : "ticket_user_removed", category: "tickets", module: "Tickets", actor: actorOf(user), source: "WEB", report: false,
+          type: input.mode === "add" ? "ticket_user_added" : "ticket_user_removed", category: "tickets", module: "Tickets", actor: ticketActorOf(user), source: "WEB", report: false,
           summary: `${ticketNo(t.number)}: Teilnehmer ${input.mode === "add" ? "hinzugefügt" : "entfernt"}`,
           audit: { action: input.mode, entityType: "Ticket", entityId: t.id, newValue: { discordId: input.discordId } },
         },
@@ -131,7 +137,7 @@ export const requestTranscript = secureAction("tickets.view", z.object({ ticketI
   const t = await db.ticket.findUnique({ where: { id: ticketId }, select: { id: true, number: true, discordChannelId: true } });
   if (!t) throw new ActionError("Ticket nicht gefunden.");
   if (!t.discordChannelId) throw new ActionError("Dieses Ticket hat keinen Discord-Kanal – das Transcript kann direkt heruntergeladen werden.");
-  await enqueueDiscord("ticket.transcript", { ticketId: t.id, requestedBy: user.displayName }, `ticket-transcript:${t.id}:${Math.floor(Date.now() / 60_000)}`);
+  await enqueueDiscord("ticket.transcript", { ticketId: t.id, requestedBy: user.username }, `ticket-transcript:${t.id}:${Math.floor(Date.now() / 60_000)}`);
   return { ok: true, message: "Transcript wird im Discord-Log-Kanal gepostet." };
 });
 
@@ -143,7 +149,7 @@ export const deleteTicket = secureAction("tickets.delete", z.object({ ticketId: 
     await tx.ticket.delete({ where: { id: t.id } });
     await recordEvent(
       {
-        type: "ticket_deleted", category: "tickets", module: "Tickets", actor: actorOf(user), source: "WEB", severity: "WARNING",
+        type: "ticket_deleted", category: "tickets", module: "Tickets", actor: ticketActorOf(user), source: "WEB", severity: "WARNING",
         summary: `Ticket ${ticketNo(t.number)} endgültig gelöscht`, fields: [{ name: "Ticket", value: ticketNo(t.number) }],
         audit: { action: "delete", entityType: "Ticket", entityId: t.id, oldValue: { number: t.number, subject: t.subject, status: t.status } },
       },

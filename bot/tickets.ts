@@ -14,10 +14,10 @@ import {
   OPEN_STATUSES, TicketError, addTicketMessage, assignTicket, buildTranscript, createTicket, setTicketStatus,
 } from "@/lib/services/tickets";
 import { COLORS, appUrl, ctx, getGuild, reloadSettings, settings } from "./context";
-import { actorFor, isTicketStaff, linkedUser } from "./perms";
+import { isTicketStaff, linkedUser, ticketActorFor } from "./perms";
 import { renderPanel } from "@/lib/bot/panel-data";
 import { supportStatus } from "@/lib/support-hours";
-import { webMessageParts } from "@/lib/bot/ticket-message";
+import { DISCORD_MESSAGE_LIMIT, replyDelivery, webMessageParts } from "@/lib/bot/ticket-message";
 import { createRenameLimiter, ticketChannelName } from "@/lib/bot/ticket-channel-name";
 
 const MAX_OPEN_PER_USER = 3;
@@ -133,7 +133,7 @@ export async function onTicketModal(i: ModalSubmitInteraction, categoryId: strin
     const ticket = await createTicket({
       categoryId, subject: i.fields.getTextInputValue("subject"), description: i.fields.getTextInputValue("description"),
       creatorDiscordId: i.user.id, creatorName: i.user.globalName ?? i.user.username, creatorUserId: (await linkedUser(i.user.id))?.id ?? null,
-      source: "DISCORD", actor: await actorFor(i),
+      source: "DISCORD", actor: await ticketActorFor(i),
     });
     const channel = await ensureTicketChannel(ticket.id);
     schedulePanelRefresh();
@@ -229,8 +229,8 @@ export async function claim(i: ButtonInteraction | ChatInputCommandInteraction, 
   const linked = await linkedUser(i.user.id);
   if (!linked) return i.reply({ content: "Verknüpfe zuerst dein Discord-Konto im Team-Dashboard-Profil, damit die Übernahme zugeordnet werden kann.", ephemeral: true });
   if (t.assigneeId === linked.id) return i.reply({ content: "Du bearbeitest dieses Ticket bereits.", ephemeral: true });
-  await assignTicket({ ticketId: t.id, assigneeId: linked.id, actor: { id: linked.id, label: linked.label }, source: "DISCORD" });
-  await i.reply({ embeds: [new EmbedBuilder().setDescription(`✋ **${linked.label}** hat das Ticket übernommen.`).setColor(COLORS.warning)] });
+  await assignTicket({ ticketId: t.id, assigneeId: linked.id, actor: { id: linked.id, label: linked.username }, source: "DISCORD" });
+  await i.reply({ embeds: [new EmbedBuilder().setDescription(`✋ **${linked.username}** hat das Ticket übernommen.`).setColor(COLORS.warning)] });
 }
 
 export async function askClose(i: ButtonInteraction, ticketId: string) {
@@ -254,7 +254,7 @@ export async function close(i: ModalSubmitInteraction | ChatInputCommandInteract
   if (!(await canClose(i.member as GuildMember, t))) return i.reply({ content: "Du darfst dieses Ticket nicht schließen.", ephemeral: true });
   if (t.status === "CLOSED" || t.status === "ARCHIVED") return i.reply({ content: "Das Ticket ist bereits geschlossen.", ephemeral: true });
   await i.deferReply();
-  const actor = await actorFor(i);
+  const actor = await ticketActorFor(i);
   await setTicketStatus({ ticketId: t.id, status: "CLOSED", actor, source: "DISCORD", reason });
   await i.editReply({ embeds: [new EmbedBuilder().setDescription(`🔒 Ticket geschlossen von **${actor.label}**${reason ? `\n> ${reason}` : ""}`).setColor(COLORS.neutral)] });
   await applyStatusInDiscord(t.id, "CLOSED", actor.label, reason, { announce: false });
@@ -267,9 +267,9 @@ export async function reopen(i: ButtonInteraction, ticketId: string) {
   const linked = await linkedUser(i.user.id);
   if (!linked || !(linked.owner || linked.perms.has("tickets.close"))) return i.reply({ content: "Dafür benötigst du die Berechtigung „Tickets schließen“ im Team-Dashboard.", ephemeral: true });
   await i.deferReply();
-  await setTicketStatus({ ticketId: t.id, status: "OPEN", actor: { id: linked.id, label: linked.label }, source: "DISCORD" });
-  await i.editReply({ embeds: [new EmbedBuilder().setDescription(`🔓 Ticket wieder geöffnet von **${linked.label}**`).setColor(COLORS.brand)] });
-  await applyStatusInDiscord(t.id, "OPEN", linked.label, null, { announce: false });
+  await setTicketStatus({ ticketId: t.id, status: "OPEN", actor: { id: linked.id, label: linked.username }, source: "DISCORD" });
+  await i.editReply({ embeds: [new EmbedBuilder().setDescription(`🔓 Ticket wieder geöffnet von **${linked.username}**`).setColor(COLORS.brand)] });
+  await applyStatusInDiscord(t.id, "OPEN", linked.username, null, { announce: false });
 }
 
 export async function participant(i: ChatInputCommandInteraction, mode: "add" | "remove") {
@@ -283,7 +283,7 @@ export async function participant(i: ChatInputCommandInteraction, mode: "add" | 
   else ids.delete(user.id);
   await db.ticket.update({ where: { id: t.id }, data: { extraDiscordIds: [...ids] } });
   await setMemberAccess(t.discordChannelId!, user.id, mode === "add");
-  const actor = await actorFor(i);
+  const actor = await ticketActorFor(i);
   await db.ticketMessage.create({ data: { ticketId: t.id, source: "SYSTEM", authorName: "System", isStaff: true, content: `${user.globalName ?? user.username} ${mode === "add" ? "hinzugefügt" : "entfernt"} (${actor.label})` } });
   await recordEvent({ type: mode === "add" ? "ticket_user_added" : "ticket_user_removed", category: "tickets", module: "Tickets", actor, source: "DISCORD", report: false, summary: `${ticketNo(t.number)}: Teilnehmer ${mode === "add" ? "hinzugefügt" : "entfernt"}`, audit: { action: mode, entityType: "Ticket", entityId: t.id } });
   await i.reply({ content: mode === "add" ? `<@${user.id}> wurde zum Ticket hinzugefügt.` : `<@${user.id}> wurde aus dem Ticket entfernt.`, allowedMentions: { users: [user.id] } });
@@ -391,9 +391,14 @@ export async function onMessage(message: Message) {
   if (!message.content && message.attachments.size === 0) return;
   const staff = message.author.id !== t.creatorDiscordId && (await isTicketStaff(message.member, t.category.supportRoleIds));
   const linked = await linkedUser(message.author.id);
+  const refId = message.reference?.messageId;
+  const parent = refId ? await db.ticketMessage.findUnique({ where: { discordMessageId: refId }, select: { id: true, ticketId: true } }) : null;
   await addTicketMessage({
     ticketId: t.id, content: message.content || "(Anhang)", source: "DISCORD", isStaff: staff, discordMessageId: message.id,
-    authorName: message.member?.displayName ?? message.author.globalName ?? message.author.username, authorDiscordId: message.author.id,
+    replyToId: parent?.ticketId === t.id ? parent.id : null,
+    // Team: nur Benutzername (nie Server-Nickname/Klarname); Ersteller wie in Discord angezeigt
+    authorName: staff ? (linked?.username ?? message.author.username) : (message.member?.displayName ?? message.author.globalName ?? message.author.username),
+    authorDiscordId: message.author.id,
     authorUserId: linked?.id ?? null, authorAvatarUrl: message.author.displayAvatarURL({ size: 64 }),
     externalAttachments: await Promise.all([...message.attachments.values()].slice(0, 10).map(async (a) => {
       const mimeType = (a.contentType ?? "application/octet-stream").split(";")[0].trim().toLowerCase();
@@ -428,7 +433,10 @@ export async function onChannelDelete(channelId: string) {
 
 /** Datenbank → Discord: Web-Antwort im Ticketkanal posten. */
 export async function deliverWebMessage(messageId: string) {
-  const m = await db.ticketMessage.findUnique({ where: { id: messageId }, include: { ticket: true, attachments: true } });
+  const m = await db.ticketMessage.findUnique({
+    where: { id: messageId },
+    include: { ticket: true, attachments: true, authorUser: { select: { username: true } }, replyTo: { select: { source: true, authorDiscordId: true, discordMessageId: true, deletedAt: true } } },
+  });
   if (!m || m.syncStatus === "SYNCED" || m.discordMessageId) return "bereits synchronisiert";
   if (!m.ticket.discordChannelId) {
     await db.ticketMessage.update({ where: { id: m.id }, data: { syncStatus: "NOT_REQUIRED" } });
@@ -440,11 +448,19 @@ export async function deliverWebMessage(messageId: string) {
   for (const a of m.attachments) {
     if (a.storagePath) files.push(new AttachmentBuilder(await readStoredFile(a.storagePath), { name: a.filename }));
   }
-  // Normale Nachricht statt Einbettung; Erwähnungen aus dem Dashboard-Text pingen niemanden.
-  const parts = webMessageParts(m.authorName, m.isStaff, m.content);
+  // Normale Nachricht statt Einbettung; Erwähnungen aus dem Dashboard-Text pingen niemanden –
+  // nur bei einer Antwort wird der Autor der Originalnachricht gezielt gepingt (Discord-Reply).
+  const parent = m.replyTo && !m.replyTo.deletedAt ? m.replyTo : null;
+  const r = replyDelivery(parent, ctx.client!.user?.id);
+  const parts = webMessageParts(m.isStaff && m.authorUser ? m.authorUser.username : m.authorName, m.isStaff, m.content, DISCORD_MESSAGE_LIMIT - r.prefix.length);
   let sent: { id: string } | null = null;
   for (let i = 0; i < parts.length; i++) {
-    const msg = await ch.send({ content: parts[i], files: i === parts.length - 1 ? files : [], allowedMentions: { parse: [] } });
+    const first = i === 0;
+    const msg = await ch.send({
+      content: first ? r.prefix + parts[i] : parts[i], files: i === parts.length - 1 ? files : [],
+      ...(first && r.reply ? { reply: r.reply } : {}),
+      allowedMentions: first ? r.allowedMentions : { parse: [] },
+    });
     sent ??= msg;
   }
   await db.ticketMessage.update({ where: { id: m.id }, data: { discordMessageId: sent!.id, syncStatus: "SYNCED", syncError: null } });

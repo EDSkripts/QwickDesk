@@ -6,7 +6,7 @@ import { hasPerm, requirePermission } from "@/lib/auth/dal";
 import { db } from "@/lib/server/db";
 import { StatusPill } from "@/components/common/page";
 import { LiveRefresh } from "@/components/shell/live-refresh";
-import { LABELS, displayName, ticketNo } from "@/lib/format";
+import { LABELS, ticketName, ticketNo } from "@/lib/format";
 import type { PageArgs } from "@/lib/types";
 import { TicketView, type ThreadMessage } from "../ticket-client";
 
@@ -25,7 +25,7 @@ export default async function TicketDetailPage({ params }: PageArgs<{ number: st
     where: { number: n },
     include: {
       category: true, assignee: true, closedBy: true,
-      messages: { where: { deletedAt: null }, orderBy: { createdAt: "asc" }, include: { attachments: true, authorUser: { select: { id: true, avatarPath: true } } } },
+      messages: { where: { deletedAt: null }, orderBy: { createdAt: "asc" }, include: { attachments: true, authorUser: { select: { id: true, avatarPath: true, username: true } }, replyTo: { select: { id: true, authorName: true, isStaff: true, content: true, deletedAt: true, authorUser: { select: { username: true } } } } } },
       notes: { orderBy: { createdAt: "desc" }, include: { author: true } },
       assignments: { orderBy: { createdAt: "desc" }, take: 10, include: { assignee: true, assignedBy: true } },
     },
@@ -39,9 +39,11 @@ export default async function TicketDetailPage({ params }: PageArgs<{ number: st
   ]);
 
   const messages: ThreadMessage[] = ticket.messages.map((m) => ({
-    id: m.id, content: m.content, source: m.source, isStaff: m.isStaff, authorName: m.authorName, createdAt: m.createdAt.toISOString(),
+    // Team: immer nur der Benutzername aus dem Konto (nie Klarname, auch nicht aus Altdaten)
+    id: m.id, content: m.content, source: m.source, isStaff: m.isStaff, authorName: m.isStaff && m.authorUser ? m.authorUser.username : m.authorName, createdAt: m.createdAt.toISOString(),
     authorUserId: m.authorUser?.id ?? null, hasAvatar: !!m.authorUser?.avatarPath, avatarUrl: m.authorAvatarUrl,
-    syncStatus: m.syncStatus, syncError: m.syncError,
+    syncStatus: m.syncStatus, syncError: m.syncError, authorDiscordId: m.authorDiscordId,
+    replyTo: m.replyTo ? { id: m.replyTo.id, authorName: m.replyTo.isStaff && m.replyTo.authorUser ? m.replyTo.authorUser.username : m.replyTo.authorName, content: m.replyTo.deletedAt ? "" : m.replyTo.content.slice(0, 160), deleted: !!m.replyTo.deletedAt } : null,
     attachments: m.attachments.map((a) => ({ id: a.id, filename: a.filename, size: a.size, mimeType: a.mimeType })),
   }));
 
@@ -65,16 +67,16 @@ export default async function TicketDetailPage({ params }: PageArgs<{ number: st
           id: ticket.id, number: ticket.number, status: ticket.status, priority: ticket.priority, categoryId: ticket.categoryId,
           categoryLabel: `${ticket.category.emoji ?? ""} ${ticket.category.label}`.trim(), source: ticket.source, creatorName: ticket.creatorName,
           creatorDiscordId: ticket.creatorDiscordId, extraDiscordIds: ticket.extraDiscordIds, discordChannelId: ticket.discordChannelId,
-          assignee: ticket.assignee ? { id: ticket.assignee.id, name: displayName(ticket.assignee) } : null,
+          assignee: ticket.assignee ? { id: ticket.assignee.id, name: ticketName(ticket.assignee) } : null,
           createdAt: ticket.createdAt.toISOString(), closedAt: ticket.closedAt?.toISOString() ?? null,
-          closedBy: ticket.closedBy ? displayName(ticket.closedBy) : null, closeReason: ticket.closeReason,
+          closedBy: ticket.closedBy ? ticketName(ticket.closedBy) : null, closeReason: ticket.closeReason,
         }}
         messages={messages}
-        notes={ticket.notes.map((n) => ({ id: n.id, content: n.content, createdAt: n.createdAt.toISOString(), author: n.author ? displayName(n.author) : "Unbekannt", canDelete: n.authorId === user.id || hasPerm(user, "tickets.edit") }))}
-        history={ticket.assignments.map((a) => ({ id: a.id, createdAt: a.createdAt.toISOString(), assignee: a.assignee ? displayName(a.assignee) : "niemand", by: a.assignedBy ? displayName(a.assignedBy) : "Discord", source: a.source }))}
+        notes={ticket.notes.map((n) => ({ id: n.id, content: n.content, createdAt: n.createdAt.toISOString(), author: n.author ? ticketName(n.author) : "Unbekannt", canDelete: n.authorId === user.id || hasPerm(user, "tickets.edit") }))}
+        history={ticket.assignments.map((a) => ({ id: a.id, createdAt: a.createdAt.toISOString(), assignee: a.assignee ? ticketName(a.assignee) : "niemand", by: a.assignedBy ? ticketName(a.assignedBy) : "Discord", source: a.source }))}
         drafts={drafts.map((a) => ({ id: a.id, filename: a.filename, size: a.size, mimeType: a.mimeType }))}
         categories={categories.map((c) => ({ id: c.id, label: c.label }))}
-        staff={staff.map((u) => ({ id: u.id, name: displayName(u) }))}
+        staff={staff.map((u) => ({ id: u.id, name: ticketName(u) }))}
         selfId={user.id}
         perms={{ reply: hasPerm(user, "tickets.reply"), edit: hasPerm(user, "tickets.edit"), close: hasPerm(user, "tickets.close"), del: hasPerm(user, "tickets.delete") }}
       />

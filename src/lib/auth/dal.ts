@@ -87,3 +87,8 @@ export function hasPerm(user: CurrentUser | null, perm: PermissionKey) {
 export function actorOf(user: CurrentUser) {
   return { id: user.id, label: user.displayName };
 }
+
+/** Akteur für alles rund um Tickets: nur Benutzername (Datenschutz – Klarnamen nie in Tickets/Discord). */
+export function ticketActorOf(user: CurrentUser) {
+  return { id: user.id, label: user.username };
+}
