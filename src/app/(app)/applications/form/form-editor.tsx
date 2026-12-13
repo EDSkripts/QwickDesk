@@ -90,7 +90,7 @@ export function FormEditor({ positions, questions }: { positions: Position[]; qu
           <FormRow label="Schlüssel" htmlFor="key" hint="intern, z. B. supporter"><Input id="key" name="key" defaultValue={editingPos?.key} required pattern="[a-z0-9-]{2,32}" /></FormRow>
         </div>
         <FormRow label="Beschreibung" htmlFor="description"><Input id="description" name="description" defaultValue={editingPos?.description ?? ""} maxLength={300} /></FormRow>
-        <FormRow label="Bewerbungskriterien" htmlFor="requirements" hint="Eine Anforderung pro Zeile – wird Bewerbern auf der Webseite angezeigt."><Textarea id="requirements" name="requirements" defaultValue={editingPos?.requirements ?? ""} maxLength={2000} rows={5} placeholder={"Mindestens 16 Jahre alt\nGute Deutschkenntnisse"} /></FormRow>
+        <FormRow label="Bewerbungskriterien" htmlFor="requirements" hint="Eine Anforderung pro Zeile. Zwischenüberschriften mit # davor, z. B. „# Wünschenswert, aber kein Muss“. Steht ganz oben eine Überschrift, wird sie zum Titel des Kastens."><Textarea id="requirements" name="requirements" defaultValue={editingPos?.requirements ?? ""} maxLength={5000} rows={12} placeholder={"Mindestens 16 Jahre alt\nGute Deutschkenntnisse"} /></FormRow>
         <FormRow label="Discord-Rollen-ID bei Annahme (optional)" htmlFor="discordRoleId"><Input id="discordRoleId" name="discordRoleId" defaultValue={editingPos?.discordRoleId ?? ""} inputMode="numeric" /></FormRow>
         <label className="flex items-center gap-3 text-sm"><Switch name="active" defaultChecked={editingPos?.active ?? true} /> Nimmt Bewerbungen an</label>
       </FormDialog>

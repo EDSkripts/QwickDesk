@@ -10,6 +10,7 @@ import { enqueueDiscord } from "@/lib/server/notify";
 import { applicationNo, ticketNo } from "@/lib/format";
 import { TicketError, createTicket } from "@/lib/services/tickets";
 import { ApplicationError, addApplicationNote, anonymizeApplication, assignApplication, deleteApplicationFiles, setApplicationStatus } from "@/lib/services/applications";
+import { requirementLines } from "@/lib/public-application";
 
 async function wrap<T>(fn: () => Promise<T>) {
   try {
@@ -77,7 +78,7 @@ const positionSchema = z.object({
   key: z.string().trim().toLowerCase().regex(/^[a-z0-9-]{2,32}$/, "Schlüssel: 2–32 Zeichen a–z, 0–9, -"),
   name: z.string().trim().min(2).max(60),
   description: z.string().trim().max(300).optional(),
-  requirements: z.string().trim().max(2000).optional(),
+  requirements: z.string().trim().max(5000).optional(),
   discordRoleId: z.string().trim().regex(/^\d{17,20}$/, "Ungültige Rollen-ID").optional(),
   active: z.coerce.boolean().default(false),
 });
@@ -85,7 +86,7 @@ const positionSchema = z.object({
 export const savePosition = secureAction("applications.configure", positionSchema, async (input, user) => {
   const dup = await db.applicationPosition.findFirst({ where: { key: input.key, ...(input.id ? { id: { not: input.id } } : {}) } });
   if (dup) throw new ActionError("Dieser Schlüssel ist bereits vergeben.");
-  const data = { key: input.key, name: input.name, description: input.description ?? null, requirements: input.requirements?.split(/\r?\n/).map((l) => l.trim().replace(/^[-•*]\s*/, "")).filter(Boolean).join("\n") || null, discordRoleId: input.discordRoleId ?? null, active: input.active };
+  const data = { key: input.key, name: input.name, description: input.description ?? null, requirements: requirementLines(input.requirements).join("\n") || null, discordRoleId: input.discordRoleId ?? null, active: input.active };
   await db.$transaction(async (tx) => {
     const p = input.id
       ? await tx.applicationPosition.update({ where: { id: input.id }, data })

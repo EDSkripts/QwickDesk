@@ -7,6 +7,7 @@ import { questionsFor } from "@/lib/services/applications";
 import { getSetting } from "@/lib/server/settings";
 import { ApplyForm } from "./apply-form";
 import { StatusLookup } from "./status-lookup";
+import { requirementLines, requirementSections } from "@/lib/public-application";
 
 export const metadata: Metadata = { title: "Bewerben" };
 export const dynamic = "force-dynamic";
@@ -35,20 +36,41 @@ export default async function ApplyPage({ searchParams }: { searchParams: Promis
   );
 }
 
-const reqs = (s: string | null) => (s ?? "").split("\n").map((l) => l.trim()).filter(Boolean).slice(0, 15);
+const reqs = (s: string | null) => requirementLines(s);
+
+/** `Code`-Stellen wie in Discord/Markdown hervorheben */
+function RichText({ text }: { text: string }) {
+  return <>{text.split(/(`[^`]+`)/g).map((part, i) => (part.startsWith("`") && part.endsWith("`") && part.length > 2 ? <code key={i} className="rounded bg-white/10 px-1 py-px font-mono text-[0.9em] text-foreground">{part.slice(1, -1)}</code> : part))}</>;
+}
 
 function Requirements({ items, compact }: { items: string[]; compact?: boolean }) {
-  if (items.length === 0) return null;
-  const shown = compact ? items.slice(0, 3) : items;
+  const sections = requirementSections(items);
+  if (sections.length === 0) return null;
+  if (compact) {
+    const all = sections.flatMap((s) => s.items);
+    const shown = (sections[0].items.length ? sections[0].items : all).slice(0, 3);
+    return (
+      <ul className="mt-3 space-y-1">
+        {shown.map((r) => <li key={r} className="flex items-start gap-2 text-xs text-muted-foreground"><CheckCircle2 className="mt-px size-3 shrink-0 text-foreground/70" /> <span><RichText text={r} /></span></li>)}
+        {all.length > shown.length && <li className="pl-5 text-xs text-muted-foreground">+ {all.length - shown.length} weitere</li>}
+      </ul>
+    );
+  }
   return (
-    <ul className={compact ? "mt-3 space-y-1" : "space-y-2"}>
-      {shown.map((r) => (
-        <li key={r} className={`flex items-start gap-2 ${compact ? "text-xs" : "text-sm"} text-muted-foreground`}>
-          <CheckCircle2 className={`${compact ? "mt-px size-3" : "mt-0.5 size-4"} shrink-0 text-foreground/70`} /> <span>{r}</span>
-        </li>
+    <div className="space-y-5">
+      {sections.map((sec, i) => (
+        <div key={`${sec.title}-${i}`}>
+          {sec.title && i > 0 && <h3 className="mb-2 text-sm font-medium text-foreground">{sec.title}</h3>}
+          <ul className="space-y-2">
+            {sec.items.map((r) => (
+              <li key={r} className="flex items-start gap-2 text-sm text-muted-foreground">
+                <CheckCircle2 className="mt-0.5 size-4 shrink-0 text-foreground/70" /> <span><RichText text={r} /></span>
+              </li>
+            ))}
+          </ul>
+        </div>
       ))}
-      {compact && items.length > shown.length && <li className="pl-5 text-xs text-muted-foreground">+ {items.length - shown.length} weitere</li>}
-    </ul>
+    </div>
   );
 }
 
@@ -89,7 +111,7 @@ async function PositionForm({ id, name, description, requirements }: { id: strin
       {description && <p className="mt-3 text-pretty text-[15px] leading-relaxed text-muted-foreground">{description}</p>}
       {requirements.length > 0 && (
         <div className="nx-card mt-6 p-5 sm:p-6">
-          <h2 className="mb-3 font-medium">Das solltest du mitbringen</h2>
+          <h2 className="mb-3 font-medium">{requirementSections(requirements)[0]?.title ?? "Das solltest du mitbringen"}</h2>
           <Requirements items={requirements} />
         </div>
       )}

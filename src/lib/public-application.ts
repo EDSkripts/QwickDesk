@@ -76,3 +76,22 @@ export function checkApplyFiles(files: { size: number; name: string }[]): string
   if (empty) return `„${empty.name}“ ist leer.`;
   return null;
 }
+
+/** Kriterien-Zeilen: ohne Aufzählungszeichen, leere Zeilen raus. Zeilen mit „#“ sind Zwischenüberschriften. */
+export function requirementLines(s: string | null | undefined) {
+  return (s ?? "").split(/\r?\n/).map((l) => l.trim().replace(/^[-•*]\s+/, "")).filter(Boolean).slice(0, 80);
+}
+
+export type RequirementSection = { title: string | null; items: string[] };
+
+/** In Abschnitte teilen: „# Überschrift“ beginnt einen neuen Abschnitt. */
+export function requirementSections(lines: string[]): RequirementSection[] {
+  const out: RequirementSection[] = [];
+  for (const line of lines) {
+    const h = line.match(/^#{1,6}\s*(.+)$/);
+    if (h) out.push({ title: h[1].trim(), items: [] });
+    else if (out.length) out[out.length - 1].items.push(line);
+    else out.push({ title: null, items: [line] });
+  }
+  return out.filter((s) => s.items.length || s.title);
+}

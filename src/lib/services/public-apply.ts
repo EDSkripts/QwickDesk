@@ -9,11 +9,12 @@ import { getSetting } from "@/lib/server/settings";
 import { ApplicationError, questionsFor, submitApplication } from "@/lib/services/applications";
 import { DiscordCheckUnavailable, fetchGuildMember } from "@/lib/server/discord-member";
 import { applicationNo } from "@/lib/format";
-import { checkApplyFiles, publicApplicationSchema, statusLookupSchema } from "@/lib/public-application";
+import { checkApplyFiles, publicApplicationSchema, requirementLines, statusLookupSchema } from "@/lib/public-application";
 import { deleteStoredFile, storeFile, UploadError } from "@/lib/server/storage";
 
 const OPEN = ["NEW", "IN_REVIEW", "INTERVIEW", "ON_HOLD"] as const;
-export const reqList = (s: string | null) => (s ?? "").split("\n").map((l) => l.trim()).filter(Boolean).slice(0, 15);
+/** Alle Kriterien-Zeilen inkl. „# Überschriften“ – die Seiten teilen sie mit requirementSections() in Abschnitte. */
+export const reqList = (s: string | null) => requirementLines(s);
 
 /** Aktive Positionen mit Kriterien und Fragen – keine internen Daten. */
 export async function publicPositions() {

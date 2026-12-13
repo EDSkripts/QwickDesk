@@ -48,3 +48,17 @@ describe("Bewerbungsstand-Abfrage", () => {
     expect(Object.keys(PUBLIC_STATUS).sort()).toEqual(["ACCEPTED", "INTERVIEW", "IN_REVIEW", "NEW", "ON_HOLD", "REJECTED"]);
   });
 });
+
+describe("Bewerbungskriterien", () => {
+  it("zeigt alle Zeilen und teilt in Abschnitte", async () => {
+    const { requirementLines, requirementSections } = await import("@/lib/public-application");
+    const text = ["# Das solltest du mitbringen", ...Array.from({ length: 12 }, (_, i) => `* Punkt ${i + 1}`), "", "# Wünschenswert, aber kein Muss", "* Lua", "- SQL", "# Das gehört in deine Bewerbung", "Ein kurzer Text über dich"].join("\n");
+    const lines = requirementLines(text);
+    expect(lines).toHaveLength(18);
+    const secs = requirementSections(lines);
+    expect(secs.map((s) => s.title)).toEqual(["Das solltest du mitbringen", "Wünschenswert, aber kein Muss", "Das gehört in deine Bewerbung"]);
+    expect(secs[0].items).toHaveLength(12);
+    expect(secs[1].items).toEqual(["Lua", "SQL"]);
+    expect(requirementSections(["Ohne Überschrift"])).toEqual([{ title: null, items: ["Ohne Überschrift"] }]);
+  });
+});
