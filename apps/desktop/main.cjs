@@ -24,10 +24,12 @@ const AUTH_HOSTS = new Set(["discord.com", "www.discord.com"]);
 nativeTheme.themeSource = "dark";
 // Benachrichtigungston ohne vorherigen Klick erlauben (eigene App, nur eigene Domain wird geladen)
 app.commandLine.appendSwitch("autoplay-policy", "no-user-gesture-required");
-app.setAppUserModelId(config.appId);
 
-// Getrenntes Profil (nur für automatische Tests neben einer installierten App)
-if (process.env.NEXORA_USER_DATA) app.setPath("userData", process.env.NEXORA_USER_DATA);
+// Getrenntes Profil + eigene Windows-App-Kennung für automatische Tests: Testläufe dürfen weder die Anmeldung
+// noch das Taskleisten-Symbol (Zahl, Mitteilungen) der installierten App berühren
+const testProfile = process.env.NEXORA_USER_DATA;
+if (testProfile) app.setPath("userData", testProfile);
+app.setAppUserModelId(testProfile ? `${config.appId}.test` : config.appId);
 
 // Nur eine Instanz: zweiter Start holt das vorhandene Fenster nach vorn
 if (!app.requestSingleInstanceLock()) app.quit();
@@ -99,6 +101,14 @@ function createWindow() {
       backgroundThrottling: false,
     },
   });
+  if (process.platform === "win32") {
+    // Taskleisten-Symbol und App-Kennung fest an das Fenster binden (verhindert falsche Symbole aus dem Windows-Cache)
+    if (app.isPackaged) {
+      win.setAppDetails({ appId: testProfile ? `${config.appId}.test` : config.appId, appIconPath: process.execPath, appIconIndex: 0, relaunchCommand: `"${process.execPath}"`, relaunchDisplayName: config.appName });
+    }
+    // Start ohne Zahl am Symbol – die Seite meldet die echte Anzahl ungelesener Benachrichtigungen
+    win.setOverlayIcon(null, "");
+  }
   win.once("ready-to-show", () => {
     if (!process.argv.includes("--hidden")) win?.show();
   });
@@ -170,11 +180,16 @@ const fromMain = (e) => !!win && e.sender === win.webContents && isAppUrl(e.send
 ipcMain.on("nexora:focus", (e) => {
   if (fromMain(e)) showWindow();
 });
-ipcMain.on("nexora:badge", (e, n) => {
+ipcMain.on("nexora:badge", (e, n, png) => {
   if (!fromMain(e) || typeof n !== "number") return;
   const prev = unread;
   unread = n;
   app.setBadgeCount(n); // macOS/Linux: Zahl am Symbol
+  // Windows: Zahl als kleines Symbol auf dem Taskleisten-Icon – nur bei ungelesenen Benachrichtigungen
+  if (process.platform === "win32" && win) {
+    const img = n > 0 && typeof png === "string" && png.startsWith("data:image/png;base64,") && png.length < 20_000 ? nativeImage.createFromDataURL(png) : null;
+    win.setOverlayIcon(img && !img.isEmpty() ? img : null, n > 0 ? `${n} ungelesene Benachrichtigungen` : "");
+  }
   tray?.setToolTip(n ? `${config.appName} – ${n} ungelesen` : config.appName);
   // Windows: Taskleiste blinkt bei neuen Benachrichtigungen, solange das Fenster nicht aktiv ist
   if (n > prev && win && !win.isFocused()) win.flashFrame(true);
@@ -207,6 +222,8 @@ function createTray() {
 
 app.on("before-quit", () => {
   quitting = true;
+  app.setBadgeCount(0); // keine Zahl am Symbol stehen lassen
+  if (process.platform === "win32" && win && !win.isDestroyed()) win.setOverlayIcon(null, "");
 });
 
 // Zusätzliche Absicherung: keine Webviews, keine Navigation fremder Fenster
