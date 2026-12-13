@@ -9,6 +9,7 @@ import { recordEvent } from "@/lib/server/events";
 import { enqueueDiscord } from "@/lib/server/notify";
 import { deleteStoredFile } from "@/lib/server/storage";
 import { ticketNo } from "@/lib/format";
+import { TEBEX_ID_RE } from "@/lib/ticket-templates";
 import { TicketError, addTicketMessage, addTicketNote, assignTicket, createTicket, setTicketStatus, updateTicketMeta } from "@/lib/services/tickets";
 
 /** TicketError aus dem Service → verständliche Fehlermeldung im UI */
@@ -168,3 +169,65 @@ export const discardDraftAttachment = secureAction("tickets.reply", z.object({ i
   if (a.storagePath) await deleteStoredFile(a.storagePath).catch(() => undefined);
   return { ok: true };
 });
+
+// ── Antwortvorlagen ─────────────────────────────────────────────
+export const saveTemplate = secureAction(
+  "tickets.edit",
+  z.object({
+    id: z.string().optional(),
+    name: z.string().trim().min(2, "Name zu kurz").max(100),
+    content: z.string().trim().min(1, "Text fehlt").max(4000),
+    categoryId: z.string().optional(),
+    position: z.coerce.number().int().min(0).max(999).default(0),
+  }),
+  async (input, user) => {
+    const data = { name: input.name, content: input.content, categoryId: input.categoryId || null, position: input.position };
+    if (data.categoryId && !(await db.ticketCategory.findUnique({ where: { id: data.categoryId } }))) throw new ActionError("Kategorie nicht gefunden.");
+    const tpl = input.id
+      ? await db.ticketTemplate.update({ where: { id: input.id }, data }).catch(() => { throw new ActionError("Vorlage nicht gefunden."); })
+      : await db.ticketTemplate.create({ data });
+    await recordEvent({
+      type: input.id ? "ticket_template_updated" : "ticket_template_created", category: "tickets", module: "Tickets", actor: ticketActorOf(user), source: "WEB", report: false,
+      summary: `Antwortvorlage „${tpl.name}“ ${input.id ? "geändert" : "angelegt"}`,
+      audit: { action: input.id ? "update" : "create", entityType: "TicketTemplate", entityId: tpl.id, newValue: { name: tpl.name } },
+    });
+    return { ok: true, message: input.id ? "Vorlage gespeichert." : "Vorlage angelegt." };
+  },
+);
+
+export const deleteTemplate = secureAction("tickets.edit", z.object({ id: z.string() }), async ({ id }, user) => {
+  const tpl = await db.ticketTemplate.findUnique({ where: { id } });
+  if (!tpl) throw new ActionError("Vorlage nicht gefunden.");
+  await db.ticketTemplate.delete({ where: { id } });
+  await recordEvent({
+    type: "ticket_template_deleted", category: "tickets", module: "Tickets", actor: ticketActorOf(user), source: "WEB", report: false,
+    summary: `Antwortvorlage „${tpl.name}“ gelöscht`, audit: { action: "delete", entityType: "TicketTemplate", entityId: id, oldValue: { name: tpl.name } },
+  });
+  return { ok: true, message: "Vorlage gelöscht." };
+});
+
+// ── Tebex-ID des Ticket-Erstellers (gilt für alle Tickets dieses Discord-Nutzers) ──
+export const setTebexId = secureAction(
+  "tickets.reply",
+  z.object({ ticketId: z.string(), tebexId: z.string().trim().max(100).refine((v) => v === "" || TEBEX_ID_RE.test(v), "Ungültige Tebex-ID (nur Buchstaben, Ziffern und . _ @ : + -)") }),
+  async ({ ticketId, tebexId }, user) => {
+    const t = await db.ticket.findUnique({ where: { id: ticketId }, select: { id: true, number: true, creatorDiscordId: true } });
+    if (!t) throw new ActionError("Ticket nicht gefunden.");
+    if (!t.creatorDiscordId) throw new ActionError("Dieses Ticket hat keinen Discord-Ersteller – die Tebex-ID wird pro Discord-Nutzer gespeichert.");
+    const old = await db.ticketCustomer.findUnique({ where: { discordId: t.creatorDiscordId } });
+    const value = tebexId || null;
+    if ((old?.tebexId ?? null) === value) return { ok: true, message: "Keine Änderung." };
+    await db.$transaction(async (tx) => {
+      await tx.ticketCustomer.upsert({ where: { discordId: t.creatorDiscordId! }, create: { discordId: t.creatorDiscordId!, tebexId: value, updatedById: user.id }, update: { tebexId: value, updatedById: user.id } });
+      await recordEvent(
+        {
+          type: "ticket_tebex_set", category: "tickets", module: "Tickets", actor: ticketActorOf(user), source: "WEB", report: false,
+          summary: `${ticketNo(t.number)}: Tebex-ID ${value ? "hinterlegt" : "entfernt"}`,
+          audit: { action: "update", entityType: "TicketCustomer", entityId: t.creatorDiscordId!, oldValue: { tebexId: old?.tebexId ?? null }, newValue: { tebexId: value } },
+        },
+        tx,
+      );
+    });
+    return { ok: true, message: value ? "Tebex-ID gespeichert." : "Tebex-ID entfernt." };
+  },
+);

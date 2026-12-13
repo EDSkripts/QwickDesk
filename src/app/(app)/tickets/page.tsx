@@ -43,6 +43,7 @@ export default async function TicketsPage({ searchParams }: PageArgs) {
             : view === "archived" ? { status: "ARCHIVED" }
               : { status: { not: "ARCHIVED" } };
   const qNum = q && /^#?\d+$/.test(q) ? Number(q.replace("#", "")) : null;
+  const tebexOwners = q && q.length >= 3 ? (await db.ticketCustomer.findMany({ where: { tebexId: { contains: q } }, select: { discordId: true }, take: 50 })).map((c) => c.discordId) : [];
   const where: Prisma.TicketWhereInput = {
     ...viewWhere,
     ...(categoryId ? { categoryId } : {}),
@@ -55,6 +56,7 @@ export default async function TicketsPage({ searchParams }: PageArgs) {
             { subject: { contains: q } },
             { creatorName: { contains: q } },
             { creatorDiscordId: { contains: q } },
+            ...(tebexOwners.length ? [{ creatorDiscordId: { in: tebexOwners } }] : []),
           ],
         }
       : {}),
@@ -98,7 +100,7 @@ export default async function TicketsPage({ searchParams }: PageArgs) {
       </div>
 
       <FilterBar
-        searchPlaceholder="Nummer, Betreff, Ersteller …"
+        searchPlaceholder="Nummer, Betreff, Ersteller, Tebex-ID …"
         filters={[
           { key: "category", label: "Alle Kategorien", options: categories.map((c) => ({ value: c.id, label: c.label })) },
           { key: "priority", label: "Alle Prioritäten", options: Object.entries(LABELS.priority).map(([value, label]) => ({ value, label })) },

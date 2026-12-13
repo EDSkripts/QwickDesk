@@ -33,6 +33,7 @@ export const NAVIGATION: NavSection[] = [
       { label: "Offene Tickets", href: "/tickets?view=open", icon: "CircleDot", perm: "tickets.view", badge: "tickets" },
       { label: "Meine Tickets", href: "/tickets?view=mine", icon: "UserCheck", perm: "tickets.view" },
       { label: "Geschlossene Tickets", href: "/tickets?view=closed", icon: "CircleCheck", perm: "tickets.view" },
+      { label: "Antwortvorlagen", href: "/tickets/templates", icon: "FileText", perm: "tickets.reply" },
     ],
   },
   {

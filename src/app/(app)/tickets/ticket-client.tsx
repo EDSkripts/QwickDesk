@@ -16,10 +16,15 @@ import { Field, Panel, Pill } from "@/components/common/page";
 import { UserAvatar } from "@/components/common/user-avatar";
 import { LABELS, fmtDateTime, fmtRelative } from "@/lib/format";
 import { cn } from "@/lib/utils";
+import { fillTemplate, insertTemplate } from "@/lib/ticket-templates";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
+import Link from "next/link";
 import {
   addNote, assignTicketAction, claimTicket, createTicketAction, deleteNote, deleteTicket, discardDraftAttachment, manageParticipant, replyTicket,
-  requestTranscript, setStatusAction, updateTicketMetaAction,
+  requestTranscript, setStatusAction, setTebexId, updateTicketMetaAction,
 } from "./actions";
+
+type Template = { id: string; name: string; content: string; forCategory: boolean };
 
 type Status = "OPEN" | "IN_PROGRESS" | "WAITING" | "CLOSED" | "ARCHIVED";
 type Priority = "LOW" | "NORMAL" | "HIGH" | "URGENT";
@@ -74,12 +79,15 @@ export function CreateTicketButton({ categories }: { categories: { id: string; l
   );
 }
 
-export function TicketView({ ticket, messages, notes, history, drafts, categories, staff, selfId, perms }: {
+export function TicketView({ ticket, messages, notes, history, drafts, categories, staff, selfId, perms, templates, selfName, canManageTemplates }: {
   ticket: {
     id: string; number: number; status: Status; priority: Priority; categoryId: string; categoryLabel: string; source: string; creatorName: string;
     creatorDiscordId: string | null; extraDiscordIds: string[]; discordChannelId: string | null; assignee: { id: string; name: string } | null;
-    createdAt: string; closedAt: string | null; closedBy: string | null; closeReason: string | null;
+    createdAt: string; closedAt: string | null; closedBy: string | null; closeReason: string | null; tebexId: string | null;
   };
+  templates: Template[];
+  selfName: string;
+  canManageTemplates: boolean;
   messages: ThreadMessage[];
   notes: { id: string; content: string; createdAt: string; author: string; canDelete: boolean }[];
   history: { id: string; createdAt: string; assignee: string; by: string; source: string }[];
@@ -104,7 +112,9 @@ export function TicketView({ ticket, messages, notes, history, drafts, categorie
             {messages.length === 0 && <p className="py-10 text-center text-sm text-muted-foreground">Noch keine Nachrichten.</p>}
             {messages.map((m) => <MessageRow key={m.id} m={m} onReply={canReply ? () => setReplyTo(m) : undefined} active={replyTo?.id === m.id} />)}
           </div>
-          {canReply && <Composer ticketId={ticket.id} drafts={drafts} hasChannel={!!ticket.discordChannelId} replyTo={replyTo} onCancelReply={() => setReplyTo(null)} />}
+          {canReply && <Composer ticketId={ticket.id} templates={templates} canManageTemplates={canManageTemplates}
+            vars={{ user: ticket.creatorName, ticket: "#" + String(ticket.number).padStart(4, "0"), kategorie: ticket.categoryLabel.replace(/^\P{L}+/u, ""), bearbeiter: selfName, tebex: ticket.tebexId }}
+            drafts={drafts} hasChannel={!!ticket.discordChannelId} replyTo={replyTo} onCancelReply={() => setReplyTo(null)} />}
           {closed && (
             <div className="flex items-center gap-2 border-t px-5 py-4 text-sm text-muted-foreground">
               <Lock className="size-4" /> Ticket ist {LABELS.ticketStatus[ticket.status].toLowerCase()}
@@ -173,6 +183,7 @@ export function TicketView({ ticket, messages, notes, history, drafts, categorie
               <Field label="Discord-Kanal">{ticket.discordChannelId ? <Pill tone="success" dot>verbunden</Pill> : <Pill>keiner</Pill>}</Field>
             </div>
             {ticket.creatorDiscordId && <p className="nx-num text-xs text-muted-foreground">Discord-ID: {ticket.creatorDiscordId}</p>}
+            {ticket.creatorDiscordId && <TebexField ticketId={ticket.id} value={ticket.tebexId} canEdit={perms.reply} />}
           </div>
         </Panel>
 
@@ -293,8 +304,9 @@ function MessageRow({ m, onReply, active }: { m: ThreadMessage; onReply?: () => 
   );
 }
 
-function Composer({ ticketId, drafts, hasChannel, replyTo, onCancelReply }: {
+function Composer({ ticketId, drafts, hasChannel, replyTo, onCancelReply, templates, canManageTemplates, vars }: {
   ticketId: string; drafts: Att[]; hasChannel: boolean; replyTo: ThreadMessage | null; onCancelReply: () => void;
+  templates: Template[]; canManageTemplates: boolean; vars: Parameters<typeof fillTemplate>[1];
 }) {
   const [text, setText] = useState("");
   const [uploading, setUploading] = useState(false);
@@ -347,10 +359,32 @@ function Composer({ ticketId, drafts, hasChannel, replyTo, onCancelReply }: {
         </div>
       )}
       <div className="mt-3 flex items-center justify-between gap-2">
+        <div className="flex items-center gap-4">
+        <DropdownMenu>
+          <DropdownMenuTrigger className="inline-flex items-center gap-1.5 text-xs text-muted-foreground outline-none hover:text-foreground focus-visible:text-foreground">
+            <FileText className="size-3.5" /> Vorlage
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="start" className="max-h-80 w-72 overflow-y-auto">
+            <DropdownMenuLabel>Antwortvorlage einfügen</DropdownMenuLabel>
+            {templates.length === 0 && <p className="px-2 py-1.5 text-xs text-muted-foreground">Noch keine Vorlagen.</p>}
+            {templates.map((t, i) => (
+              <div key={t.id}>
+                {i > 0 && t.forCategory !== templates[i - 1].forCategory && <DropdownMenuSeparator />}
+                <DropdownMenuItem onSelect={() => { setText((cur) => insertTemplate(cur, fillTemplate(t.content, vars)).slice(0, 4000)); setTimeout(() => input.current?.focus(), 0); }} className="flex-col items-start gap-0.5">
+                  <span className="text-sm">{t.name}</span>
+                  <span className="line-clamp-1 text-xs text-muted-foreground">{t.content.replace(/\s+/g, " ")}</span>
+                </DropdownMenuItem>
+              </div>
+            ))}
+            <DropdownMenuSeparator />
+            <DropdownMenuItem asChild><Link href="/tickets/templates" className="text-xs">{canManageTemplates ? "Vorlagen verwalten …" : "Alle Vorlagen ansehen …"}</Link></DropdownMenuItem>
+          </DropdownMenuContent>
+        </DropdownMenu>
         <label className={cn("inline-flex cursor-pointer items-center gap-1.5 text-xs text-muted-foreground hover:text-foreground", uploading && "pointer-events-none opacity-60")}>
           {uploading ? <Loader2 className="size-3.5 animate-spin" /> : <Paperclip className="size-3.5" />} Anhang
           <input type="file" className="hidden" onChange={(e) => { const f = e.target.files?.[0]; if (f) upload(f); e.target.value = ""; }} />
         </label>
+        </div>
         <div className="flex items-center gap-3">
           <span className="hidden text-[11px] text-muted-foreground sm:inline">Strg + Enter</span>
           <Button size="sm" disabled={pending || !text.trim()} onClick={send}>{pending ? <Loader2 className="animate-spin" /> : <Send />} Senden</Button>
@@ -407,5 +441,32 @@ function Participants({ ticketId, ids }: { ticketId: string; ids: string[] }) {
         </div>
       </div>
     </Panel>
+  );
+}
+
+function TebexField({ ticketId, value, canEdit }: { ticketId: string; value: string | null; canEdit: boolean }) {
+  const [v, setV] = useState(value ?? "");
+  const [editing, setEditing] = useState(false);
+  const { run, pending } = useAction();
+  if (!canEdit) return value ? <p className="nx-num text-xs text-muted-foreground">Tebex-ID: {value}</p> : null;
+  if (!editing) {
+    return (
+      <div className="flex items-center justify-between gap-2 text-xs">
+        <span className="min-w-0 truncate text-muted-foreground">Tebex-ID: {value ? <span className="nx-num select-all text-foreground">{value}</span> : <span>nicht hinterlegt</span>}</span>
+        <Button size="sm" variant="ghost" className="h-7 px-2 text-xs" onClick={() => { setV(value ?? ""); setEditing(true); }}>{value ? "Ändern" : "Hinterlegen"}</Button>
+      </div>
+    );
+  }
+  const save = () => run(() => setTebexId({ ticketId, tebexId: v.trim() }), { onSuccess: () => setEditing(false) });
+  return (
+    <div className="space-y-1.5">
+      <p className="text-xs text-muted-foreground">Tebex-ID (gilt für alle Tickets dieses Nutzers)</p>
+      <div className="flex gap-2">
+        <Input autoFocus value={v} onChange={(e) => setV(e.target.value)} placeholder="z. B. tbx-12a34b56c78-d9e0f1" maxLength={100} className="h-8"
+          onKeyDown={(e) => { if (e.key === "Enter") save(); if (e.key === "Escape") setEditing(false); }} />
+        <Button size="sm" variant="secondary" disabled={pending} onClick={save}>{pending ? <Loader2 className="animate-spin" /> : "Speichern"}</Button>
+      </div>
+      <button type="button" className="text-[11px] text-muted-foreground hover:text-foreground" onClick={() => setEditing(false)}>Abbrechen</button>
+    </div>
   );
 }

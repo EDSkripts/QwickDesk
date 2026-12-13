@@ -380,6 +380,7 @@ model TicketCategory {
   position          Int      @default(0)
   active            Boolean  @default(true)
   tickets           Ticket[]
+  templates         TicketTemplate[]
 }
 
 model Ticket {
@@ -1314,4 +1315,28 @@ model ChatRead {
   lastReadAt DateTime    @default(now())
 
   @@id([userId, channelId])
+}
+
+/// Textvorlagen für Ticket-Antworten (Platzhalter werden beim Einfügen ersetzt)
+model TicketTemplate {
+  id         String          @id @default(cuid())
+  name       String          @db.VarChar(100)
+  content    String          @db.Text
+  categoryId String?
+  category   TicketCategory? @relation(fields: [categoryId], references: [id], onDelete: SetNull)
+  position   Int             @default(0)
+  createdAt  DateTime        @default(now())
+  updatedAt  DateTime        @updatedAt
+
+  @@index([categoryId])
+}
+
+/// Kundendaten zu einem Discord-Nutzer, gilt für alle seine Tickets
+model TicketCustomer {
+  discordId   String   @id @db.VarChar(20)
+  tebexId     String?  @db.VarChar(100)
+  updatedById String?
+  updatedAt   DateTime @updatedAt
+
+  @@index([tebexId])
 }

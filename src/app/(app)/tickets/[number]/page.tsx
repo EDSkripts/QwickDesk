@@ -32,10 +32,12 @@ export default async function TicketDetailPage({ params }: PageArgs<{ number: st
   });
   if (!ticket) notFound();
 
-  const [categories, staff, drafts] = await Promise.all([
+  const [categories, staff, drafts, templates, customer] = await Promise.all([
     db.ticketCategory.findMany({ orderBy: { position: "asc" } }),
     db.user.findMany({ where: { status: "ACTIVE", role: { OR: [{ position: { gte: 1000 } }, { permissions: { some: { permissionKey: "tickets.reply" } } }] } }, orderBy: { username: "asc" } }),
     db.attachment.findMany({ where: { uploadedById: user.id, ticketMessageId: null, taskId: null, documentId: null }, orderBy: { createdAt: "asc" } }),
+    db.ticketTemplate.findMany({ orderBy: [{ position: "asc" }, { name: "asc" }], select: { id: true, name: true, content: true, categoryId: true } }),
+    ticket.creatorDiscordId ? db.ticketCustomer.findUnique({ where: { discordId: ticket.creatorDiscordId } }) : null,
   ]);
 
   const messages: ThreadMessage[] = ticket.messages.map((m) => ({
@@ -70,7 +72,11 @@ export default async function TicketDetailPage({ params }: PageArgs<{ number: st
           assignee: ticket.assignee ? { id: ticket.assignee.id, name: ticketName(ticket.assignee) } : null,
           createdAt: ticket.createdAt.toISOString(), closedAt: ticket.closedAt?.toISOString() ?? null,
           closedBy: ticket.closedBy ? ticketName(ticket.closedBy) : null, closeReason: ticket.closeReason,
+          tebexId: customer?.tebexId ?? null,
         }}
+        templates={[...templates.filter((t) => t.categoryId === ticket.categoryId), ...templates.filter((t) => t.categoryId !== ticket.categoryId)].map((t) => ({ id: t.id, name: t.name, content: t.content, forCategory: t.categoryId === ticket.categoryId }))}
+        selfName={user.username}
+        canManageTemplates={hasPerm(user, "tickets.edit")}
         messages={messages}
         notes={ticket.notes.map((n) => ({ id: n.id, content: n.content, createdAt: n.createdAt.toISOString(), author: n.author ? ticketName(n.author) : "Unbekannt", canDelete: n.authorId === user.id || hasPerm(user, "tickets.edit") }))}
         history={ticket.assignments.map((a) => ({ id: a.id, createdAt: a.createdAt.toISOString(), assignee: a.assignee ? ticketName(a.assignee) : "niemand", by: a.assignedBy ? ticketName(a.assignedBy) : "Discord", source: a.source }))}
