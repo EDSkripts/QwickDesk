@@ -424,7 +424,11 @@ async function reconcile() {
   }
 }
 
+let lastLoginAttempt = 0;
+let loginFailures = 0;
+
 async function start() {
+  lastLoginAttempt = Date.now();
   token = await loadState();
   if (!token) {
     console.log("[music] Kein Musik-Bot-Token hinterlegt – warte (Bot → Musik-Bot im Dashboard).");
@@ -449,9 +453,12 @@ async function start() {
     else if (i.customId === "music:voldown") void onVolumeButton(i, -10).catch((e) => recordError("music", e, "Lautstärke"));
   });
   client.on(Events.Error, (e) => void recordError("music", e, "Discord-Client"));
-  await client.login(token).catch(async (e) => {
+  await client.login(token).then(() => { loginFailures = 0; }).catch(async (e) => {
+    loginFailures++;
+    const invalid = (e as { code?: string })?.code === "TokenInvalid";
     await recordError("music", e, "Anmeldung");
-    await status(false, "Anmeldung fehlgeschlagen – Token prüfen");
+    await status(false, invalid ? "Anmeldung fehlgeschlagen – Token prüfen" : "Keine Verbindung zu Discord – neuer Versuch läuft automatisch");
+    await client?.destroy().catch(() => undefined);
     client = null;
   });
 }
@@ -465,6 +472,13 @@ setInterval(async () => {
       await client?.destroy();
       client = null;
       await start();
+      return;
+    }
+    // Anmeldung fehlgeschlagen (z. B. Netz-Aussetzer beim Start) → automatisch erneut versuchen,
+    // erst nach 30 s, dann immer länger bis höchstens 10 Minuten
+    if (token && !client) {
+      const wait = Math.min(10 * 60_000, 30_000 * 2 ** Math.max(0, loginFailures - 1));
+      if (Date.now() - lastLoginAttempt >= wait) await start();
       return;
     }
     if (client?.isReady()) {
