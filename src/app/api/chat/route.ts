@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { getCurrentUser } from "@/lib/auth/dal";
 import { can } from "@/lib/permissions";
 import { db } from "@/lib/server/db";
-import { changesSince, recentMessages, unreadByChannel } from "@/lib/server/chat";
+import { changesSince, findVisibleChannel, recentMessages, unreadByChannel } from "@/lib/server/chat";
 
 export const dynamic = "force-dynamic";
 
@@ -18,7 +18,7 @@ export async function GET(req: Request) {
   if (!can(user.access, "messages.use")) return NextResponse.json({ error: "Keine Berechtigung" }, { status: 403 });
   const url = new URL(req.url);
   const channelId = url.searchParams.get("channel") ?? "";
-  const channel = channelId ? await db.chatChannel.findFirst({ where: { id: channelId, archived: false }, select: { id: true } }) : null;
+  const channel = channelId ? await findVisibleChannel(channelId, user.id) : null;
   if (!channel) return NextResponse.json({ error: "Kanal nicht gefunden" }, { status: 404 });
 
   const now = new Date();

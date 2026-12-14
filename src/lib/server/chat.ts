@@ -1,6 +1,13 @@
 import "server-only";
 import { db } from "./db";
 import { displayName } from "@/lib/format";
+import { visibleChannels } from "@/lib/chat";
+
+export { visibleChannels };
+
+
+/** Kanal nur liefern, wenn der Nutzer ihn sehen darf. */
+export const findVisibleChannel = (id: string, userId: string) => db.chatChannel.findFirst({ where: { id, ...visibleChannels(userId) } });
 
 export const chatInclude = { author: { select: { id: true, username: true, firstName: true, lastName: true, avatarPath: true, role: { select: { color: true, name: true } } } } } as const;
 type Row = Awaited<ReturnType<typeof loadRows>>[number];
@@ -36,7 +43,7 @@ export async function changesSince(channelId: string, since: Date) {
 /** Ungelesene Nachrichten pro Kanal (eigene zählen nicht). Ohne Lesestand gilt das Kontoalter als Start. */
 export async function unreadByChannel(userId: string) {
   const [channels, reads, user] = await Promise.all([
-    db.chatChannel.findMany({ where: { archived: false }, select: { id: true } }),
+    db.chatChannel.findMany({ where: visibleChannels(userId), select: { id: true } }),
     db.chatRead.findMany({ where: { userId } }),
     db.user.findUnique({ where: { id: userId }, select: { createdAt: true } }),
   ]);

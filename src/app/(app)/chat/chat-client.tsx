@@ -4,11 +4,11 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } fr
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
-import { Archive, Hash, Loader2, Pencil, Plus, SendHorizontal, Trash2, X } from "lucide-react";
+import { Archive, Hash, Loader2, Lock, Pencil, Plus, SendHorizontal, Trash2, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
-import { ConfirmButton, FormDialog, FormRow } from "@/components/common/form";
+import { ConfirmButton } from "@/components/common/form";
+import { ChannelDialog, type TeamUser } from "./channel-dialog";
 import { useAction } from "@/components/common/use-action";
 import { UserAvatar } from "@/components/common/user-avatar";
 import { CHAT_MAX, chatParts } from "@/lib/chat";
@@ -17,7 +17,7 @@ import { cn } from "@/lib/utils";
 import type { ChatMsg } from "@/lib/server/chat";
 import { archiveChannel, createChannel, deleteChat, editChat, sendChat, updateChannel } from "./actions";
 
-type Channel = { id: string; name: string; description: string | null };
+type Channel = { id: string; name: string; description: string | null; private: boolean; memberCount: number; memberIds: string[] };
 const POLL_MS = 3000;
 
 function Body({ text, me }: { text: string; me: string }) {
@@ -36,8 +36,8 @@ function Body({ text, me }: { text: string; me: string }) {
   );
 }
 
-export function ChatClient({ me, canManage, channels, activeId, initial, initialUnread, usernames }: {
-  me: string; canManage: boolean; channels: Channel[]; activeId: string; initial: ChatMsg[]; initialUnread: Record<string, number>; usernames: string[];
+export function ChatClient({ me, canManage, channels, activeId, initial, initialUnread, usernames, team }: {
+  me: string; canManage: boolean; channels: Channel[]; activeId: string; initial: ChatMsg[]; initialUnread: Record<string, number>; usernames: string[]; team: TeamUser[];
 }) {
   const router = useRouter();
   const { run, pending } = useAction();
@@ -146,7 +146,7 @@ export function ChatClient({ me, canManage, channels, activeId, initial, initial
             const n = c.id === activeId ? 0 : unread[c.id] ?? 0;
             return (
               <Link key={c.id} href={`/chat?c=${c.id}`} className={cn("flex shrink-0 items-center gap-2 rounded-lg px-2.5 py-1.5 text-sm", c.id === activeId ? "bg-white/[0.08] text-foreground" : "text-muted-foreground hover:bg-white/[0.04] hover:text-foreground", n > 0 && "font-semibold text-foreground")}>
-                <Hash className="size-4 shrink-0 opacity-60" /> <span className="truncate">{c.name}</span>
+                {c.private ? <Lock className="size-4 shrink-0 opacity-60" aria-label="Privat" /> : <Hash className="size-4 shrink-0 opacity-60" />} <span className="truncate">{c.name}</span>
                 {n > 0 && <span className="ml-auto rounded-full bg-white px-1.5 text-[11px] font-semibold text-black">{n > 99 ? "99+" : n}</span>}
               </Link>
             );
@@ -156,15 +156,20 @@ export function ChatClient({ me, canManage, channels, activeId, initial, initial
 
       <section className="nx-card flex min-h-0 flex-col overflow-hidden">
         <header className="flex items-center gap-3 border-b px-4 py-3">
-          <Hash className="size-5 text-muted-foreground" />
+          {active.private ? <Lock className="size-5 text-muted-foreground" /> : <Hash className="size-5 text-muted-foreground" />}
           <div className="min-w-0 flex-1">
             <h2 className="truncate font-medium">{active.name}</h2>
-            {active.description && <p className="truncate text-xs text-muted-foreground">{active.description}</p>}
+            {(active.private || active.description) && (
+              <p className="truncate text-xs text-muted-foreground">
+                {active.private && <>Privat · {active.memberCount} {active.memberCount === 1 ? "Mitglied" : "Mitglieder"}{active.description ? " · " : ""}</>}
+                {active.description}
+              </p>
+            )}
           </div>
           {canManage && (
             <div className="flex gap-1">
               <Button size="icon-sm" variant="ghost" aria-label="Kanal bearbeiten" onClick={() => setDialog("edit")}><Pencil /></Button>
-              {channels.length > 1 && (
+              {(active.private || channels.filter((c) => !c.private).length > 1) && (
                 <ConfirmButton size="icon-sm" variant="ghost" aria-label="Kanal entfernen" title={`#${active.name} entfernen?`} description="Der Kanal verschwindet für alle. Nachrichten bleiben in der Datenbank erhalten."
                   onConfirm={() => run(() => archiveChannel({ id: active.id }), { onSuccess: () => router.push("/chat") })}><Archive /></ConfirmButton>
               )}
@@ -243,15 +248,19 @@ export function ChatClient({ me, canManage, channels, activeId, initial, initial
         </div>
       </section>
 
-      <FormDialog open={dialog !== null} onOpenChange={(o) => !o && setDialog(null)} title={dialog === "new" ? "Neuer Kanal" : `#${active.name} bearbeiten`} pending={pending}
-        onSubmit={(fd) => {
-          const input = { name: String(fd.get("name") ?? ""), description: String(fd.get("description") ?? "") };
-          if (dialog === "new") run(() => createChannel(input), { onSuccess: (r) => { setDialog(null); if (r.ok && r.data) router.push(`/chat?c=${r.data}`); } });
-          else run(() => updateChannel({ id: active.id, ...input }), { onSuccess: () => setDialog(null) });
-        }}>
-        <FormRow label="Name" htmlFor="ch-name"><Input id="ch-name" name="name" required maxLength={40} defaultValue={dialog === "edit" ? active.name : ""} placeholder="z. B. support-team" /></FormRow>
-        <FormRow label="Beschreibung" htmlFor="ch-desc"><Input id="ch-desc" name="description" maxLength={200} defaultValue={dialog === "edit" ? active.description ?? "" : ""} /></FormRow>
-      </FormDialog>
+      {dialog && (
+        <ChannelDialog
+          key={dialog + active.id} open onOpenChange={(o) => !o && setDialog(null)} pending={pending} team={team} me={me}
+          title={dialog === "new" ? "Neuer Kanal" : `#${active.name} bearbeiten`}
+          initial={dialog === "edit"
+            ? { name: active.name, description: active.description ?? "", private: active.private, memberIds: active.memberIds }
+            : { name: "", description: "", private: false, memberIds: [] }}
+          onSubmit={(input) => {
+            if (dialog === "new") run(() => createChannel(input), { onSuccess: (r) => { setDialog(null); if (r.ok && r.data) router.push(`/chat?c=${r.data}`); } });
+            else run(() => updateChannel({ id: active.id, ...input }), { onSuccess: () => { setDialog(null); router.refresh(); } });
+          }}
+        />
+      )}
       {editing && <button type="button" className="sr-only" onClick={() => setEditing(null)}><X /> Bearbeiten abbrechen</button>}
     </div>
   );

@@ -33,3 +33,6 @@ export function chatParts(body: string): ChatPart[] {
   if (last < body.length) out.push({ t: "text", v: body.slice(last) });
   return out;
 }
+
+/** Kanäle, die ein Nutzer sehen darf: alle öffentlichen + private, in denen er Mitglied ist (Prisma-Filter). */
+export const visibleChannels = (userId: string) => ({ archived: false, OR: [{ private: false }, { members: { some: { userId } } }] });

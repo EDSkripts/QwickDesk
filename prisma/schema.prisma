@@ -216,6 +216,7 @@ model User {
   messagesReceived      InternalMessage[]    @relation("MessageRecipient")
   chatMessages          ChatMessage[]
   chatReads             ChatRead[]
+  chatMemberships       ChatMember[]
   documents             Document[]
   attachments           Attachment[]
   notifications         Notification[]
@@ -1291,9 +1292,24 @@ model ChatChannel {
   description String?       @db.Text
   position    Int           @default(0)
   archived    Boolean       @default(false)
+  /// Privat: nur die Mitglieder in ChatMember sehen den Kanal
+  private     Boolean       @default(false)
   createdAt   DateTime      @default(now())
   messages    ChatMessage[]
   reads       ChatRead[]
+  members     ChatMember[]
+}
+
+/// Mitglieder eines privaten Chat-Kanals
+model ChatMember {
+  channelId String
+  channel   ChatChannel @relation(fields: [channelId], references: [id], onDelete: Cascade)
+  userId    String
+  user      User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  addedAt   DateTime    @default(now())
+
+  @@id([channelId, userId])
+  @@index([userId])
 }
 
 model ChatMessage {

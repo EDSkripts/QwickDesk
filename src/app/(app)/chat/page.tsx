@@ -2,7 +2,8 @@ import type { Metadata } from "next";
 import { requirePermission, hasPerm } from "@/lib/auth/dal";
 import { db } from "@/lib/server/db";
 import { PageHeader } from "@/components/common/page";
-import { recentMessages, unreadByChannel } from "@/lib/server/chat";
+import { recentMessages, unreadByChannel, visibleChannels } from "@/lib/server/chat";
+import { displayName } from "@/lib/format";
 import { sp, type PageArgs } from "@/lib/types";
 import { ChatClient } from "./chat-client";
 
@@ -12,13 +13,23 @@ export const dynamic = "force-dynamic";
 export default async function ChatPage({ searchParams }: PageArgs) {
   const user = await requirePermission("messages.use");
   const params = await searchParams;
-  let channels = await db.chatChannel.findMany({ where: { archived: false }, orderBy: [{ position: "asc" }, { createdAt: "asc" }] });
-  if (!channels.length) channels = [await db.chatChannel.create({ data: { name: "Allgemein", description: "Austausch im ganzen Team" } })];
+  const canManage = hasPerm(user, "team.manage");
+  const load = () => db.chatChannel.findMany({
+    where: visibleChannels(user.id), orderBy: [{ position: "asc" }, { createdAt: "asc" }],
+    include: { members: { select: { userId: true } } },
+  });
+  let channels = await load();
+  // Es gibt immer mindestens einen Kanal für das ganze Team
+  if (!(await db.chatChannel.count({ where: { archived: false, private: false } }))) {
+    await db.chatChannel.create({ data: { name: "Allgemein", description: "Austausch im ganzen Team" } });
+    channels = await load();
+  }
   const active = channels.find((c) => c.id === sp(params, "c")) ?? channels[0];
+  const memberSet = new Set(active.members.map((m) => m.userId));
   const [messages, unread, team] = await Promise.all([
     recentMessages(active.id),
     unreadByChannel(user.id),
-    db.user.findMany({ where: { status: "ACTIVE" }, select: { username: true }, orderBy: { username: "asc" } }),
+    db.user.findMany({ where: { status: "ACTIVE" }, select: { id: true, username: true, firstName: true, lastName: true }, orderBy: { username: "asc" } }),
   ]);
   return (
     <>
@@ -26,12 +37,17 @@ export default async function ChatPage({ searchParams }: PageArgs) {
       <ChatClient
         key={active.id}
         me={user.id}
-        canManage={hasPerm(user, "team.manage")}
-        channels={channels.map((c) => ({ id: c.id, name: c.name, description: c.description }))}
+        canManage={canManage}
+        channels={channels.map((c) => ({
+          id: c.id, name: c.name, description: c.description, private: c.private, memberCount: c.members.length,
+          // Mitgliederliste nur für Verwalter (zum Bearbeiten)
+          memberIds: canManage ? c.members.map((m) => m.userId) : [],
+        }))}
+        team={canManage ? team.map((t) => ({ id: t.id, name: displayName(t), username: t.username })) : []}
         activeId={active.id}
         initial={messages}
         initialUnread={unread}
-        usernames={team.map((t) => t.username)}
+        usernames={(active.private ? team.filter((t) => memberSet.has(t.id)) : team).map((t) => t.username)}
       />
     </>
   );
