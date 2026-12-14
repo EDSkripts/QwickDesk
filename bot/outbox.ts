@@ -5,6 +5,7 @@ import { backoffMs } from "@/lib/server/reporting";
 import { reloadSettings } from "./context";
 import * as tickets from "./tickets";
 import * as apps from "./applications";
+import * as ai from "./modules/ai";
 import * as sync from "./sync";
 import { reloadModuleState } from "./modules/state";
 import * as rr from "./modules/reaction-roles";
@@ -39,7 +40,10 @@ const HANDLERS: Record<string, (p: P) => Promise<string | void>> = {
   "ticket.participant": async (p) => { await tickets.updateParticipant(String(p.ticketId), String(p.discordId), p.mode === "remove" ? "remove" : "add"); },
   "ticket.transcript": async (p) => { await tickets.postTranscriptRequest(String(p.ticketId), String(p.requestedBy ?? "Dashboard")); },
   "ticket.delete_channel": async (p) => { await tickets.deleteChannel(String(p.channelId)); },
-  "application.created": async (p) => apps.postApplication(String(p.applicationId)),
+  "application.created": async (p) => {
+    void ai.onApplicationCreated(String(p.applicationId)).catch((e) => recordError("bot", e, "KI-Nachricht an Bewerber"));
+    return apps.postApplication(String(p.applicationId));
+  },
   "application.status": async (p) => apps.onStatusChanged(p as never),
   "application.delete_message": async (p) => { await apps.deleteApplicationMessage(String(p.channelId), String(p.messageId)); },
   "event.notify": async (p) => sync.notifyEvent(p as never),

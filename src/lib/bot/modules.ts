@@ -175,6 +175,14 @@ export const statsChannelsSchema = z.object({
     channelId: id,
     template: z.string().min(1).max(90),
   })).max(10).default([]),
+  /** Rollenzähler: Mitglieder mit einer Rolle zählen – höchstens 8, einer pro Rolle */
+  roleCounters: z.array(z.object({
+    id: uid,
+    channelId: id,
+    roleId: id,
+    template: z.string().min(1).max(90).default("{role}: {count}"),
+  })).max(8).default([])
+    .refine((list) => new Set(list.map((r) => r.roleId)).size === list.length, "Pro Rolle ist nur ein Rollenzähler möglich"),
 });
 
 export const tempChannelsSchema = z.object({
@@ -376,6 +384,8 @@ export const AI_MODELS = {
   "claude-haiku-5-5": { label: "Claude Haiku 5.5 (am günstigsten)", input: 0.1, output: 0.5, cacheRead: 0.01 },
 } as const;
 export type AiModel = keyof typeof AI_MODELS;
+export const DEFAULT_LOCAL_MODEL = "qwen2.5:7b-instruct";
+export const DEFAULT_EMBED_MODEL = "bge-m3";
 
 export const aiSchema = z.object({
   name: text(60, "Maavim-Modding-Bot"),
@@ -393,7 +403,45 @@ export const aiSchema = z.object({
   cooldownSec: z.number().int().min(0).max(600).default(15),
   dailyLimit: z.number().int().min(0).max(1000).default(30),
   maxAnswerChars: z.number().int().min(200).max(4000).default(1800),
+
+  // ── Eigene KI (lokales Modell über Ollama) ──
+  /** claude = Claude-API, local = eigenes Modell auf dem Server */
+  provider: z.enum(["claude", "local"]).default("claude"),
+  localModel: z.string().trim().min(1).max(100).regex(/^[\w.:/-]+$/).default(DEFAULT_LOCAL_MODEL),
+  embedModel: z.string().trim().min(1).max(100).regex(/^[\w.:/-]+$/).default(DEFAULT_EMBED_MODEL),
+  /** Kontextfenster in Tokens – größer = mehr Wissen pro Frage, aber langsamer und mehr RAM */
+  numCtx: z.number().int().min(1024).max(32768).default(4096),
+  temperature: z.number().min(0).max(1.5).default(0.3),
+  localTimeoutSec: z.number().int().min(15).max(600).default(180),
+  /** Wie viele passende Wissens-Abschnitte pro Frage mitgeschickt werden */
+  knowledgeChunks: z.number().int().min(1).max(12).default(5),
+  /** Wenn das eigene Modell ausfällt: Frage an Claude weitergeben (braucht API-Schlüssel) */
+  fallbackToClaude: z.boolean().default(false),
+
+  // ── Tickets: KI liest mit und antwortet dem Ersteller ──
+  ticketReply: z.boolean().default(false),
+  /** Ticket-Kategorien (IDs aus NEXORA), leer = alle */
+  ticketCategoryIds: z.array(z.string().min(1).max(40)).max(50).default([]),
+  /** Höchstens so viele KI-Antworten pro Ticket */
+  ticketMaxReplies: z.number().int().min(1).max(20).default(5),
+
+  // ── Bewerbungen: KI antwortet dem Bewerber per Direktnachricht ──
+  applicationDm: z.boolean().default(false),
+  /** Bewerber dürfen dem Bot per DM Fragen zu Ablauf und Stand ihrer Bewerbung stellen */
+  applicationDmReplies: z.boolean().default(false),
 });
+
+/** Vorschläge im Dashboard; Ollama-Namen (ollama.com/library). Klein genug für einen VPS ohne Grafikkarte. */
+export const LOCAL_MODELS = [
+  { id: "qwen2.5:7b-instruct", label: "Qwen 2.5 7B (empfohlen, gutes Deutsch, ~5 GB RAM)", ramGb: 5 },
+  { id: "llama3.1:8b", label: "Llama 3.1 8B (~5,5 GB RAM)", ramGb: 5.5 },
+  { id: "qwen2.5:3b-instruct", label: "Qwen 2.5 3B (schneller, einfacher, ~2,5 GB RAM)", ramGb: 2.5 },
+  { id: "llama3.2:3b", label: "Llama 3.2 3B (schneller, einfacher, ~2,5 GB RAM)", ramGb: 2.5 },
+] as const;
+export const EMBED_MODELS = [
+  { id: "bge-m3", label: "BGE-M3 (mehrsprachig, empfohlen, ~1,2 GB)" },
+  { id: "nomic-embed-text", label: "Nomic Embed (klein, eher Englisch, ~0,3 GB)" },
+] as const;
 
 // ───────────── Katalog ─────────────
 
@@ -443,4 +491,20 @@ export function fillTemplate(tpl: string, vars: Record<string, string | number |
   return tpl.replace(/\{(\w+)\}/g, (m, k: string) => (vars[k] === undefined || vars[k] === null ? m : String(vars[k])));
 }
 
-export const STAT_PLACEHOLDERS = ["members", "humans", "bots", "boosts", "channels", "roles", "openTickets", "team"] as const;
+export const STAT_PLACEHOLDERS = ["members", "humans", "bots", "online", "onlinePeak", "boosts", "textChannels", "voiceChannels", "channels", "roles", "openTickets", "team"] as const;
+
+/** Standard-Zähler zur Auswahl im Dashboard (Vorlage wird in den Kanalnamen geschrieben). */
+export const STAT_PRESETS = [
+  { key: "members", label: "Mitglieder", template: "👥 Mitglieder: {members}" },
+  { key: "humans", label: "Menschen", template: "🧑 Menschen: {humans}" },
+  { key: "bots", label: "Bots", template: "🤖 Bots: {bots}" },
+  { key: "online", label: "Online-Mitglieder", template: "🟢 Online: {online}" },
+  { key: "onlinePeak", label: "Online-Höchstwert", template: "📈 Online-Rekord: {onlinePeak}" },
+  { key: "boosts", label: "Boosts", template: "🚀 Boosts: {boosts}" },
+  { key: "textChannels", label: "Textkanäle", template: "💬 Textkanäle: {textChannels}" },
+  { key: "voiceChannels", label: "Sprachkanäle", template: "🔊 Sprachkanäle: {voiceChannels}" },
+  { key: "channels", label: "Kanäle insgesamt", template: "📁 Kanäle: {channels}" },
+  { key: "roles", label: "Rollen insgesamt", template: "🏷️ Rollen: {roles}" },
+  { key: "openTickets", label: "Offene Tickets", template: "🎫 Offene Tickets: {openTickets}" },
+  { key: "team", label: "Teammitglieder", template: "🛡️ Team: {team}" },
+] as const;
