@@ -65,6 +65,7 @@ export function useModuleConfig<T extends Record<string, unknown>>(key: ModuleKe
 
 const PUBLISH_DEFAULT = "Speichert und schickt die Einstellungen sofort an den Bot.";
 const PUBLISH_HINT: Partial<Record<ModuleKey, string>> = {
+  music: "Speichert – der Musik-Bot übernimmt Kanal und Playlist innerhalb von 15 Sekunden.",
   captcha: "Speichert und postet bzw. aktualisiert die Verifizierungs-Nachricht im gewählten Kanal.",
   reviews: "Speichert und postet bzw. aktualisiert das Bewertungs-Panel im gewählten Kanal.",
   honeypot: "Speichert und postet den Warnhinweis im Fallen-Kanal (neu, falls er gelöscht wurde).",
@@ -240,7 +241,7 @@ export function ColorField({ label, value, onChange }: { label: string; value: s
 
 // ───────────── Dateien (Bilder / Audio) ─────────────
 
-export function AssetUpload({ kind, onUploaded, label }: { kind: "image" | "audio"; onUploaded?: (a: Asset) => void; label?: string }) {
+export function AssetUpload({ kind, onUploaded, label }: { kind: "image" | "audio" | "music"; onUploaded?: (a: Asset) => void; label?: string }) {
   const router = useRouter();
   const [busy, setBusy] = useState(false);
   const input = useRef<HTMLInputElement>(null);
@@ -266,7 +267,7 @@ export function AssetUpload({ kind, onUploaded, label }: { kind: "image" | "audi
   };
   return (
     <>
-      <input ref={input} type="file" hidden multiple={kind === "audio"} accept={kind === "audio" ? "audio/mpeg,audio/ogg,audio/wav" : "image/png,image/jpeg,image/webp,image/gif"} onChange={(e) => upload(e.target.files)} />
+      <input ref={input} type="file" hidden multiple={kind !== "image"} accept={kind !== "image" ? "audio/mpeg,audio/ogg,audio/wav" : "image/png,image/jpeg,image/webp,image/gif"} onChange={(e) => upload(e.target.files)} />
       <Button type="button" variant="secondary" size="sm" disabled={busy} onClick={() => input.current?.click()}>
         {busy ? <Loader2 className="animate-spin" /> : kind === "audio" ? <Upload /> : <ImagePlus />} {label ?? (kind === "audio" ? "Audio hochladen" : "Bild hochladen")}
       </Button>

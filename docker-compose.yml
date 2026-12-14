@@ -65,6 +65,11 @@ services:
     <<: *app
     command: ["npm", "run", "worker"]
 
+  # Separater Musik-Bot (eigenes Bot-Konto, Token im Dashboard unter Bot → Musik-Bot)
+  music:
+    <<: *app
+    command: ["npm", "run", "music"]
+
 volumes:
   dbdata:
   uploads:

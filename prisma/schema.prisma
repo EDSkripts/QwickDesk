@@ -925,6 +925,8 @@ model DiscordSettings {
   guildId               String?   @db.Text
   /// AES-256-GCM verschlüsselt (APP_ENCRYPTION_KEY). Wird nie an den Client gesendet.
   botTokenEnc           String?   @db.Text
+  /// Token des separaten Musik-Bots (verschlüsselt)
+  musicBotTokenEnc      String?   @db.Text
   clientId              String?   @db.Text
   ticketCategoryId      String?   @db.Text
   ticketLogChannelId    String?   @db.Text

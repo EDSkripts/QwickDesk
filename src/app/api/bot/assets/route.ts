@@ -22,17 +22,18 @@ export async function POST(req: NextRequest) {
 
   const form = await req.formData();
   const file = form.get("file");
-  const kind = form.get("kind") === "audio" ? "audio" : "image";
+  const k = form.get("kind");
+  const kind = k === "audio" || k === "music" ? k : "image";
   if (!(file instanceof File)) return NextResponse.json({ error: "Keine Datei" }, { status: 400 });
 
   try {
-    const stored = await storeFile(file, kind === "audio" ? { audioOnly: true, maxBytes: 25 * 1024 * 1024 } : { imagesOnly: true, maxBytes: 8 * 1024 * 1024 });
+    const stored = await storeFile(file, kind !== "image" ? { audioOnly: true, maxBytes: 25 * 1024 * 1024 } : { imagesOnly: true, maxBytes: 8 * 1024 * 1024 });
     const asset = await db.botAsset.create({
       data: { kind, name: stored.filename, mime: stored.mimeType, size: stored.size, storagePath: stored.storagePath, uploadedById: user.id },
     });
     await recordEvent({
       type: "bot_asset_uploaded", category: "bot", module: "Bot-Einstellungen", actor: { id: user.id, label: user.displayName }, source: "WEB", report: false,
-      summary: `${kind === "audio" ? "Audiodatei" : "Bild"} „${stored.filename}“ für den Bot hochgeladen`,
+      summary: `${kind === "music" ? "Musiktitel" : kind === "audio" ? "Audiodatei" : "Bild"} „${stored.filename}“ für den Bot hochgeladen`,
       audit: { action: "upload", entityType: "BotAsset", entityId: asset.id, newValue: { name: stored.filename, size: stored.size, kind } },
     });
     return NextResponse.json({ id: asset.id, name: asset.name, kind: asset.kind, size: asset.size });

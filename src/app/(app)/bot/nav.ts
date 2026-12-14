@@ -21,6 +21,7 @@ export const MODULE_ROUTES: Record<ModuleKey, string> = {
   honeypot: "/bot/honeypot",
   restrictedChannels: "/bot/restricted-channels",
   ai: "/bot/ai",
+  music: "/music",
 };
 
 export const CORE_ROUTES = [

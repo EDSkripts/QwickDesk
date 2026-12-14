@@ -25,6 +25,7 @@ export async function publishModule(key: string): Promise<string> {
     case "honeypot": return `${DONE} · ${await honeypot.ensureWarning(true)}`;
     case "suggestions": return `${DONE} · Anleitung im Vorschlagskanal ${await suggestions.publishGuide(true)}`;
     case "statsChannels": await stats.tick(true); return `${DONE} · Statistik-Kanäle aktualisiert`;
+    case "music": return "Gespeichert – der Musik-Bot übernimmt Kanal und Playlist innerhalb von 15 Sekunden.";
     default: return `${DONE} – der Bot arbeitet ab sofort damit`;
   }
 }

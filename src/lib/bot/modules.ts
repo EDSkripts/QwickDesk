@@ -240,6 +240,21 @@ export const waitingRoomSchema = z.object({
   closedDmMessage: text(500, "Unser Support ist gerade nicht besetzt – wir sind {next} wieder für dich da. Du kannst gern warten oder ein Ticket eröffnen. 🌙"),
 });
 
+export const musicSchema = z.object({
+  voiceChannelId: optId,
+  playlist: z.array(z.string()).max(100).default([]),
+  volume: z.number().int().min(1).max(100).default(40),
+  shuffle: z.boolean().default(true),
+  /** nur spielen, wenn jemand im Kanal ist – spart Ressourcen */
+  onlyWithListeners: z.boolean().default(true),
+  /** Status des Musik-Bots: zeigt den aktuellen Titel */
+  showNowPlaying: z.boolean().default(true),
+  /** „Jetzt läuft“ mit Überspringen-Knopf im Chat des Sprachkanals */
+  announceInChat: z.boolean().default(true),
+  /** Wer überspringen darf (leer = jeder, der im Kanal ist) */
+  skipRoleIds: ids,
+});
+
 export const captchaSchema = z.object({
   verifyChannelId: optId,
   verifiedRoleId: optId,
@@ -386,11 +401,14 @@ export const MODULES = {
   restrictedChannels: { label: "Eingeschränkte Kanäle", icon: "ImagePlay", description: "Kanäle nur für Bilder, Videos oder Befehle – alles andere löscht der Bot automatisch.", schema: restrictedChannelsSchema },
   honeypot: { label: "Honeypot-Moderator", icon: "Bug", description: "Fallen-Kanal für Spam-Bots: Wer dort schreibt, wird automatisch entfernt.", schema: honeypotSchema },
   ai: { label: "KI-Assistent", icon: "Sparkles", description: "Beantwortet Fragen im Discord mit eurem Wissen und optional mit Websuche.", schema: aiSchema },
+  music: { label: "Musik-Bot", icon: "Music", description: "Separater Bot, der in einem Sprachkanal eure Playlist in Dauerschleife spielt.", schema: musicSchema },
   captcha: { label: "Captcha-Verifizierung", icon: "ScanFace", description: "Neue Mitglieder bestätigen per Bild-Captcha, dass sie Menschen sind.", schema: captchaSchema },
 } as const;
 
 export type ModuleKey = keyof typeof MODULES;
 export const MODULE_KEYS = Object.keys(MODULES) as ModuleKey[];
+/** Module des Haupt-Bots (der Musik-Bot hat einen eigenen Bereich im Dashboard). */
+export const BOT_MODULE_KEYS = MODULE_KEYS.filter((k) => k !== "music");
 export type ModuleConfig<K extends ModuleKey> = z.output<(typeof MODULES)[K]["schema"]>;
 
 export function isModuleKey(v: string): v is ModuleKey {

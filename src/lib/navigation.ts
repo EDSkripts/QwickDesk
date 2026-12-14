@@ -55,6 +55,10 @@ export const NAVIGATION: NavSection[] = [
     ],
   },
   {
+    title: "Musik",
+    items: [{ label: "Musik-Bot", href: "/music", icon: "Music", perm: "bot.configure" }],
+  },
+  {
     title: "Analytics",
     items: [
       { label: "Teamstatistiken", href: "/analytics?tab=team", icon: "ChartPie", perm: "analytics.view" },

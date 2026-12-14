@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { db } from "@/lib/server/db";
-import { MODULES, MODULE_KEYS } from "@/lib/bot/modules";
+import { MODULES, BOT_MODULE_KEYS as MODULE_KEYS } from "@/lib/bot/modules";
 import { loadModuleStates } from "@/lib/server/bot-modules";
 import { nowMs } from "@/lib/time";
 import { fmtRelative } from "@/lib/format";

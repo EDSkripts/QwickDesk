@@ -136,7 +136,7 @@ export function WaitingRoomEditor({ initial, channels, roles, audio, waiting, st
   );
 }
 
-function PlaylistBox({ title, hint, empty, list, audio, onChange, disabled }: {
+export function PlaylistBox({ title, hint, empty, list, audio, onChange, disabled }: {
   title: string; hint: string; empty: string; list: string[]; audio: Asset[]; onChange: (ids: string[]) => void; disabled?: boolean;
 }) {
   const inList = list.filter((id) => audio.some((a) => a.id === id));

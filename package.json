@@ -17,6 +17,7 @@
     "db:studio": "prisma studio",
     "bot": "tsx bot/index.ts",
     "worker": "tsx worker/index.ts",
+    "music": "tsx music/index.ts",
     "bot:deploy-commands": "tsx bot/deploy-commands.ts",
     "report:progress": "tsx scripts/progress-report.ts",
     "screenshots": "tsx scripts/screenshots.ts",
