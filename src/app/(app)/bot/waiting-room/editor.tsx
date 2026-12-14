@@ -136,11 +136,20 @@ export function WaitingRoomEditor({ initial, channels, roles, audio, waiting, st
   );
 }
 
-export function PlaylistBox({ title, hint, empty, list, audio, onChange, disabled }: {
+/** Kleines YouTube-Symbol für Link-Einträge */
+function YouTubeIcon() {
+  return <svg viewBox="0 0 24 24" aria-label="YouTube" className="size-4 shrink-0 text-[#ff3b30]" fill="currentColor"><path d="M23 7.2a3 3 0 0 0-2.1-2.1C19 4.6 12 4.6 12 4.6s-7 0-8.9.5A3 3 0 0 0 1 7.2 31 31 0 0 0 .5 12a31 31 0 0 0 .5 4.8 3 3 0 0 0 2.1 2.1c1.9.5 8.9.5 8.9.5s7 0 8.9-.5a3 3 0 0 0 2.1-2.1 31 31 0 0 0 .5-4.8 31 31 0 0 0-.5-4.8ZM9.7 15.1V8.9l5.8 3.1-5.8 3.1Z" /></svg>;
+}
+
+export function PlaylistBox({ title, hint, empty, list, audio, onChange, disabled, links, children }: {
   title: string; hint: string; empty: string; list: string[]; audio: Asset[]; onChange: (ids: string[]) => void; disabled?: boolean;
+  /** Musik-Bot: YouTube-Links in der Liste erlauben (Link → bekannter Titel) */
+  links?: Record<string, string>;
+  children?: React.ReactNode;
 }) {
-  const inList = list.filter((id) => audio.some((a) => a.id === id));
-  const name = (id: string) => audio.find((a) => a.id === id)?.name ?? id;
+  const isLink = (id: string) => !!links && id.startsWith("https://");
+  const inList = list.filter((id) => isLink(id) || audio.some((a) => a.id === id));
+  const name = (id: string) => (isLink(id) ? links?.[id] ?? id : audio.find((a) => a.id === id)?.name ?? id);
   const move = (i: number, d: -1 | 1) => {
     const next = [...inList];
     [next[i], next[i + d]] = [next[i + d], next[i]];
@@ -159,11 +168,12 @@ export function PlaylistBox({ title, hint, empty, list, audio, onChange, disable
         </DropdownMenu>
       </div>
       <p className="mb-2 text-xs text-muted-foreground">{disabled ? "Erst Öffnungszeiten einstellen, dann wird diese Playlist genutzt." : hint}</p>
+      {children}
       {inList.length === 0 ? <p className="rounded-lg border border-dashed px-3 py-3 text-sm text-muted-foreground">{empty}</p> : (
         <ol className="space-y-1.5">
           {inList.map((id, i) => (
             <li key={id} className="flex items-center justify-between gap-2 rounded-lg border px-3 py-1.5 text-sm">
-              <span className="flex min-w-0 items-center gap-2"><AudioIcon /><span className="truncate">{i + 1}. {name(id)}</span></span>
+              <span className="flex min-w-0 items-center gap-2">{isLink(id) ? <YouTubeIcon /> : <AudioIcon />}<span className="truncate" title={isLink(id) ? id : undefined}>{i + 1}. {name(id)}</span></span>
               <span className="flex shrink-0">
                 <Button size="icon-sm" variant="ghost" aria-label="Nach oben" disabled={disabled || i === 0} onClick={() => move(i, -1)}><ArrowUp /></Button>
                 <Button size="icon-sm" variant="ghost" aria-label="Nach unten" disabled={disabled || i === inList.length - 1} onClick={() => move(i, 1)}><ArrowDown /></Button>

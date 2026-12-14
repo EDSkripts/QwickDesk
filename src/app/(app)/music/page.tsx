@@ -24,14 +24,16 @@ function isFresh(d: Date | null | undefined) {
 
 export default async function MusicPage() {
   await requirePermission("bot.configure");
-  const [m, { channels, roles }, audio, ds, st, np] = await Promise.all([
+  const [m, { channels, roles }, audio, ds, st, np, titles] = await Promise.all([
     loadModule("music"),
     loadGuildCache(),
     db.botAsset.findMany({ where: { kind: "music" }, orderBy: { createdAt: "asc" } }),
     db.discordSettings.findUnique({ where: { id: "default" }, select: { musicBotTokenEnc: true, guildId: true } }),
     db.botStatus.findUnique({ where: { id: "music" } }),
     db.setting.findUnique({ where: { key: "botstate:music.nowPlaying" } }),
+    db.setting.findUnique({ where: { key: "botstate:music.titles" } }),
   ]);
+  const linkTitles = Object.fromEntries(Object.entries((titles?.value ?? {}) as Record<string, unknown>).filter((e): e is [string, string] => typeof e[1] === "string"));
   const nowPlaying = np?.value as { title?: string; next?: string | null } | undefined;
   let tokenMasked: string | null = null;
   let botId: string | null = null;
@@ -49,7 +51,7 @@ export default async function MusicPage() {
     <>
       <ModuleHeader moduleKey="music" enabled={m.enabled} />
       <MusicEditor
-        initial={m.config} channels={channels} roles={roles}
+        initial={m.config} channels={channels} roles={roles} linkTitles={linkTitles}
         audio={audio.map((a) => ({ id: a.id, name: a.name, kind: a.kind, size: a.size }))}
         bot={{ tokenMasked, invite, online: !!(fresh && st?.online), tag: st?.botTag ?? null, nowPlaying: fresh && st?.online ? nowPlaying?.title ?? st?.version ?? null : null, next: fresh && st?.online ? nowPlaying?.next ?? null : null, error: st?.lastError ?? null }}
       />

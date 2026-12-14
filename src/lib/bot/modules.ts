@@ -5,6 +5,8 @@
  */
 import { z } from "zod";
 import { defaultSupportHours, supportDaySchema } from "@/lib/support-hours";
+import { isYouTubeEntry, normalizeYouTubeUrl } from "@/lib/youtube";
+import { EXAMPLE_STATION, normalizeStationUrl } from "@/lib/radio";
 
 const id = z.string().regex(/^\d{17,20}$/);
 const optId = z.string().regex(/^\d{17,20}$/).nullable().default(null);
@@ -240,9 +242,23 @@ export const waitingRoomSchema = z.object({
   closedDmMessage: text(500, "Unser Support ist gerade nicht besetzt – wir sind {next} wieder für dich da. Du kannst gern warten oder ein Ticket eröffnen. 🌙"),
 });
 
+/** Playlist-Eintrag des Musik-Bots: ID eines hochgeladenen Titels oder ein YouTube-Link (einheitliche Form). */
+const musicEntry = z.string().max(200).refine(
+  (e) => (e.startsWith("http") ? isYouTubeEntry(e) && normalizeYouTubeUrl(e) === e : /^[a-z0-9]{10,40}$/i.test(e)),
+  "Ungültiger Playlist-Eintrag",
+);
+
+const stationEntry = z.string().max(300).refine((e) => normalizeStationUrl(e) === e, "Ungültiger Radio-Sender");
+
 export const musicSchema = z.object({
   voiceChannelId: optId,
-  playlist: z.array(z.string()).max(100).default([]),
+  /** Was läuft: eigene Playlist oder Radio */
+  source: z.enum(["playlist", "radio"]).default("playlist"),
+  /** Radio-Sender (radio.de-Seite oder direkte Stream-Adresse); „Überspringen“ wechselt zum nächsten Sender */
+  stations: z.array(stationEntry).max(25).default([EXAMPLE_STATION]),
+  /** Lauter/Leiser-Knöpfe unter „Jetzt läuft“ im Chat */
+  volumeInChat: z.boolean().default(true),
+  playlist: z.array(musicEntry).max(200).default([]),
   volume: z.number().int().min(1).max(100).default(40),
   shuffle: z.boolean().default(true),
   /** nur spielen, wenn jemand im Kanal ist – spart Ressourcen */
