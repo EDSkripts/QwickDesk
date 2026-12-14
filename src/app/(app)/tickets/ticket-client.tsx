@@ -17,6 +17,8 @@ import { UserAvatar } from "@/components/common/user-avatar";
 import { LABELS, fmtDateTime, fmtRelative } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { fillTemplate, insertTemplate } from "@/lib/ticket-templates";
+import { insertAt } from "@/lib/emojis";
+import { EmojiPicker } from "@/components/common/emoji-picker";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import Link from "next/link";
 import {
@@ -314,6 +316,12 @@ function Composer({ ticketId, drafts, hasChannel, replyTo, onCancelReply, templa
   const router = useRouter();
   const input = useRef<HTMLTextAreaElement>(null);
   useEffect(() => { if (replyTo) input.current?.focus(); }, [replyTo]);
+  const addEmoji = (emoji: string) => {
+    const el = input.current;
+    const r = insertAt(text, emoji, el?.selectionStart ?? text.length, el?.selectionEnd ?? text.length);
+    setText(r.text);
+    setTimeout(() => { el?.focus(); el?.setSelectionRange(r.cursor, r.cursor); }, 0);
+  };
 
   const upload = async (file: File) => {
     setUploading(true);
@@ -380,6 +388,7 @@ function Composer({ ticketId, drafts, hasChannel, replyTo, onCancelReply, templa
             <DropdownMenuItem asChild><Link href="/tickets/templates" className="text-xs">{canManageTemplates ? "Vorlagen verwalten …" : "Alle Vorlagen ansehen …"}</Link></DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>
+        <EmojiPicker onPick={addEmoji} />
         <label className={cn("inline-flex cursor-pointer items-center gap-1.5 text-xs text-muted-foreground hover:text-foreground", uploading && "pointer-events-none opacity-60")}>
           {uploading ? <Loader2 className="size-3.5 animate-spin" /> : <Paperclip className="size-3.5" />} Anhang
           <input type="file" className="hidden" onChange={(e) => { const f = e.target.files?.[0]; if (f) upload(f); e.target.value = ""; }} />

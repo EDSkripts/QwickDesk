@@ -4,6 +4,8 @@
  */
 export async function register() {
   if (process.env.NEXT_RUNTIME === "nodejs") {
+    const { installDnsResilience } = await import("./lib/server/dns-resilience");
+    installDnsResilience();
     const { startPushDispatcher } = await import("./lib/server/push-dispatcher");
     startPushDispatcher();
   }

@@ -1,6 +1,9 @@
 import "dotenv/config";
+import { installDnsResilience } from "@/lib/server/dns-resilience";
 import { db } from "@/lib/server/db";
 import { recordError, recordEvent, SYSTEM_ACTOR } from "@/lib/server/events";
+
+installDnsResilience(); // DNS-Aussetzer am VPS abfangen
 import { processWebhookQueue } from "@/lib/server/reporting";
 import { enqueueDiscord, notifyUsers } from "@/lib/server/notify";
 import { cleanupRateLimits } from "@/lib/server/rate-limit";
