@@ -19,7 +19,6 @@ import { renderPanel } from "@/lib/bot/panel-data";
 import { supportStatus } from "@/lib/support-hours";
 import { DISCORD_MESSAGE_LIMIT, replyDelivery, webMessageParts } from "@/lib/bot/ticket-message";
 import { createRenameLimiter, ticketChannelName } from "@/lib/bot/ticket-channel-name";
-import * as ai from "./modules/ai";
 
 const MAX_OPEN_PER_USER = 3;
 const STATUS_COLOR: Record<TicketStatus, number> = { OPEN: COLORS.brand, IN_PROGRESS: COLORS.warning, WAITING: COLORS.violet, CLOSED: COLORS.neutral, ARCHIVED: COLORS.neutral };
@@ -138,7 +137,6 @@ export async function onTicketModal(i: ModalSubmitInteraction, categoryId: strin
     });
     const channel = await ensureTicketChannel(ticket.id);
     schedulePanelRefresh();
-    if (channel) ai.onTicketActivity(ticket.id, 2_000);
     const sup = await currentSupport();
     const notice = sup && !sup.open ? outsideNotice(sup) : "";
     if (notice && channel) await channel.send({ embeds: [new EmbedBuilder().setColor(COLORS.warning).setDescription(notice)] }).catch(() => undefined);
@@ -409,7 +407,6 @@ export async function onMessage(message: Message) {
     })),
   });
   await syncTicketChannelName(t.id);
-  if (!staff && message.author.id === t.creatorDiscordId) ai.onTicketActivity(t.id);
 }
 
 export async function onMessageUpdate(message: Message | PartialMessage) {

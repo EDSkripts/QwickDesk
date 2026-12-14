@@ -39,7 +39,6 @@ const client = new Client({
     GatewayIntentBits.Guilds, GatewayIntentBits.GuildMessages, GatewayIntentBits.MessageContent, GatewayIntentBits.GuildMembers,
     GatewayIntentBits.GuildMessageReactions, GatewayIntentBits.GuildModeration, GatewayIntentBits.GuildInvites, GatewayIntentBits.GuildVoiceStates,
     GatewayIntentBits.GuildExpressions, // Emoji-Ereignisse für den Server-Log
-    GatewayIntentBits.DirectMessages, // KI: Bewerber können per DM Fragen zum Ablauf stellen
   ],
   partials: [Partials.Message, Partials.Channel, Partials.Reaction, Partials.User, Partials.GuildMember],
 });
@@ -145,11 +144,6 @@ client.on(Events.MessageCreate, (m) => {
     if (await automations.onMessage(m)) return;
     await ai.onMessage(m).catch((e) => recordError("bot", e, "KI-Assistent"));
   })().catch((e) => recordError("bot", e, "Nachrichten-Module"));
-});
-// Direktnachrichten an den Bot (KI für Bewerber)
-client.on(Events.MessageCreate, (m) => {
-  if (m.inGuild() || m.author.bot) return;
-  void ai.onDirectMessage(m).catch((e) => recordError("bot", e, "KI-Direktnachricht"));
 });
 client.on(Events.MessageUpdate, (o, m) => {
   void tickets.onMessageUpdate(m).catch((e) => recordError("bot", e, "Ticket-Nachricht aktualisieren"));
