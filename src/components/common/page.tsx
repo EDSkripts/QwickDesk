@@ -68,11 +68,11 @@ export function EmptyState({ icon: Icon, title, description, action }: { icon?: 
 
 const TONES = {
   neutral: "bg-white/[0.06] text-foreground/80 border-white/10",
-  brand: "bg-brand/12 text-[#8db4ff] border-brand/25",
+  brand: "mv-accent border-transparent",
   success: "bg-success/12 text-success border-success/25",
   warning: "bg-warning/12 text-warning border-warning/25",
   danger: "bg-destructive/12 text-destructive border-destructive/25",
-  violet: "bg-violet-500/12 text-violet-300 border-violet-400/25",
+  violet: "bg-white/[0.1] text-white border-white/30 border-dashed",
 } as const;
 export type Tone = keyof typeof TONES;
 

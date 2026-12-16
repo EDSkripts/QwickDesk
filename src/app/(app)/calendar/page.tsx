@@ -5,7 +5,7 @@ import { db } from "@/lib/server/db";
 import { eventsInRange } from "@/lib/server/queries";
 import { displayName } from "@/lib/format";
 import { sp, type PageArgs } from "@/lib/types";
-import { CalendarView, type CalEvent, type ViewMode } from "./calendar-client";
+import { CalendarView, type CalEvent, type CalFilter, type ViewMode } from "./calendar-client";
 
 export const metadata: Metadata = { title: "Kalender" };
 
@@ -32,14 +32,25 @@ export default async function CalendarPage({ searchParams }: PageArgs) {
   }
 
   const canEditAll = hasPerm(user, "calendar.edit");
-  const [occurrences, absences, users] = await Promise.all([
+  const canTickets = hasPerm(user, "tickets.view");
+  // Kalender-Auswahl: alle, nur persönliche oder nur geteilte Termine
+  const cal = (["mine", "team"].includes(sp(params, "cal") ?? "") ? sp(params, "cal") : "all") as CalFilter;
+  const newFor = sp(params, "newFor") ?? null;
+  const [allOccurrences, absences, users, tickets] = await Promise.all([
     eventsInRange(user.id, from, to),
     db.absence.findMany({
       where: { status: "APPROVED", startDate: { lt: to }, endDate: { gte: from } },
       include: { user: { select: { username: true, firstName: true, lastName: true } } },
     }),
     db.user.findMany({ where: { status: "ACTIVE", member: { isNot: null } }, select: { id: true, username: true, firstName: true, lastName: true }, orderBy: { username: "asc" } }),
+    canTickets
+      ? db.ticket.findMany({
+          where: { OR: [{ status: { in: ["OPEN", "IN_PROGRESS", "WAITING"] } }, ...(newFor ? [{ id: newFor }] : [])] },
+          orderBy: { number: "desc" }, take: 300, select: { id: true, number: true, subject: true },
+        })
+      : [],
   ]);
+  const occurrences = allOccurrences.filter((o) => cal === "all" || (cal === "team" ? o.visibility === "TEAM" : o.visibility === "PRIVATE"));
 
   const events: CalEvent[] = occurrences.map((o) => ({
     key: o.occurrenceKey,
@@ -64,15 +75,16 @@ export default async function CalendarPage({ searchParams }: PageArgs) {
     participants: o.participants.map((p) => ({ userId: p.userId, name: displayName(p.user), status: p.status })),
     myStatus: o.participants.find((p) => p.userId === user.id)?.status ?? null,
     canEdit: hasPerm(user, "calendar.create") && (o.creatorId === user.id || canEditAll),
+    ticket: canTickets && o.ticket ? { id: o.ticket.id, number: o.ticket.number, subject: o.ticket.subject } : null,
     kind: "event",
   }));
-  for (const a of absences) {
+  for (const a of cal === "mine" ? [] : absences) {
     events.push({
       key: `absence:${a.id}`, id: a.id, title: `${displayName(a.user)} – ${a.type === "SICK" ? "Krank" : a.type === "VACATION" ? "Urlaub" : "Abwesend"}`,
       description: null, location: null, start: startOfDay(a.startDate).toISOString(), end: addDays(startOfDay(a.endDate), 1).toISOString(),
       seriesStart: a.startDate.toISOString(), seriesEnd: a.endDate.toISOString(), allDay: true, category: "OTHER", visibility: "TEAM", status: "CONFIRMED",
       recurrence: "NONE", recurrenceInterval: 1, recurrenceUntil: null, reminderMinutes: null, notifyDiscord: false, creator: null, participants: [],
-      myStatus: null, canEdit: false, kind: "absence",
+      myStatus: null, canEdit: false, ticket: null, kind: "absence",
     });
   }
 
@@ -85,6 +97,9 @@ export default async function CalendarPage({ searchParams }: PageArgs) {
       canCreate={hasPerm(user, "calendar.create")}
       selfId={user.id}
       openEventId={sp(params, "event") ?? null}
+      cal={cal}
+      tickets={tickets.map((t) => ({ id: t.id, label: `#${t.number} · ${t.subject}`.slice(0, 90) }))}
+      newForTicket={newFor && tickets.some((t) => t.id === newFor) ? newFor : null}
     />
   );
 }

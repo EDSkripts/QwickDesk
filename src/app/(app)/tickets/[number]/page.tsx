@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { visibleEventsWhere } from "@/lib/server/queries";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowLeft } from "lucide-react";
@@ -32,12 +33,20 @@ export default async function TicketDetailPage({ params }: PageArgs<{ number: st
   });
   if (!ticket) notFound();
 
-  const [categories, staff, drafts, templates, customer] = await Promise.all([
+  const canCalendar = hasPerm(user, "calendar.view");
+  const now = new Date();
+  const [categories, staff, drafts, templates, customer, events] = await Promise.all([
     db.ticketCategory.findMany({ orderBy: { position: "asc" } }),
     db.user.findMany({ where: { status: "ACTIVE", role: { OR: [{ position: { gte: 1000 } }, { permissions: { some: { permissionKey: "tickets.reply" } } }] } }, orderBy: { username: "asc" } }),
     db.attachment.findMany({ where: { uploadedById: user.id, ticketMessageId: null, taskId: null, documentId: null }, orderBy: { createdAt: "asc" } }),
     db.ticketTemplate.findMany({ orderBy: [{ position: "asc" }, { name: "asc" }], select: { id: true, name: true, content: true, categoryId: true } }),
     ticket.creatorDiscordId ? db.ticketCustomer.findUnique({ where: { discordId: ticket.creatorDiscordId } }) : null,
+    canCalendar
+      ? db.calendarEvent.findMany({
+          where: { AND: [{ ticketId: ticket.id }, visibleEventsWhere(user.id)] },
+          orderBy: { startAt: "asc" }, take: 20, select: { id: true, title: true, startAt: true, endAt: true, allDay: true, visibility: true },
+        })
+      : [],
   ]);
 
   const messages: ThreadMessage[] = ticket.messages.map((m) => ({
@@ -84,6 +93,8 @@ export default async function TicketDetailPage({ params }: PageArgs<{ number: st
         categories={categories.map((c) => ({ id: c.id, label: c.label }))}
         staff={staff.map((u) => ({ id: u.id, name: ticketName(u) }))}
         selfId={user.id}
+        events={canCalendar ? events.map((e) => ({ id: e.id, title: e.title, startAt: e.startAt.toISOString(), endAt: e.endAt.toISOString(), allDay: e.allDay, personal: e.visibility === "PRIVATE", past: e.endAt < now })) : null}
+        canPlan={hasPerm(user, "calendar.create")}
         perms={{ reply: hasPerm(user, "tickets.reply"), edit: hasPerm(user, "tickets.edit"), close: hasPerm(user, "tickets.close"), del: hasPerm(user, "tickets.delete") }}
       />
     </>

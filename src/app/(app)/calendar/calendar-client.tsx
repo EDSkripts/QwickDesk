@@ -7,7 +7,7 @@ import {
   startOfMonth, startOfWeek,
 } from "date-fns";
 import { de } from "date-fns/locale";
-import { CalendarDays, ChevronLeft, ChevronRight, Clock, MapPin, Pencil, Plus, Repeat, Trash2, Users } from "lucide-react";
+import { CalendarDays, ChevronLeft, ChevronRight, Clock, Lock, MapPin, Pencil, Plus, Repeat, Sparkles, Ticket, Trash2, Users } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -18,38 +18,49 @@ import { useAction } from "@/components/common/use-action";
 import { EmptyState, Pill, StatusPill } from "@/components/common/page";
 import { LABELS } from "@/lib/format";
 import { cn } from "@/lib/utils";
-import { deleteEvent, moveEvent, respondEvent, saveEvent } from "./actions";
+import Link from "next/link";
+import { deleteEvent, moveEvent, quickAddEvent, respondEvent, saveEvent } from "./actions";
 
 export type ViewMode = "month" | "week" | "day" | "list";
+export type CalFilter = "all" | "mine" | "team";
 export type CalEvent = {
   key: string; id: string; title: string; description: string | null; location: string | null; start: string; end: string;
   seriesStart: string; seriesEnd: string; allDay: boolean; category: keyof typeof LABELS.eventCategory; visibility: "PRIVATE" | "TEAM";
   status: keyof typeof LABELS.eventStatus; recurrence: keyof typeof LABELS.recurrence; recurrenceInterval: number; recurrenceUntil: string | null;
   reminderMinutes: number | null; notifyDiscord: boolean; creator: { id: string; name: string } | null;
   participants: { userId: string; name: string; status: keyof typeof LABELS.participantStatus }[]; myStatus: string | null; canEdit: boolean;
+  ticket: { id: string; number: number; subject: string } | null;
   kind: "event" | "absence";
 };
 
+/* Schwarz-weiß wie maavim.com: Kategorien über Helligkeit, persönliche Termine gestrichelt umrandet */
 const CAT_STYLE: Record<string, string> = {
-  MEETING: "border-l-white bg-white/10 text-white",
-  TEAM_EVENT: "border-l-[#2fc77a] bg-[#2fc77a]/12 text-[#9be6bd]",
-  INTERVIEW: "border-l-[#a78bfa] bg-[#a78bfa]/12 text-[#d3c5fd]",
-  INTERNAL: "border-l-[#f5a524] bg-[#f5a524]/12 text-[#fbd38d]",
-  OTHER: "border-l-slate-400 bg-slate-400/10 text-slate-300",
-  ABSENCE: "border-l-white/20 bg-[repeating-linear-gradient(135deg,rgb(255_255_255/0.04)_0_6px,transparent_6px_12px)] text-muted-foreground",
+  MEETING: "mv-accent mv-accent-glow",
+  TEAM_EVENT: "bg-white/[0.17] text-white ring-1 ring-inset ring-white/20",
+  INTERVIEW: "bg-white/[0.09] text-white ring-1 ring-inset ring-white/30",
+  INTERNAL: "bg-white/[0.06] text-white/90 ring-1 ring-inset ring-white/12",
+  OTHER: "bg-white/[0.04] text-white/80 ring-1 ring-inset ring-white/10",
+  ABSENCE: "bg-[repeating-linear-gradient(135deg,rgb(255_255_255/0.05)_0_6px,transparent_6px_12px)] text-muted-foreground ring-1 ring-inset ring-white/10",
 };
-const styleOf = (e: CalEvent) => (e.kind === "absence" ? CAT_STYLE.ABSENCE : CAT_STYLE[e.category]) + (e.status === "CANCELLED" ? " line-through opacity-60" : "");
+const styleOf = (e: CalEvent) =>
+  (e.kind === "absence" ? CAT_STYLE.ABSENCE : CAT_STYLE[e.category]) +
+  (e.kind === "event" && e.visibility === "PRIVATE" ? " outline outline-1 outline-dashed outline-white/50 -outline-offset-[3px]" : "") +
+  (e.status === "CANCELLED" ? " line-through opacity-50" : "");
 
-const HOUR_PX = 48;
+const HOUR_PX = 56;
+const SNAP_MIN = 15;
 const toLocalInput = (d: Date) => format(d, "yyyy-MM-dd'T'HH:mm");
 
-export function CalendarView({ view, anchor, events, users, canCreate, selfId, openEventId }: {
+export function CalendarView({ view, anchor, events, users, canCreate, selfId, openEventId, cal, tickets, newForTicket }: {
   view: ViewMode; anchor: string; events: CalEvent[]; users: { id: string; name: string }[]; canCreate: boolean; selfId: string; openEventId: string | null;
+  cal: CalFilter; tickets: { id: string; label: string }[]; newForTicket: string | null;
 }) {
   const router = useRouter();
   const date = new Date(anchor);
   const [detail, setDetail] = useState<CalEvent | null>(null);
-  const [editing, setEditing] = useState<{ event?: CalEvent; start?: Date } | null>(null);
+  const [editing, setEditing] = useState<{ event?: CalEvent; start?: Date; ticketId?: string } | null>(
+    newForTicket && canCreate ? { ticketId: newForTicket, start: nextHalfHour() } : null,
+  );
   const { run } = useAction();
 
   // Über ?event=… verlinkter Termin: beim ersten Auftauchen öffnen (State-Anpassung während des Renderns)
@@ -62,14 +73,15 @@ export function CalendarView({ view, anchor, events, users, canCreate, selfId, o
     }
   }
 
-  const go = (v: ViewMode, d: Date) => router.push(`/calendar?view=${v}&date=${format(d, "yyyy-MM-dd")}`);
+  const url = (v: ViewMode, d: Date, c: CalFilter = cal) => `/calendar?view=${v}&date=${format(d, "yyyy-MM-dd")}${c === "all" ? "" : `&cal=${c}`}`;
+  const go = (v: ViewMode, d: Date) => router.push(url(v, d));
   const shift = (dir: 1 | -1) => {
     const d = view === "month" ? addMonths(date, dir) : view === "week" ? addWeeks(date, dir) : view === "day" ? addDays(date, dir) : addDays(date, dir * 30);
     go(view, d);
   };
   const title =
     view === "month" ? format(date, "MMMM yyyy", { locale: de })
-      : view === "week" ? `KW ${format(date, "I")} · ${format(startOfWeek(date, { weekStartsOn: 1 }), "d. MMM", { locale: de })} – ${format(endOfWeek(date, { weekStartsOn: 1 }), "d. MMM yyyy", { locale: de })}`
+      : view === "week" ? `${format(startOfWeek(date, { weekStartsOn: 1 }), "d. MMM", { locale: de })} – ${format(endOfWeek(date, { weekStartsOn: 1 }), "d. MMM yyyy", { locale: de })}`
         : view === "day" ? format(date, "EEEE, d. MMMM yyyy", { locale: de })
           : `Ab ${format(date, "d. MMMM yyyy", { locale: de })}`;
 
@@ -77,48 +89,92 @@ export function CalendarView({ view, anchor, events, users, canCreate, selfId, o
     const ev = events.find((e) => e.key === key);
     if (!ev || !ev.canEdit) return;
     const start = new Date(ev.start);
-    let delta: number;
-    if (keepTime) delta = differenceInCalendarDays(target, start) * 86_400_000;
-    else delta = target.getTime() - start.getTime();
+    const delta = keepTime ? differenceInCalendarDays(target, start) * 86_400_000 : target.getTime() - start.getTime();
     if (delta !== 0) run(() => moveEvent({ id: ev.id, deltaMs: delta }));
   };
+  const onResize = (key: string, endDeltaMs: number) => {
+    const ev = events.find((e) => e.key === key);
+    if (!ev || !ev.canEdit || endDeltaMs === 0) return;
+    run(() => moveEvent({ id: ev.id, deltaMs: 0, endDeltaMs }));
+  };
+
+  const weekStart = startOfWeek(date, { weekStartsOn: 1 });
+  const weekEvents = events.filter((e) => e.kind === "event" && new Date(e.start) < addDays(weekStart, 7) && new Date(e.end) > weekStart);
+  const mineCount = weekEvents.filter((e) => e.visibility === "PRIVATE").length;
+  const ticketCount = weekEvents.filter((e) => e.ticket).length;
 
   return (
-    <div className="flex flex-col gap-4">
-      <div className="flex flex-col gap-3 lg:flex-row lg:items-center">
-        <div className="flex items-center gap-2">
-          <Button variant="outline" size="icon" className="rounded-full" onClick={() => shift(-1)} aria-label="Zurück"><ChevronLeft /></Button>
-          <Button variant="outline" size="icon" className="rounded-full" onClick={() => shift(1)} aria-label="Weiter"><ChevronRight /></Button>
-          <Button variant="outline" className="rounded-full" onClick={() => go(view, new Date())}>Heute</Button>
-          <h1 className="ml-2 text-xl font-semibold capitalize tracking-[-0.02em] sm:text-2xl">{title}</h1>
+    <div className="flex flex-col gap-5">
+      <div className="flex flex-col gap-4 lg:flex-row lg:items-end">
+        <div className="min-w-0">
+          <p className="mv-label mb-2">{view === "week" ? `Kalenderwoche ${format(date, "I")}` : "Kalender"}</p>
+          <div className="flex items-center gap-2">
+            <h1 className="truncate text-2xl font-semibold capitalize tracking-[-0.03em] sm:text-[30px]">{title}</h1>
+          </div>
         </div>
-        <div className="flex items-center gap-2 lg:ml-auto">
-          <div className="inline-flex rounded-full border bg-card p-0.5">
+        <div className="flex flex-wrap items-center gap-2 lg:ml-auto">
+          <div className="mv-chip inline-flex p-1" role="tablist" aria-label="Kalender wählen">
+            {(["all", "mine", "team"] as const).map((c) => (
+              <button
+                key={c}
+                role="tab"
+                aria-selected={cal === c}
+                onClick={() => router.push(url(view, date, c))}
+                className={cn("rounded-full px-3.5 py-1.5 text-[13px] text-foreground/60 transition-colors hover:text-foreground", cal === c && "mv-accent hover:text-[color:var(--accent-fg)]")}
+              >
+                {{ all: "Alle", mine: "Persönlich", team: "Geteilt" }[c]}
+              </button>
+            ))}
+          </div>
+          <div className="mv-chip inline-flex p-1">
             {(["day", "week", "month", "list"] as const).map((v) => (
               <button
                 key={v}
                 onClick={() => go(v, date)}
-                className={cn("rounded-full px-3.5 py-1.5 text-sm text-muted-foreground transition-colors hover:text-foreground", view === v && "bg-white/[0.08] text-foreground")}
+                className={cn("rounded-full px-3.5 py-1.5 text-[13px] text-foreground/60 transition-colors hover:text-foreground", view === v && "bg-white/[0.12] text-foreground")}
               >
                 {{ day: "Tag", week: "Woche", month: "Monat", list: "Liste" }[v]}
               </button>
             ))}
           </div>
-          {canCreate && <Button className="rounded-full" onClick={() => setEditing({ start: date })}><Plus /> Termin</Button>}
+          <div className="flex items-center gap-1.5">
+            <Button variant="outline" size="icon" className="mv-chip size-9 border-0" onClick={() => shift(-1)} aria-label="Zurück"><ChevronLeft /></Button>
+            <Button variant="outline" className="mv-chip h-9 border-0 px-4" onClick={() => go(view, new Date())}>Heute</Button>
+            <Button variant="outline" size="icon" className="mv-chip size-9 border-0" onClick={() => shift(1)} aria-label="Weiter"><ChevronRight /></Button>
+          </div>
         </div>
       </div>
+
+      {canCreate && (
+        <div className="flex flex-col gap-3 lg:flex-row">
+          <QuickAdd shared={cal === "team"} onAdded={(d) => router.push(url(view === "list" ? "week" : view, new Date(`${d}T12:00:00`)))} className="flex-1" />
+          <Button className="h-12 px-5" onClick={() => setEditing({ start: nextHalfHour() })}><Plus /> Termin</Button>
+        </div>
+      )}
 
       {view === "month" && <MonthGrid date={date} events={events} onOpen={setDetail} onCreate={canCreate ? (d) => setEditing({ start: d }) : undefined} onDrop={(k, d) => onDrop(k, d, true)} onDay={(d) => go("day", d)} />}
       {(view === "week" || view === "day") && (
         <TimeGrid
-          days={view === "week" ? Array.from({ length: 7 }, (_, i) => addDays(startOfWeek(date, { weekStartsOn: 1 }), i)) : [startOfDay(date)]}
+          days={view === "week" ? Array.from({ length: 7 }, (_, i) => addDays(weekStart, i)) : [startOfDay(date)]}
           events={events}
           onOpen={setDetail}
           onCreate={canCreate ? (d) => setEditing({ start: d }) : undefined}
           onDrop={(k, d) => onDrop(k, d, false)}
+          onResize={onResize}
         />
       )}
       {view === "list" && <ListView events={events} onOpen={setDetail} />}
+
+      {view === "week" && (
+        <div className="nx-card flex flex-wrap items-center gap-x-8 gap-y-3 px-6 py-4">
+          <span className="mv-label">Die Woche in Zahlen</span>
+          <Stat n={weekEvents.length} label="Termine" />
+          <Stat n={mineCount} label="persönlich" />
+          <Stat n={weekEvents.length - mineCount} label="geteilt" />
+          <Stat n={ticketCount} label="mit Ticket" />
+          <span className="ml-auto text-xs text-muted-foreground">Ziehen zum Verschieben · unteren Rand ziehen für die Dauer · Doppelklick für neuen Termin</span>
+        </div>
+      )}
 
       <EventDetail
         event={detail}
@@ -126,8 +182,67 @@ export function CalendarView({ view, anchor, events, users, canCreate, selfId, o
         onClose={() => setDetail(null)}
         onEdit={(e) => { setDetail(null); setEditing({ event: e }); }}
       />
-      {editing && <EventForm key={editing.event?.id ?? "new"} init={editing} users={users} selfId={selfId} onClose={() => setEditing(null)} />}
+      {editing && (
+        <EventForm
+          key={editing.event?.id ?? "new"}
+          init={editing}
+          users={users}
+          selfId={selfId}
+          tickets={tickets}
+          defaultVisibility={cal === "mine" ? "PRIVATE" : "TEAM"}
+          onClose={() => { setEditing(null); if (newForTicket) router.replace(url(view, date)); }}
+        />
+      )}
     </div>
+  );
+}
+
+function nextHalfHour() {
+  const d = new Date();
+  d.setMinutes(d.getMinutes() < 30 ? 30 : 60, 0, 0);
+  return d;
+}
+
+function Stat({ n, label }: { n: number; label: string }) {
+  return (
+    <span className="flex items-baseline gap-2">
+      <span className="mv-num text-2xl font-semibold">{n}</span>
+      <span className="text-xs text-muted-foreground">{label}</span>
+    </span>
+  );
+}
+
+/** Schnelleingabe wie „Type it like…“: freier Text wird zu einem Termin */
+export function QuickAdd({ shared = false, onAdded, className }: { shared?: boolean; onAdded?: (date: string) => void; className?: string }) {
+  const [text, setText] = useState("");
+  const { run, pending } = useAction();
+  const submit = () => {
+    if (text.trim().length < 2) return;
+    run(() => quickAddEvent({ text, shared }), {
+      onSuccess: (r) => {
+        setText("");
+        const d = (r as { data?: { date?: string } } | undefined)?.data?.date;
+        if (d) onAdded?.(d);
+      },
+    });
+  };
+  return (
+    <form
+      onSubmit={(e) => { e.preventDefault(); submit(); }}
+      className={cn("nx-card flex h-12 items-center gap-3 rounded-full pl-5 pr-1.5", className)}
+    >
+      <Sparkles className="size-4 shrink-0 text-muted-foreground" />
+      <input
+        value={text}
+        onChange={(e) => setText(e.target.value)}
+        disabled={pending}
+        aria-label="Termin schnell eintragen"
+        placeholder={`Schreib es einfach: „Meeting morgen 15 Uhr“, „Support-Call Fr 14-15 Uhr #12“`}
+        className="h-full min-w-0 flex-1 bg-transparent text-sm outline-none placeholder:text-muted-foreground/70"
+      />
+      <span className="hidden text-[11px] text-muted-foreground sm:inline">{shared ? "geteilt" : "persönlich"}</span>
+      <Button type="submit" size="sm" disabled={pending || text.trim().length < 2} className="h-9 px-4">Eintragen</Button>
+    </form>
   );
 }
 
@@ -156,8 +271,8 @@ function MonthGrid({ date, events, onOpen, onCreate, onDrop, onDay }: {
 
   return (
     <div className="nx-card overflow-hidden">
-      <div className="grid grid-cols-7 border-b text-center text-[11px] font-medium text-muted-foreground">
-        {["Mo", "Di", "Mi", "Do", "Fr", "Sa", "So"].map((d) => <div key={d} className="py-2.5">{d}</div>)}
+      <div className="grid grid-cols-7 border-b border-white/[0.06] text-center">
+        {["Mo", "Di", "Mi", "Do", "Fr", "Sa", "So"].map((d) => <div key={d} className="mv-label py-3">{d}</div>)}
       </div>
       <div className="grid grid-cols-7">
         {days.map((d) => {
@@ -171,12 +286,12 @@ function MonthGrid({ date, events, onOpen, onCreate, onDrop, onDay }: {
               onDrop={(e) => { e.preventDefault(); setOver(null); onDrop(e.dataTransfer.getData("text/plain"), d); }}
               onDoubleClick={() => onCreate?.(new Date(d.getFullYear(), d.getMonth(), d.getDate(), 10))}
               className={cn(
-                "group min-h-[78px] border-b border-r border-border/60 p-1.5 transition-colors sm:min-h-[118px] [&:nth-child(7n)]:border-r-0",
+                "group min-h-[78px] border-b border-r border-white/[0.05] p-1.5 transition-colors sm:min-h-[118px] [&:nth-child(7n)]:border-r-0",
                 !isSameMonth(d, date) && "bg-black/20",
-                over === k && "bg-brand/10",
+                over === k && "bg-brand/[0.08] shadow-[inset_0_0_0_1px_rgb(var(--accent-glow)/0.6)]",
               )}
             >
-              <button onClick={() => onDay(d)} className={cn("mb-1 grid size-6 place-items-center rounded-full text-xs nx-num", isToday(d) ? "bg-brand font-semibold text-white" : isSameMonth(d, date) ? "text-foreground/80 hover:bg-white/5" : "text-muted-foreground/50")}>
+              <button onClick={() => onDay(d)} className={cn("mb-1 grid size-6 place-items-center rounded-full text-xs nx-num", isToday(d) ? "mv-accent font-semibold" : isSameMonth(d, date) ? "text-foreground/80 hover:bg-white/5" : "text-muted-foreground/50")}>
                 {format(d, "d")}
               </button>
               <div className="space-y-0.5">
@@ -186,7 +301,7 @@ function MonthGrid({ date, events, onOpen, onCreate, onDrop, onDay }: {
                     draggable={e.canEdit}
                     onDragStart={(ev) => ev.dataTransfer.setData("text/plain", e.key)}
                     onClick={() => onOpen(e)}
-                    className={cn("hidden w-full truncate rounded-[5px] border-l-2 px-1.5 py-[3px] text-left text-[11.5px] leading-tight transition-opacity hover:opacity-85 sm:block", styleOf(e), e.canEdit && "cursor-grab")}
+                    className={cn("hidden w-full truncate rounded-md px-1.5 py-[3px] text-left text-[11.5px] leading-tight transition-opacity hover:opacity-85 sm:block", styleOf(e), e.canEdit && "cursor-grab")}
                   >
                     {!e.allDay && <span className="nx-num mr-1 opacity-70">{format(new Date(e.start), "HH:mm")}</span>}
                     {e.title}
@@ -209,89 +324,164 @@ function MonthGrid({ date, events, onOpen, onCreate, onDrop, onDay }: {
   );
 }
 
-function TimeGrid({ days, events, onOpen, onCreate, onDrop }: {
-  days: Date[]; events: CalEvent[]; onOpen: (e: CalEvent) => void; onCreate?: (d: Date) => void; onDrop: (key: string, d: Date) => void;
+function TimeGrid({ days, events, onOpen, onCreate, onDrop, onResize }: {
+  days: Date[]; events: CalEvent[]; onOpen: (e: CalEvent) => void; onCreate?: (d: Date) => void; onDrop: (key: string, d: Date) => void; onResize: (key: string, endDeltaMs: number) => void;
 }) {
   const [now, setNow] = useState(new Date());
+  // Vorschau beim Ziehen: gestrichelter, leuchtender Rahmen an der Zielposition
+  const [ghost, setGhost] = useState<{ day: string; minutes: number; duration: number; key: string } | null>(null);
+  const [dragKey, setDragKey] = useState<string | null>(null);
+  // Dauer ziehen (unterer Rand)
+  const [resize, setResize] = useState<{ key: string; startY: number; delta: number } | null>(null);
+
   useEffect(() => {
     const t = setInterval(() => setNow(new Date()), 60_000);
     document.getElementById("cal-scroll")?.scrollTo({ top: HOUR_PX * 7.5 });
     return () => clearInterval(t);
   }, []);
+  const resizeKey = resize?.key ?? null;
+  const resizeStartY = resize?.startY ?? 0;
+  useEffect(() => {
+    if (!resizeKey) return;
+    let delta = 0;
+    const move = (e: PointerEvent) => {
+      delta = Math.round(((e.clientY - resizeStartY) / HOUR_PX) * 60 / SNAP_MIN) * SNAP_MIN;
+      setResize((r) => (r ? { ...r, delta } : r));
+    };
+    const up = () => {
+      setResize(null);
+      if (delta !== 0) onResize(resizeKey, delta * 60_000);
+    };
+    window.addEventListener("pointermove", move);
+    window.addEventListener("pointerup", up, { once: true });
+    return () => { window.removeEventListener("pointermove", move); window.removeEventListener("pointerup", up); };
+  }, [resizeKey, resizeStartY, onResize]);
+
   const allDay = (d: Date) => events.filter((e) => (e.allDay || new Date(e.end).getTime() - new Date(e.start).getTime() >= 86_400_000) && new Date(e.start) < addDays(d, 1) && new Date(e.end) > d);
   const timed = (d: Date) => events.filter((e) => !e.allDay && new Date(e.end).getTime() - new Date(e.start).getTime() < 86_400_000 && isSameDay(new Date(e.start), d));
+  const minutesAt = (el: HTMLElement, clientY: number) => {
+    const rect = el.getBoundingClientRect();
+    return Math.max(0, Math.min(24 * 60 - SNAP_MIN, Math.round(((clientY - rect.top) / HOUR_PX) * 60 / SNAP_MIN) * SNAP_MIN));
+  };
+  const hhmm = (m: number) => `${String(Math.floor(m / 60)).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}`;
 
   return (
     <div className="nx-card overflow-hidden">
       <div className="overflow-x-auto">
-        <div style={{ minWidth: days.length > 1 ? 760 : undefined }}>
-          <div className="grid border-b" style={{ gridTemplateColumns: `56px repeat(${days.length}, 1fr)` }}>
+        <div style={{ minWidth: days.length > 1 ? 820 : undefined }}>
+          <div className="grid border-b border-white/[0.06]" style={{ gridTemplateColumns: `60px repeat(${days.length}, 1fr)` }}>
             <div />
             {days.map((d) => (
-              <div key={d.toISOString()} className="border-l border-border/60 px-2 py-2.5 text-center">
-                <div className="text-[11px] uppercase text-muted-foreground">{format(d, "EEE", { locale: de })}</div>
-                <div className={cn("nx-num mx-auto mt-0.5 grid size-8 place-items-center rounded-full text-lg font-semibold", isToday(d) && "bg-brand text-white")}>{format(d, "d")}</div>
-                <div className="mt-1 space-y-0.5">
+              <div key={d.toISOString()} className="px-2 pb-3 pt-4 text-center">
+                <div className="mv-label">{format(d, "EEE", { locale: de }).replace(".", "")}</div>
+                <div className={cn("mv-num mx-auto mt-1.5 grid size-10 place-items-center rounded-full text-[22px] font-semibold", isToday(d) ? "mv-accent mv-accent-glow" : "text-foreground/90")}>{format(d, "d")}</div>
+                <div className="mt-2 space-y-1">
                   {allDay(d).map((e) => (
-                    <button key={e.key} onClick={() => onOpen(e)} className={cn("block w-full truncate rounded-[5px] border-l-2 px-1.5 py-0.5 text-left text-[11px]", styleOf(e))}>{e.title}</button>
+                    <button key={e.key} onClick={() => onOpen(e)} className={cn("block w-full truncate rounded-lg px-2 py-1 text-left text-[11px] font-medium", styleOf(e))}>{e.title}</button>
                   ))}
                 </div>
               </div>
             ))}
           </div>
-          <div id="cal-scroll" className="relative max-h-[68svh] overflow-y-auto">
-            <div className="grid" style={{ gridTemplateColumns: `56px repeat(${days.length}, 1fr)` }}>
+          <div id="cal-scroll" className="relative max-h-[66svh] overflow-y-auto">
+            <div className="grid" style={{ gridTemplateColumns: `60px repeat(${days.length}, 1fr)` }}>
               <div>
                 {Array.from({ length: 24 }, (_, h) => (
-                  <div key={h} className="relative text-right text-[10.5px] text-muted-foreground/70" style={{ height: HOUR_PX }}>
-                    <span className="absolute -top-2 right-2 nx-num">{h === 0 ? "" : `${String(h).padStart(2, "0")}:00`}</span>
+                  <div key={h} className="relative text-right text-[10.5px] text-muted-foreground/60" style={{ height: HOUR_PX }}>
+                    <span className="mv-num absolute -top-2 right-3">{h === 0 ? "" : `${String(h).padStart(2, "0")}:00`}</span>
                   </div>
                 ))}
               </div>
-              {days.map((d) => (
-                <div
-                  key={d.toISOString()}
-                  className="relative border-l border-border/60"
-                  onDragOver={(e) => e.preventDefault()}
-                  onDrop={(e) => {
-                    e.preventDefault();
-                    const rect = e.currentTarget.getBoundingClientRect();
-                    const minutes = Math.round(((e.clientY - rect.top) / HOUR_PX) * 60 / 15) * 15;
-                    onDrop(e.dataTransfer.getData("text/plain"), new Date(d.getTime() + minutes * 60_000));
-                  }}
-                  onDoubleClick={(e) => {
-                    const rect = e.currentTarget.getBoundingClientRect();
-                    const minutes = Math.floor(((e.clientY - rect.top) / HOUR_PX) * 2) * 30;
-                    onCreate?.(new Date(d.getTime() + minutes * 60_000));
-                  }}
-                >
-                  {Array.from({ length: 24 }, (_, h) => <div key={h} className="border-b border-border/40" style={{ height: HOUR_PX }} />)}
-                  {isToday(d) && (
-                    <div className="pointer-events-none absolute inset-x-0 z-10 flex items-center" style={{ top: ((now.getHours() * 60 + now.getMinutes()) / 60) * HOUR_PX }}>
-                      <span className="-ml-1 size-2 rounded-full bg-destructive" />
-                      <span className="h-px flex-1 bg-destructive" />
-                    </div>
-                  )}
-                  {layoutColumns(timed(d)).map(({ e, col, cols }) => {
-                    const s = new Date(e.start);
-                    const top = ((s.getHours() * 60 + s.getMinutes()) / 60) * HOUR_PX;
-                    const height = Math.max(22, ((new Date(e.end).getTime() - s.getTime()) / 3_600_000) * HOUR_PX - 2);
-                    return (
-                      <button
-                        key={e.key}
-                        draggable={e.canEdit}
-                        onDragStart={(ev) => ev.dataTransfer.setData("text/plain", e.key)}
-                        onClick={() => onOpen(e)}
-                        className={cn("absolute overflow-hidden rounded-md border-l-2 px-1.5 py-1 text-left text-[11.5px] leading-tight shadow-sm", styleOf(e))}
-                        style={{ top, height, left: `calc(${(col / cols) * 100}% + 2px)`, width: `calc(${100 / cols}% - 4px)` }}
+              {days.map((d) => {
+                const dayKey = format(d, "yyyy-MM-dd");
+                return (
+                  <div
+                    key={d.toISOString()}
+                    className="relative border-l border-white/[0.05]"
+                    onDragOver={(e) => {
+                      e.preventDefault();
+                      if (!dragKey) return;
+                      const ev = events.find((x) => x.key === dragKey);
+                      const duration = ev ? (new Date(ev.end).getTime() - new Date(ev.start).getTime()) / 60_000 : 60;
+                      const minutes = minutesAt(e.currentTarget, e.clientY);
+                      if (!ghost || ghost.day !== dayKey || ghost.minutes !== minutes) setGhost({ day: dayKey, minutes, duration, key: dragKey });
+                    }}
+                    onDrop={(e) => {
+                      e.preventDefault();
+                      const minutes = minutesAt(e.currentTarget, e.clientY);
+                      setGhost(null);
+                      setDragKey(null);
+                      onDrop(e.dataTransfer.getData("text/plain"), new Date(d.getTime() + minutes * 60_000));
+                    }}
+                    onDoubleClick={(e) => {
+                      const rect = e.currentTarget.getBoundingClientRect();
+                      const minutes = Math.floor(((e.clientY - rect.top) / HOUR_PX) * 2) * 30;
+                      onCreate?.(new Date(d.getTime() + minutes * 60_000));
+                    }}
+                  >
+                    {Array.from({ length: 24 }, (_, h) => <div key={h} className="border-b border-white/[0.04]" style={{ height: HOUR_PX }} />)}
+                    {isToday(d) && (
+                      <div className="pointer-events-none absolute inset-x-0 z-10 flex items-center" style={{ top: ((now.getHours() * 60 + now.getMinutes()) / 60) * HOUR_PX }}>
+                        <span className="-ml-1 size-2 rounded-full bg-brand shadow-[0_0_10px_2px_rgb(var(--accent-glow)/0.6)]" />
+                        <span className="h-px flex-1 bg-brand/70" />
+                      </div>
+                    )}
+                    {ghost && ghost.day === dayKey && (
+                      <div
+                        className="pointer-events-none absolute inset-x-1 z-20 rounded-xl border-2 border-dashed border-brand bg-brand/[0.08] px-2 py-1 text-[11px] font-medium shadow-[0_0_30px_-4px_rgb(var(--accent-glow)/0.6)]"
+                        style={{ top: (ghost.minutes / 60) * HOUR_PX, height: Math.max(24, (ghost.duration / 60) * HOUR_PX - 2) }}
                       >
-                        <div className="truncate font-medium">{e.title}</div>
-                        <div className="nx-num opacity-70">{format(s, "HH:mm")} – {format(new Date(e.end), "HH:mm")}</div>
-                      </button>
-                    );
-                  })}
-                </div>
-              ))}
+                        <span className="mv-num">{hhmm(ghost.minutes)}</span>
+                      </div>
+                    )}
+                    {layoutColumns(timed(d)).map(({ e, col, cols }) => {
+                      const st = new Date(e.start);
+                      const extra = resize?.key === e.key ? resize.delta : 0;
+                      const top = ((st.getHours() * 60 + st.getMinutes()) / 60) * HOUR_PX;
+                      const durMin = (new Date(e.end).getTime() - st.getTime()) / 60_000 + extra;
+                      const height = Math.max(24, (Math.max(SNAP_MIN, durMin) / 60) * HOUR_PX - 3);
+                      const endLabel = new Date(st.getTime() + Math.max(SNAP_MIN, durMin) * 60_000);
+                      return (
+                        <div
+                          key={e.key}
+                          draggable={e.canEdit && !resize}
+                          onDragStart={(ev) => { ev.dataTransfer.setData("text/plain", e.key); ev.dataTransfer.effectAllowed = "move"; setDragKey(e.key); }}
+                          onDragEnd={() => { setGhost(null); setDragKey(null); }}
+                          onClick={() => !resize && onOpen(e)}
+                          role="button"
+                          tabIndex={0}
+                          onKeyDown={(k) => k.key === "Enter" && onOpen(e)}
+                          aria-label={`${e.title}, ${format(st, "HH:mm")}`}
+                          className={cn(
+                            "group absolute overflow-hidden rounded-xl px-2 py-1.5 text-left text-[11.5px] leading-tight transition-[opacity,box-shadow]",
+                            styleOf(e),
+                            e.canEdit && "cursor-grab active:cursor-grabbing",
+                            dragKey === e.key && "opacity-35",
+                          )}
+                          style={{ top, height, left: `calc(${(col / cols) * 100}% + 3px)`, width: `calc(${100 / cols}% - 6px)` }}
+                        >
+                          <div className="flex items-center gap-1 truncate font-semibold">
+                            {e.visibility === "PRIVATE" && e.kind === "event" && <Lock className="size-3 shrink-0 opacity-70" />}
+                            {e.ticket && <Ticket className="size-3 shrink-0 opacity-70" />}
+                            <span className="truncate">{e.title}</span>
+                          </div>
+                          <div className="mv-num opacity-70">{format(st, "HH:mm")} – {format(endLabel, "HH:mm")}</div>
+                          {e.canEdit && (
+                            <span
+                              aria-hidden
+                              onPointerDown={(p) => { p.stopPropagation(); p.preventDefault(); setResize({ key: e.key, startY: p.clientY, delta: 0 }); }}
+                              onClick={(c) => c.stopPropagation()}
+                              className="absolute inset-x-0 bottom-0 h-2 cursor-ns-resize opacity-0 transition-opacity group-hover:opacity-100"
+                            >
+                              <span className="mx-auto mt-0.5 block h-1 w-8 rounded-full bg-current opacity-50" />
+                            </span>
+                          )}
+                        </div>
+                      );
+                    })}
+                  </div>
+                );
+              })}
             </div>
           </div>
         </div>
@@ -345,7 +535,7 @@ function ListView({ events, onOpen }: { events: CalEvent[]; onOpen: (e: CalEvent
           <ul className="flex-1 space-y-1.5">
             {list.map((e) => (
               <li key={e.key}>
-                <button onClick={() => onOpen(e)} className={cn("flex w-full items-center gap-3 rounded-lg border-l-2 px-3 py-2 text-left text-sm", styleOf(e))}>
+                <button onClick={() => onOpen(e)} className={cn("flex w-full items-center gap-3 rounded-xl px-3 py-2 text-left text-sm", styleOf(e))}>
                   <span className="nx-num w-24 shrink-0 text-xs opacity-80">{e.allDay ? "Ganztägig" : `${format(new Date(e.start), "HH:mm")} – ${format(new Date(e.end), "HH:mm")}`}</span>
                   <span className="flex-1 truncate text-foreground">{e.title}</span>
                   {e.recurrence !== "NONE" && <Repeat className="size-3.5 opacity-60" />}
@@ -373,7 +563,7 @@ function EventDetail({ event, selfId, onClose, onEdit }: { event: CalEvent | nul
           <div className="flex flex-wrap items-center gap-2">
             {event.kind === "event" ? <Pill tone="brand">{LABELS.eventCategory[event.category]}</Pill> : <Pill>Abwesenheit</Pill>}
             {event.kind === "event" && <StatusPill status={event.status} label={LABELS.eventStatus[event.status]} />}
-            {event.visibility === "PRIVATE" && <Pill tone="violet">Privat</Pill>}
+            {event.kind === "event" && (event.visibility === "PRIVATE" ? <Pill><Lock className="size-3" /> Persönlich</Pill> : <Pill><Users className="size-3" /> Geteilt</Pill>)}
           </div>
           <DialogTitle className="mt-2 text-xl">{event.title}</DialogTitle>
         </DialogHeader>
@@ -387,6 +577,14 @@ function EventDetail({ event, selfId, onClose, onEdit }: { event: CalEvent | nul
             </p>
           )}
           {event.location && <p className="flex items-center gap-2 text-muted-foreground"><MapPin className="size-4" />{event.location}</p>}
+          {event.ticket && (
+            <Link href={`/tickets/${event.ticket.number}`} className="mv-chip flex items-center gap-3 px-4 py-2.5 transition-colors hover:bg-white/[0.1]">
+              <Ticket className="size-4 shrink-0" />
+              <span className="mv-num text-xs text-muted-foreground">#{event.ticket.number}</span>
+              <span className="min-w-0 truncate">{event.ticket.subject}</span>
+              <span className="ml-auto text-xs text-muted-foreground">Ticket öffnen →</span>
+            </Link>
+          )}
           {event.description && <p className="whitespace-pre-wrap rounded-lg bg-white/[0.03] p-3">{event.description}</p>}
           {event.participants.length > 0 && (
             <div>
@@ -431,7 +629,10 @@ function EventDetail({ event, selfId, onClose, onEdit }: { event: CalEvent | nul
   );
 }
 
-function EventForm({ init, users, selfId, onClose }: { init: { event?: CalEvent; start?: Date }; users: { id: string; name: string }[]; selfId: string; onClose: () => void }) {
+function EventForm({ init, users, selfId, tickets, defaultVisibility, onClose }: {
+  init: { event?: CalEvent; start?: Date; ticketId?: string }; users: { id: string; name: string }[]; selfId: string;
+  tickets: { id: string; label: string }[]; defaultVisibility: "PRIVATE" | "TEAM"; onClose: () => void;
+}) {
   const ev = init.event;
   const defStart = ev ? new Date(ev.seriesStart) : init.start ?? new Date();
   const defEnd = ev ? new Date(ev.seriesEnd) : new Date(defStart.getTime() + 60 * 60_000);
@@ -472,6 +673,7 @@ function EventForm({ init, users, selfId, onClose }: { init: { event?: CalEvent;
             reminderMinutes: reminder ? Number(reminder) : undefined,
             notifyDiscord: fd.get("notifyDiscord") === "on",
             participantIds: [...participants],
+            ...(tickets.length || ev?.ticket ? { ticketId: String(fd.get("ticketId") ?? "") } : {}),
           }),
           { onSuccess: onClose },
         );
@@ -493,10 +695,10 @@ function EventForm({ init, users, selfId, onClose }: { init: { event?: CalEvent;
             {Object.entries(LABELS.eventCategory).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
           </NativeSelect>
         </FormRow>
-        <FormRow label="Sichtbarkeit">
-          <NativeSelect name="visibility" defaultValue={ev?.visibility ?? "TEAM"}>
-            <option value="TEAM">Öffentlich (Team)</option>
-            <option value="PRIVATE">Privat (nur Teilnehmer)</option>
+        <FormRow label="Kalender">
+          <NativeSelect name="visibility" defaultValue={ev?.visibility ?? defaultVisibility}>
+            <option value="TEAM">Geteilt (Team-Kalender)</option>
+            <option value="PRIVATE">Persönlich (nur ich & Teilnehmer)</option>
           </NativeSelect>
         </FormRow>
         <FormRow label="Status">
@@ -505,6 +707,15 @@ function EventForm({ init, users, selfId, onClose }: { init: { event?: CalEvent;
           </NativeSelect>
         </FormRow>
       </div>
+      {(tickets.length > 0 || ev?.ticket) && (
+        <FormRow label="Verknüpftes Ticket" hint="Der Termin erscheint dann auch im Ticket.">
+          <NativeSelect name="ticketId" defaultValue={ev?.ticket?.id ?? init.ticketId ?? ""}>
+            <option value="">— kein Ticket —</option>
+            {ev?.ticket && !tickets.some((t) => t.id === ev.ticket!.id) && <option value={ev.ticket.id}>#{ev.ticket.number} · {ev.ticket.subject}</option>}
+            {tickets.map((t) => <option key={t.id} value={t.id}>{t.label}</option>)}
+          </NativeSelect>
+        </FormRow>
+      )}
       <FormRow label="Ort / Kanal"><Input name="location" defaultValue={ev?.location ?? ""} placeholder="z. B. Discord – Besprechung 1" /></FormRow>
       <FormRow label="Beschreibung"><Textarea name="description" rows={3} defaultValue={ev?.description ?? ""} /></FormRow>
 

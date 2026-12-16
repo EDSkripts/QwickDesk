@@ -23,7 +23,7 @@ const TABS = [
   { key: "activity", label: "Aktivität" },
 ] as const;
 const RANGES = [7, 30, 90] as const;
-const COLORS = ["#e5e5e5", "#2fc77a", "#f5a524", "#a78bfa", "#f0525f", "#38bdf8", "#94a3b8"];
+const COLORS = ["#e5e5e5", "#2fc77a", "#e6d47a", "#a78bfa", "#f0525f", "#38bdf8", "#94a3b8"];
 
 const day = (d: Date) => format(d, "dd.MM.", { locale: de });
 function merge(...series: { key: string; rows: { date: Date; count: number }[] }[]) {
@@ -198,7 +198,7 @@ async function ActivityStats({ days, since }: { days: number; since: Date }) {
   );
 }
 
-const STAR_COLORS: Record<number, string> = { 1: "#f0525f", 2: "#f5a524", 3: "#94a3b8", 4: "#38bdf8", 5: "#2fc77a" };
+const STAR_COLORS: Record<number, string> = { 1: "#f0525f", 2: "#e6d47a", 3: "#94a3b8", 4: "#38bdf8", 5: "#2fc77a" };
 const stars = (n: number) => "★".repeat(n) + "☆".repeat(5 - n);
 const avgText = (v: number | null | undefined) => (v == null ? "—" : `${v.toFixed(2).replace(".", ",")} ★`);
 

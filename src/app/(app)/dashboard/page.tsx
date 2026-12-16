@@ -1,267 +1,286 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { addDays } from "date-fns";
-import { format } from "date-fns";
+import { addDays, endOfDay, format, isSameDay, startOfDay, startOfWeek } from "date-fns";
 import { de } from "date-fns/locale";
-import {
-  Activity, Bot, CalendarClock, CheckSquare, ClipboardList, Database, Inbox, Lightbulb, Plane, Send, Star, UserCheck, Users,
-} from "lucide-react";
+import { ArrowUpRight, Lock, Ticket } from "lucide-react";
 import { fmtAvg } from "@/lib/reviews";
 import { requirePermission, hasPerm } from "@/lib/auth/dal";
 import { db } from "@/lib/server/db";
 import { absentToday, dailyCounts, eventsInRange } from "@/lib/server/queries";
-import { EmptyState, PageHeader, Panel, Pill, StatCard, StatusPill } from "@/components/common/page";
-import { BarsChart, DonutChart } from "@/components/common/charts";
+import { Meter, MiniBars, Ring, Tile } from "@/components/common/tiles";
 import { UserAvatar } from "@/components/common/user-avatar";
 import { LABELS, displayName, ticketName, fmtRelative, fmtTime, ticketNo } from "@/lib/format";
+import { cn } from "@/lib/utils";
+import { QuickAdd } from "../calendar/calendar-client";
 
 export const metadata: Metadata = { title: "Übersicht" };
 
-const SEVERITY_DOT: Record<string, string> = { INFO: "bg-brand", SUCCESS: "bg-success", WARNING: "bg-warning", ERROR: "bg-destructive", SECURITY: "bg-violet-400" };
+const OPEN = ["OPEN", "IN_PROGRESS", "WAITING"] as const;
 
 export default async function DashboardPage() {
   const user = await requirePermission("dashboard.view");
   const canTickets = hasPerm(user, "tickets.view");
   const canApps = hasPerm(user, "applications.view");
   const canCommunity = hasPerm(user, "bot.configure") || hasPerm(user, "bot.moderate");
+  const canCreateEvents = hasPerm(user, "calendar.create");
   const now = new Date();
-  const [openSuggestions, reviewAgg] = canCommunity
-    ? await Promise.all([
-        db.suggestion.count({ where: { status: { in: ["OPEN", "REVIEW"] } } }),
-        db.review.aggregate({ where: { hidden: false }, _avg: { rating: true }, _count: true }),
-      ])
-    : [0, null];
+  const weekStart = startOfWeek(now, { weekStartsOn: 1 });
 
   const [
-    teamSize, activeMembers, absences, openTickets, myTickets, newApps, openTasks, myTasks, occurrences,
-    activity, recentAudit, bot, queueStats, worker, ticketSeries, appByStatus, recentTickets,
+    teamSize, activeMembers, absences, openTickets, myTickets, waitingTickets, closedThisWeek, newApps, appByStatus,
+    myTasks, occurrences, activity, bot, worker, ticketSeries, urgentTickets, openSuggestions, reviewAgg,
   ] = await Promise.all([
     db.teamMember.count({ where: { status: { not: "LEFT" } } }),
     db.teamMember.count({ where: { status: "ACTIVE" } }),
     absentToday(),
-    canTickets ? db.ticket.count({ where: { status: { in: ["OPEN", "IN_PROGRESS", "WAITING"] } } }) : 0,
-    canTickets ? db.ticket.count({ where: { assigneeId: user.id, status: { in: ["OPEN", "IN_PROGRESS", "WAITING"] } } }) : 0,
+    canTickets ? db.ticket.count({ where: { status: { in: [...OPEN] } } }) : 0,
+    canTickets ? db.ticket.count({ where: { assigneeId: user.id, status: { in: [...OPEN] } } }) : 0,
+    canTickets ? db.ticket.count({ where: { status: "WAITING" } }) : 0,
+    canTickets ? db.ticket.count({ where: { closedAt: { gte: weekStart } } }) : 0,
     canApps ? db.application.count({ where: { status: "NEW", anonymizedAt: null } }) : 0,
-    db.task.count({ where: { status: { in: ["OPEN", "IN_PROGRESS", "WAITING"] } } }),
+    canApps ? db.application.groupBy({ by: ["status"], _count: true, where: { anonymizedAt: null } }) : [],
     db.task.findMany({
       where: { assigneeId: user.id, status: { in: ["OPEN", "IN_PROGRESS", "WAITING"] } },
       orderBy: [{ dueAt: { sort: "asc", nulls: "last" } }, { priority: "desc" }],
       take: 5,
     }),
-    eventsInRange(user.id, now, addDays(now, 14)),
-    db.systemEvent.findMany({ orderBy: { createdAt: "desc" }, take: 12, where: { type: { notIn: ["login", "logout"] } } }),
-    hasPerm(user, "audit.view") ? db.auditLog.findMany({ orderBy: { createdAt: "desc" }, take: 6, where: { action: { notIn: ["login", "logout"] } } }) : [],
+    eventsInRange(user.id, startOfDay(now), addDays(startOfDay(now), 7)),
+    db.systemEvent.findMany({ orderBy: { createdAt: "desc" }, take: 6, where: { type: { notIn: ["login", "logout"] } } }),
     db.botStatus.findUnique({ where: { id: "bot" } }),
-    db.webhookQueue.groupBy({ by: ["status"], _count: true }),
     db.setting.findUnique({ where: { key: "worker" } }),
     canTickets ? dailyCounts("Ticket", "createdAt", 14) : [],
-    canApps ? db.application.groupBy({ by: ["status"], _count: true, where: { anonymizedAt: null } }) : [],
     canTickets
       ? db.ticket.findMany({
-          where: { status: { in: ["OPEN", "IN_PROGRESS", "WAITING"] } },
+          where: { status: { in: [...OPEN] } },
           orderBy: [{ priority: "desc" }, { updatedAt: "desc" }],
-          take: 5,
+          take: 4,
           include: { category: true, assignee: { select: { username: true, firstName: true, lastName: true } } },
         })
       : [],
+    canCommunity ? db.suggestion.count({ where: { status: { in: ["OPEN", "REVIEW"] } } }) : 0,
+    canCommunity ? db.review.aggregate({ where: { hidden: false }, _avg: { rating: true }, _count: true }) : null,
   ]);
 
-  const upcoming = occurrences.slice(0, 6);
-  const meetings = occurrences.filter((o) => o.category === "MEETING" || o.category === "INTERNAL").length;
+  const today = occurrences.filter((o) => isSameDay(o.occurrenceStart, now) || (o.occurrenceStart < now && o.occurrenceEnd > now));
+  const upcoming = occurrences.filter((o) => o.occurrenceStart >= endOfDay(now)).slice(0, 3);
   const botOnline = !!bot?.online && !!bot.lastHeartbeat && now.getTime() - bot.lastHeartbeat.getTime() < 90_000;
   const workerBeat = (worker?.value as { lastHeartbeat?: string } | undefined)?.lastHeartbeat;
   const workerOnline = !!workerBeat && now.getTime() - new Date(workerBeat).getTime() < 120_000;
-  const qCount = (s: string) => queueStats.find((q) => q.status === s)?._count ?? 0;
   const greeting = now.getHours() < 11 ? "Guten Morgen" : now.getHours() < 18 ? "Hallo" : "Guten Abend";
+  const weekRate = closedThisWeek + openTickets > 0 ? Math.round((closedThisWeek / (closedThisWeek + openTickets)) * 100) : 0;
+  const appsTotal = appByStatus.reduce((n, a) => n + a._count, 0);
+  const ticketsWeek = ticketSeries.slice(-7).reduce((n, d) => n + d.count, 0);
 
   return (
     <>
-      <PageHeader
-        kicker={format(now, "EEEE, d. MMMM yyyy", { locale: de })}
-        title={`${greeting}, ${user.firstName ?? user.displayName}`}
-        description="Der aktuelle Stand deines Teams auf einen Blick."
-      />
-
-      <div className="grid grid-cols-2 gap-3 md:grid-cols-4 xl:grid-cols-4">
-        <StatCard label="Teamgröße" value={teamSize} icon={Users} hint={`${activeMembers} aktiv`} href="/team" />
-        <StatCard label="Heute abwesend" value={absences.length} icon={Plane} tone={absences.length ? "warning" : "default"} href="/team/absences" />
-        {canTickets && <StatCard label="Offene Tickets" value={openTickets} icon={Inbox} tone="brand" hint={`${myTickets} mir zugewiesen`} href="/tickets?view=open" />}
-        {canApps && <StatCard label="Neue Bewerbungen" value={newApps} icon={ClipboardList} tone={newApps ? "brand" : "default"} href="/applications?status=NEW" />}
-        {canCommunity && <StatCard label="Offene Vorschläge" value={openSuggestions} icon={Lightbulb} tone={openSuggestions ? "brand" : "default"} hint="warten auf eine Entscheidung" href="/community/suggestions" />}
-        {canCommunity && <StatCard label="Bewertung" value={reviewAgg?._count ? `${fmtAvg(reviewAgg._avg.rating)} ★` : "—"} icon={Star} hint={`${reviewAgg?._count ?? 0} Bewertungen`} href="/community/reviews" />}
-        <StatCard label="Offene Aufgaben" value={openTasks} icon={CheckSquare} hint={`${myTasks.length} bei dir`} href="/tasks" />
-        <StatCard label="Termine (14 Tage)" value={occurrences.length} icon={CalendarClock} hint={`${meetings} Meetings & Besprechungen`} href="/calendar" />
-        <StatCard label="Discord-Bot" value={<span className={botOnline ? "text-success" : "text-muted-foreground"}>{botOnline ? "Online" : "Offline"}</span>} icon={Bot} hint={bot?.lastHeartbeat ? `Signal ${fmtRelative(bot.lastHeartbeat)}` : "Noch nie verbunden"} href="/discord" />
-        <StatCard label="Report-Queue" value={qCount("PENDING") + qCount("PROCESSING")} icon={Send} tone={qCount("DEAD") ? "danger" : "default"} hint={`${qCount("SENT")} gesendet · ${qCount("DEAD") + qCount("FAILED")} fehlerhaft`} />
+      <div className="mb-7 flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
+        <div>
+          <p className="mv-label mb-2">{format(now, "EEEE · d. MMMM yyyy", { locale: de })}</p>
+          <h1 className="text-3xl font-semibold tracking-[-0.04em] sm:text-[40px]">{greeting}, {user.firstName ?? user.displayName}</h1>
+        </div>
+        <p className="text-sm text-muted-foreground">Der Stand deines Teams auf einen Blick.</p>
       </div>
 
-      <div className="mt-4 grid gap-4 xl:grid-cols-3">
-        {canTickets && (
-          <Panel title="Ticketaufkommen" description="Neue Tickets der letzten 14 Tage" className="xl:col-span-2">
-            <BarsChart
-              data={ticketSeries.map((d) => ({ label: format(d.date, "dd.MM."), tickets: d.count }))}
-              series={[{ key: "tickets", label: "Tickets" }]}
-            />
-          </Panel>
-        )}
-        {canApps && (
-          <Panel title="Bewerbungen" description="Verteilung nach Status">
-            <DonutChart
-              height={170}
-              data={(["NEW", "IN_REVIEW", "INTERVIEW", "ACCEPTED", "REJECTED", "ON_HOLD"] as const).map((s, i) => ({
-                name: LABELS.applicationStatus[s],
-                value: appByStatus.find((a) => a.status === s)?._count ?? 0,
-                color: ["#e5e5e5", "#f5a524", "#a78bfa", "#2fc77a", "#f0525f", "#64748b"][i],
-              }))}
-            />
-          </Panel>
-        )}
-      </div>
+      <div className="grid grid-cols-1 gap-4 md:grid-cols-6 xl:grid-cols-12">
+        {/* Große Kachel: offene Tickets mit Wochen-Ring */}
+        {canTickets ? (
+          <Tile label="Offene Tickets" href="/tickets?view=open" className="md:col-span-6 xl:col-span-5 xl:row-span-2">
+            <div className="flex flex-1 items-center justify-between gap-6">
+              <div>
+                <div className="mv-num mv-accent-text text-[104px] font-semibold leading-[0.9] tracking-[-0.06em] [filter:drop-shadow(0_0_28px_rgb(var(--accent-glow)/0.3))] sm:text-[128px]">{openTickets}</div>
+                <div className="mt-4 space-y-1 text-sm text-muted-foreground">
+                  <p><span className="text-foreground">{myTickets}</span> dir zugewiesen</p>
+                  <p><span className="text-foreground">{waitingTickets}</span> warten auf den Kunden</p>
+                </div>
+              </div>
+              <Ring value={weekRate} size={150} stroke={10}>
+                <div>
+                  <div className="mv-num text-3xl font-semibold">{weekRate}%</div>
+                  <div className="text-[10.5px] text-muted-foreground">erledigt<br />diese Woche</div>
+                </div>
+              </Ring>
+            </div>
+            <div className="mt-6 border-t border-white/[0.06] pt-4">
+              <div className="mb-3 flex items-baseline justify-between">
+                <span className="mv-label">Neue Tickets · 14 Tage</span>
+                <span className="text-xs text-muted-foreground"><span className="mv-num text-foreground">{ticketsWeek}</span> in 7 Tagen</span>
+              </div>
+              <MiniBars data={ticketSeries.map((d) => ({ label: format(d.date, "dd.MM."), value: d.count }))} height={72} />
+            </div>
+          </Tile>
+        ) : null}
 
-      <div className="mt-4 grid gap-4 xl:grid-cols-3">
-        <Panel title="Kommende Termine" actions={<Link href="/calendar" className="text-xs text-muted-foreground hover:text-foreground">Kalender</Link>} bodyClassName="px-2 pb-3 pt-3">
-          {upcoming.length === 0 ? (
-            <EmptyState icon={CalendarClock} title="Keine Termine" description="In den nächsten 14 Tagen ist nichts geplant." />
+        {/* Schnelleingabe */}
+        {canCreateEvents && (
+          <Tile label="Schnell eintragen" className={cn("md:col-span-6", canTickets ? "xl:col-span-7" : "xl:col-span-12")}>
+            <p className="mb-4 text-[22px] font-medium tracking-[-0.03em] text-foreground/90 [font-family:var(--font-wordmark)]">
+              Schreib es einfach so, wie du es sagen würdest.
+            </p>
+            <QuickAdd />
+            <p className="mt-3 text-xs text-muted-foreground">Landet als persönlicher Termin im Kalender. Mit „#12“ wird er mit Ticket 12 verknüpft.</p>
+          </Tile>
+        )}
+
+        {/* Heute */}
+        <Tile label="Heute" href="/calendar?view=day" className="md:col-span-3 xl:col-span-4">
+          {today.length === 0 ? (
+            <p className="text-sm text-muted-foreground">Heute steht nichts an.</p>
           ) : (
-            <ul>
-              {upcoming.map((o) => (
+            <ul className="space-y-1.5">
+              {today.slice(0, 4).map((o) => (
                 <li key={o.occurrenceKey}>
-                  <Link href={`/calendar?date=${o.occurrenceStart.toISOString().slice(0, 10)}&event=${o.id}`} className="flex items-center gap-3 rounded-lg px-3 py-2.5 transition-colors hover:bg-white/[0.03]">
-                    <div className="w-11 shrink-0 text-center">
-                      <div className="text-[10.5px] uppercase text-muted-foreground">{format(o.occurrenceStart, "EEE", { locale: de })}</div>
-                      <div className="nx-num text-lg font-semibold leading-tight">{format(o.occurrenceStart, "dd")}</div>
-                    </div>
-                    <div className="min-w-0 flex-1">
-                      <div className="truncate text-sm">{o.title}</div>
-                      <div className="text-xs text-muted-foreground">
-                        {o.allDay ? "Ganztägig" : `${fmtTime(o.occurrenceStart)} – ${fmtTime(o.occurrenceEnd)}`} · {LABELS.eventCategory[o.category]}
-                      </div>
-                    </div>
+                  <Link href={`/calendar?view=week&date=${format(o.occurrenceStart, "yyyy-MM-dd")}&event=${o.id}`} className="flex items-center gap-3 rounded-xl px-2 py-1.5 transition-colors hover:bg-white/[0.04]">
+                    <span className="mv-num w-12 shrink-0 text-sm">{o.allDay ? "ganzt." : fmtTime(o.occurrenceStart)}</span>
+                    <span className="min-w-0 flex-1 truncate text-sm">{o.title}</span>
+                    {o.visibility === "PRIVATE" && <Lock className="size-3.5 text-muted-foreground" />}
+                    {o.ticketId && <Ticket className="size-3.5 text-muted-foreground" />}
                   </Link>
                 </li>
               ))}
             </ul>
           )}
-        </Panel>
+          {upcoming.length > 0 && (
+            <div className="mt-auto border-t border-white/[0.06] pt-3">
+              {upcoming.map((o) => (
+                <p key={o.occurrenceKey} className="truncate text-xs text-muted-foreground">
+                  <span className="mv-num text-foreground/80">{format(o.occurrenceStart, "EEE dd.MM.", { locale: de })}</span> · {o.title}
+                </p>
+              ))}
+            </div>
+          )}
+        </Tile>
 
-        <Panel title="Meine Aufgaben" actions={<Link href="/tasks" className="text-xs text-muted-foreground hover:text-foreground">Board</Link>} bodyClassName="px-2 pb-3 pt-3">
+        {/* Meine Aufgaben */}
+        <Tile label="Meine Aufgaben" href="/tasks" className="md:col-span-3 xl:col-span-3">
           {myTasks.length === 0 ? (
-            <EmptyState icon={CheckSquare} title="Alles erledigt" description="Dir sind aktuell keine offenen Aufgaben zugewiesen." />
+            <p className="text-sm text-muted-foreground">Alles erledigt.</p>
           ) : (
-            <ul>
-              {myTasks.map((t) => (
+            <ul className="space-y-3">
+              {myTasks.slice(0, 4).map((t) => (
                 <li key={t.id}>
-                  <Link href={`/tasks?task=${t.id}`} className="flex items-center gap-3 rounded-lg px-3 py-2.5 transition-colors hover:bg-white/[0.03]">
-                    <div className="min-w-0 flex-1">
-                      <div className="truncate text-sm">{t.title}</div>
-                      <div className="text-xs text-muted-foreground">{t.dueAt ? `Fällig ${fmtRelative(t.dueAt)}` : "Ohne Deadline"} · {t.progress}%</div>
+                  <Link href={`/tasks?task=${t.id}`} className="block">
+                    <div className="flex items-baseline justify-between gap-2">
+                      <span className="truncate text-sm">{t.title}</span>
+                      <span className="mv-num shrink-0 text-xs text-muted-foreground">{t.progress}%</span>
                     </div>
-                    <StatusPill status={t.priority} label={LABELS.priority[t.priority]} />
+                    <Meter value={t.progress} className="mt-1.5" />
                   </Link>
                 </li>
               ))}
             </ul>
           )}
-        </Panel>
+        </Tile>
 
-        <Panel title="Heute abwesend" bodyClassName="px-2 pb-3 pt-3">
-          {absences.length === 0 ? (
-            <EmptyState icon={UserCheck} title="Alle an Bord" description="Heute ist niemand abwesend gemeldet." />
-          ) : (
-            <ul>
-              {absences.map((a) => (
-                <li key={a.id} className="flex items-center gap-3 px-3 py-2">
-                  <UserAvatar userId={a.user.id} name={displayName(a.user)} hasAvatar={!!a.user.avatarPath} />
-                  <div className="min-w-0 flex-1">
-                    <div className="truncate text-sm">{displayName(a.user)}</div>
-                    <div className="text-xs text-muted-foreground">bis {format(a.endDate, "dd.MM.")}</div>
-                  </div>
-                  <Pill tone={a.type === "SICK" ? "danger" : "warning"}>{LABELS.absenceType[a.type]}</Pill>
-                </li>
+        {/* Zweite Reihe */}
+        {canApps && (
+          <Tile label="Bewerbungen" href="/applications?status=NEW" className="md:col-span-3 xl:col-span-3">
+            <div className="flex items-end justify-between">
+              <div>
+                <div className="mv-num text-6xl font-semibold leading-none">{newApps}</div>
+                <p className="mt-2 text-xs text-muted-foreground">neu · {appsTotal} insgesamt</p>
+              </div>
+              <ArrowUpRight className="size-5 text-muted-foreground" />
+            </div>
+            <div className="mt-4 flex h-2 gap-1 overflow-hidden rounded-full">
+              {(["NEW", "IN_REVIEW", "INTERVIEW", "ACCEPTED", "REJECTED", "ON_HOLD"] as const).map((st, i) => {
+                const n = appByStatus.find((a) => a.status === st)?._count ?? 0;
+                if (!n) return null;
+                return <div key={st} title={`${LABELS.applicationStatus[st]}: ${n}`} className="h-full rounded-full" style={{ flex: n, background: `rgb(var(--accent-glow) / ${1 - i * 0.15})` }} />;
+              })}
+              {appsTotal === 0 && <div className="h-full flex-1 rounded-full bg-white/[0.08]" />}
+            </div>
+          </Tile>
+        )}
+
+        <Tile label="Team" href="/team" className="md:col-span-3 xl:col-span-3">
+          <div className="mv-num text-6xl font-semibold leading-none">{teamSize}</div>
+          <p className="mt-2 text-xs text-muted-foreground">{activeMembers} aktiv · {absences.length} heute abwesend</p>
+          {absences.length > 0 && (
+            <div className="mt-4 flex -space-x-2">
+              {absences.slice(0, 6).map((a) => (
+                <UserAvatar key={a.id} userId={a.user.id} name={displayName(a.user)} hasAvatar={!!a.user.avatarPath} className="size-8 ring-2 ring-black" />
               ))}
-            </ul>
+            </div>
           )}
-        </Panel>
-      </div>
+        </Tile>
 
-      <div className="mt-4 grid gap-4 xl:grid-cols-3">
+        <Tile label="Systeme" href="/discord" className="md:col-span-3 xl:col-span-3">
+          <ul className="space-y-2.5 text-sm">
+            <StatusLine label="Discord-Bot" ok={botOnline} detail={botOnline ? `${bot?.ping ?? "–"} ms` : bot?.lastHeartbeat ? fmtRelative(bot.lastHeartbeat) : "offline"} />
+            <StatusLine label="Worker" ok={workerOnline} detail={workerOnline ? "aktiv" : "nicht aktiv"} />
+            <StatusLine label="Datenbank" ok detail="verbunden" />
+          </ul>
+        </Tile>
+
+        {canCommunity && (
+          <Tile label="Community" href="/community/suggestions" className="md:col-span-3 xl:col-span-3">
+            <div className="flex items-end gap-6">
+              <div>
+                <div className="mv-num text-5xl font-semibold leading-none">{reviewAgg?._count ? fmtAvg(reviewAgg._avg.rating) : "—"}</div>
+                <p className="mt-2 text-xs text-muted-foreground">★ aus {reviewAgg?._count ?? 0} Bewertungen</p>
+              </div>
+              <div>
+                <div className="mv-num text-5xl font-semibold leading-none">{openSuggestions}</div>
+                <p className="mt-2 text-xs text-muted-foreground">offene Vorschläge</p>
+              </div>
+            </div>
+          </Tile>
+        )}
+
+        {/* Dritte Reihe */}
         {canTickets && (
-          <Panel title="Dringende Tickets" actions={<Link href="/tickets?view=open" className="text-xs text-muted-foreground hover:text-foreground">Alle</Link>} bodyClassName="px-2 pb-3 pt-3">
-            {recentTickets.length === 0 ? (
-              <EmptyState icon={Inbox} title="Keine offenen Tickets" />
+          <Tile label="Dringende Tickets" href="/tickets?view=open" className="md:col-span-6 xl:col-span-7">
+            {urgentTickets.length === 0 ? (
+              <p className="text-sm text-muted-foreground">Keine offenen Tickets.</p>
             ) : (
-              <ul>
-                {recentTickets.map((t) => (
+              <ul className="-mx-2">
+                {urgentTickets.map((t) => (
                   <li key={t.id}>
-                    <Link href={`/tickets/${t.number}`} className="flex items-center gap-3 rounded-lg px-3 py-2.5 transition-colors hover:bg-white/[0.03]">
-                      <span className="nx-num w-12 shrink-0 text-xs text-muted-foreground">{ticketNo(t.number)}</span>
-                      <div className="min-w-0 flex-1">
-                        <div className="truncate text-sm">{t.subject}</div>
-                        <div className="truncate text-xs text-muted-foreground">{t.category.label} · {t.assignee ? ticketName(t.assignee) : "Nicht zugewiesen"}</div>
-                      </div>
-                      <StatusPill status={t.priority} label={LABELS.priority[t.priority]} />
+                    <Link href={`/tickets/${t.number}`} className="flex items-center gap-4 rounded-xl px-2 py-2.5 transition-colors hover:bg-white/[0.04]">
+                      <span className="mv-num w-14 shrink-0 text-xs text-muted-foreground">{ticketNo(t.number)}</span>
+                      <span className="min-w-0 flex-1">
+                        <span className="block truncate text-sm">{t.subject}</span>
+                        <span className="block truncate text-xs text-muted-foreground">{t.category.label} · {t.assignee ? ticketName(t.assignee) : "nicht zugewiesen"}</span>
+                      </span>
+                      <span className={cn("mv-chip shrink-0 px-2.5 py-0.5 text-[11px]", t.priority === "URGENT" || t.priority === "HIGH" ? "mv-accent" : "text-foreground/70")}>
+                        {LABELS.priority[t.priority]}
+                      </span>
                     </Link>
                   </li>
                 ))}
               </ul>
             )}
-          </Panel>
+          </Tile>
         )}
 
-        <Panel title="Aktivitäten" description="Chronologischer Feed wichtiger Änderungen" className={canTickets ? "" : "xl:col-span-2"} bodyClassName="px-5 pb-4 pt-3">
+        <Tile label="Aktivität" className={cn("md:col-span-6", canTickets ? "xl:col-span-5" : "xl:col-span-12")}>
           {activity.length === 0 ? (
-            <EmptyState icon={Activity} title="Noch keine Aktivität" />
+            <p className="text-sm text-muted-foreground">Noch keine Aktivität.</p>
           ) : (
-            <ol className="relative space-y-4 before:absolute before:inset-y-1 before:left-[3px] before:w-px before:bg-border">
+            <ol className="space-y-3">
               {activity.map((e) => (
-                <li key={e.id} className="relative pl-5">
-                  <span className={`absolute left-0 top-1.5 size-[7px] rounded-full ring-4 ring-card ${SEVERITY_DOT[e.severity]}`} />
-                  <p className="text-sm leading-snug">{e.summary}</p>
-                  <p className="mt-0.5 text-[11px] text-muted-foreground">
-                    {e.actorLabel} · {e.module} · {fmtRelative(e.createdAt)}
-                  </p>
+                <li key={e.id} className="flex gap-3">
+                  <span className={cn("mt-1.5 size-1.5 shrink-0 rounded-full", e.severity === "ERROR" || e.severity === "WARNING" ? "bg-brand shadow-[0_0_8px_rgb(var(--accent-glow)/0.7)]" : "bg-white/35")} />
+                  <span className="min-w-0">
+                    <span className="block truncate text-sm">{e.summary}</span>
+                    <span className="block text-[11px] text-muted-foreground">{e.actorLabel} · {fmtRelative(e.createdAt)}</span>
+                  </span>
                 </li>
               ))}
             </ol>
           )}
-        </Panel>
-
-        <Panel title="Systemstatus" bodyClassName="space-y-3 pt-3">
-          <StatusRow icon={Database} label="Datenbank" ok detail="Verbunden" />
-          <StatusRow icon={Bot} label="Discord-Bot" ok={botOnline} detail={botOnline ? `${bot?.botTag ?? "Bot"} · ${bot?.ping ?? "–"} ms` : bot?.lastError ?? "Nicht verbunden"} />
-          <StatusRow icon={Activity} label="Hintergrund-Worker" ok={workerOnline} detail={workerOnline ? `aktiv · ${fmtRelative(workerBeat!)}` : "Nicht aktiv (npm run worker)"} />
-          <StatusRow icon={Send} label="Report-Webhook" ok={!!process.env.DISCORD_WEBHOOK_URL} detail={process.env.DISCORD_WEBHOOK_URL ? "Konfiguriert" : "DISCORD_WEBHOOK_URL fehlt"} />
-          {recentAudit.length > 0 && (
-            <div className="border-t pt-3">
-              <p className="mb-2 text-xs font-medium text-muted-foreground">Letzte Änderungen</p>
-              <ul className="space-y-2">
-                {recentAudit.map((a) => (
-                  <li key={a.id} className="text-xs">
-                    <span className="text-foreground/90">{a.summary}</span>
-                    <span className="text-muted-foreground"> · {fmtRelative(a.createdAt)}</span>
-                  </li>
-                ))}
-              </ul>
-              <Link href="/audit" className="mt-3 inline-block text-xs text-muted-foreground hover:text-foreground">Zum Audit-Log →</Link>
-            </div>
-          )}
-        </Panel>
+        </Tile>
       </div>
     </>
   );
 }
 
-function StatusRow({ icon: Icon, label, ok, detail }: { icon: typeof Bot; label: string; ok: boolean; detail: string }) {
+function StatusLine({ label, ok, detail }: { label: string; ok: boolean; detail: string }) {
   return (
-    <div className="flex items-center gap-3">
-      <span className="grid size-8 place-items-center rounded-lg border bg-secondary/50">
-        <Icon className="size-4 text-muted-foreground" />
-      </span>
-      <div className="min-w-0 flex-1">
-        <div className="text-sm">{label}</div>
-        <div className="truncate text-xs text-muted-foreground">{detail}</div>
-      </div>
-      <span className={`size-2 rounded-full ${ok ? "bg-success shadow-[0_0_0_3px_rgb(47_199_122/0.15)]" : "bg-muted-foreground/40"}`} />
-    </div>
+    <li className="flex items-center gap-3">
+      <span className={cn("size-2 shrink-0 rounded-full", ok ? "bg-brand shadow-[0_0_10px_2px_rgb(var(--accent-glow)/0.5)]" : "bg-white/20")} />
+      <span className="flex-1">{label}</span>
+      <span className="text-xs text-muted-foreground">{detail}</span>
+    </li>
   );
 }

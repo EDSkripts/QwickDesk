@@ -9,6 +9,9 @@ import { hashPassword, passwordPolicyError, verifyPassword } from "@/lib/server/
 import { rateLimit } from "@/lib/server/rate-limit";
 import { requestMeta, revokeAllSessions } from "@/lib/auth/session";
 import { deleteStoredFile } from "@/lib/server/storage";
+import { revalidatePath } from "next/cache";
+import { Prisma } from "@/generated/prisma/client";
+import { themeSchema } from "@/lib/theme";
 
 export const updateProfile = secureAction(
   null,
@@ -70,4 +73,11 @@ export const unlinkDiscord = secureAction(null, z.object({}), async (_i, user) =
   await db.user.update({ where: { id: user.id }, data: { discordId: null, discordName: null } });
   await recordEvent({ type: "discord_unlinked", category: "security", module: "Sicherheit", actor: actorOf(user), source: "WEB", summary: `${user.displayName} hat die Discord-Verknüpfung entfernt`, audit: { action: "discord_unlink", entityType: "User", entityId: user.id, targetUserId: user.id } });
   return { ok: true, message: "Discord-Verknüpfung entfernt." };
+});
+
+/** Persönlicher Farbverlauf; null = Standard (Weiß) */
+export const saveTheme = secureAction(null, z.object({ theme: themeSchema.nullable() }), async ({ theme }, user) => {
+  await db.user.update({ where: { id: user.id }, data: { theme: theme ?? Prisma.DbNull } });
+  revalidatePath("/", "layout");
+  return { ok: true, message: theme ? "Farbverlauf gespeichert." : "Standardfarben wiederhergestellt." };
 });

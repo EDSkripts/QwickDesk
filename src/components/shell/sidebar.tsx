@@ -9,7 +9,7 @@ import { Logo } from "@/components/brand/logo";
 import type { NavSection } from "@/lib/navigation";
 import { NAV_ICONS } from "./icons";
 
-function isActive(href: string, pathname: string, search: URLSearchParams) {
+export function isNavActive(href: string, pathname: string, search: URLSearchParams) {
   const [path, query] = href.split("?");
   if (query) {
     const q = new URLSearchParams(query);
@@ -43,7 +43,7 @@ export function SidebarNav({ sections, badges, onNavigate }: { sections: NavSect
             <ul className="space-y-0.5">
               {section.items.map((item) => {
                 const Icon = NAV_ICONS[item.icon];
-                const active = isActive(item.href, pathname, search);
+                const active = isNavActive(item.href, pathname, search);
                 const count = item.badge ? badges[item.badge] : 0;
                 return (
                   <li key={item.href}>

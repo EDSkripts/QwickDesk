@@ -81,7 +81,11 @@ export function CreateTicketButton({ categories }: { categories: { id: string; l
   );
 }
 
-export function TicketView({ ticket, messages, notes, history, drafts, categories, staff, selfId, perms, templates, selfName, canManageTemplates }: {
+export type TicketEvent = { id: string; title: string; startAt: string; endAt: string; allDay: boolean; personal: boolean; past: boolean };
+
+export function TicketView({ ticket, messages, notes, history, drafts, categories, staff, selfId, perms, templates, selfName, canManageTemplates, events = null, canPlan = false }: {
+  events?: TicketEvent[] | null;
+  canPlan?: boolean;
   ticket: {
     id: string; number: number; status: Status; priority: Priority; categoryId: string; categoryLabel: string; source: string; creatorName: string;
     creatorDiscordId: string | null; extraDiscordIds: string[]; discordChannelId: string | null; assignee: { id: string; name: string } | null;
@@ -188,6 +192,8 @@ export function TicketView({ ticket, messages, notes, history, drafts, categorie
             {ticket.creatorDiscordId && <TebexField ticketId={ticket.id} value={ticket.tebexId} canEdit={perms.reply} />}
           </div>
         </Panel>
+
+        {events && <TicketEvents ticketId={ticket.id} events={events} canPlan={canPlan} />}
 
         {perms.edit && <Participants ticketId={ticket.id} ids={ticket.extraDiscordIds} />}
 
@@ -477,5 +483,43 @@ function TebexField({ ticketId, value, canEdit }: { ticketId: string; value: str
       </div>
       <button type="button" className="text-[11px] text-muted-foreground hover:text-foreground" onClick={() => setEditing(false)}>Abbrechen</button>
     </div>
+  );
+}
+
+/** Termine, die mit diesem Ticket verknüpft sind, plus „Termin planen“ */
+function TicketEvents({ ticketId, events, canPlan }: { ticketId: string; events: TicketEvent[]; canPlan: boolean }) {
+  return (
+    <Panel
+      title="Termine"
+      actions={canPlan ? <Link href={`/calendar?view=week&newFor=${ticketId}`} className="mv-chip px-3 py-1 text-xs hover:bg-white/[0.1]">+ Termin planen</Link> : undefined}
+      bodyClassName="px-3 pb-3 pt-3"
+    >
+      {events.length === 0 ? (
+        <p className="px-2 pb-1 text-sm text-muted-foreground">Noch kein Termin mit diesem Ticket verknüpft.</p>
+      ) : (
+        <ul className="space-y-1">
+          {events.map((e) => {
+            const s = new Date(e.startAt);
+            const past = e.past;
+            return (
+              <li key={e.id}>
+                <Link href={`/calendar?view=week&date=${e.startAt.slice(0, 10)}&event=${e.id}`} className={cn("flex items-center gap-3 rounded-xl px-2 py-2 transition-colors hover:bg-white/[0.04]", past && "opacity-55")}>
+                  <span className="mv-chip grid w-11 shrink-0 place-items-center py-1 text-center leading-tight">
+                    <span className="text-[9.5px] uppercase text-muted-foreground">{s.toLocaleDateString("de-DE", { weekday: "short" })}</span>
+                    <span className="mv-num text-[15px] font-semibold">{s.getDate()}</span>
+                  </span>
+                  <span className="min-w-0">
+                    <span className="block truncate text-sm">{e.title}</span>
+                    <span className="block text-xs text-muted-foreground">
+                      {e.allDay ? "ganztägig" : `${s.toLocaleTimeString("de-DE", { hour: "2-digit", minute: "2-digit" })} Uhr`}{e.personal ? " · persönlich" : " · geteilt"}
+                    </span>
+                  </span>
+                </Link>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+    </Panel>
   );
 }

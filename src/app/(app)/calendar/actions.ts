@@ -8,6 +8,9 @@ import { db } from "@/lib/server/db";
 import { recordEvent } from "@/lib/server/events";
 import { enqueueDiscord, notifyUsers } from "@/lib/server/notify";
 import { LABELS, fmtDateTime } from "@/lib/format";
+import { parseQuickEvent } from "@/lib/quick-event";
+import { format } from "date-fns";
+import { de } from "date-fns/locale";
 
 const eventSchema = z
   .object({
@@ -28,8 +31,19 @@ const eventSchema = z
     notifyDiscord: z.boolean().default(false),
     participantIds: z.array(z.string()).max(100).default([]),
     applicationId: z.string().optional(),
+    /** Verknüpftes Ticket; "" = Verknüpfung entfernen */
+    ticketId: z.string().max(40).optional(),
   })
   .refine((v) => v.endAt > v.startAt, { message: "Das Ende muss nach dem Beginn liegen.", path: ["endAt"] });
+
+/** Prüft ein zu verknüpfendes Ticket. Ohne Ticket-Rechte bleibt die bisherige Verknüpfung unverändert. */
+async function resolveTicket(ticketId: string | undefined, user: CurrentUser, current: string | null): Promise<string | null> {
+  if (ticketId === undefined || !hasPerm(user, "tickets.view")) return current;
+  if (!ticketId) return null;
+  const t = await db.ticket.findUnique({ where: { id: ticketId }, select: { id: true } });
+  if (!t) throw new ActionError("Ticket nicht gefunden.");
+  return t.id;
+}
 
 async function loadEditable(id: string, user: CurrentUser) {
   const ev = await db.calendarEvent.findUnique({ where: { id }, include: { participants: true } });
@@ -46,6 +60,7 @@ export const saveEvent = secureAction("calendar.create", eventSchema, async (inp
     allDay: input.allDay, category: input.category, visibility: input.visibility, status: input.status, recurrence: input.recurrence,
     recurrenceInterval: input.recurrenceInterval, recurrenceUntil: input.recurrence === "NONE" ? null : (input.recurrenceUntil ?? null),
     reminderMinutes: input.reminderMinutes ?? null, notifyDiscord: input.notifyDiscord, applicationId: input.applicationId ?? existing?.applicationId ?? null,
+    ticketId: await resolveTicket(input.ticketId, user, existing?.ticketId ?? null),
   };
   // Zeitänderung → Erinnerung erneut ermöglichen
   const timeChanged = existing && (existing.startAt.getTime() !== input.startAt.getTime() || existing.reminderMinutes !== data.reminderMinutes);
@@ -93,19 +108,26 @@ export const saveEvent = secureAction("calendar.create", eventSchema, async (inp
   return { ok: true, data: { id: ev.id }, message: existing ? "Termin aktualisiert." : "Termin erstellt." };
 });
 
-export const moveEvent = secureAction("calendar.create", z.object({ id: z.string(), deltaMs: z.number().int() }), async ({ id, deltaMs }, user) => {
+const DAY = 86_400_000;
+export const moveEvent = secureAction(
+  "calendar.create",
+  // deltaMs verschiebt den Termin, endDeltaMs ändert nur das Ende (Dauer ziehen)
+  z.object({ id: z.string(), deltaMs: z.number().int().min(-366 * DAY).max(366 * DAY), endDeltaMs: z.number().int().min(-366 * DAY).max(366 * DAY).optional() }),
+  async ({ id, deltaMs, endDeltaMs }, user) => {
   const ev = await loadEditable(id, user);
-  if (deltaMs === 0) return { ok: true };
+  if (deltaMs === 0 && !endDeltaMs) return { ok: true };
   const startAt = new Date(ev.startAt.getTime() + deltaMs);
-  const endAt = new Date(ev.endAt.getTime() + deltaMs);
+  const endAt = new Date(ev.endAt.getTime() + deltaMs + (endDeltaMs ?? 0));
+  if (endAt.getTime() - startAt.getTime() < 15 * 60_000) throw new ActionError("Ein Termin dauert mindestens 15 Minuten.");
   await db.$transaction(async (tx) => {
     await tx.calendarEvent.update({ where: { id }, data: { startAt, endAt, lastReminderFor: null } });
+    const label = endDeltaMs && !deltaMs ? "Termindauer geändert" : "Termin verschoben";
     await recordEvent(
       {
         type: "event_moved", category: "calendar", module: "Kalender", actor: actorOf(user), source: "WEB",
-        summary: `Termin verschoben: ${ev.title} → ${fmtDateTime(startAt)}`, fields: [{ name: "Termin", value: ev.title }, { name: "Neuer Beginn", value: fmtDateTime(startAt) }],
+        summary: `${label}: ${ev.title} → ${fmtDateTime(startAt)}`, fields: [{ name: "Termin", value: ev.title }, { name: "Neuer Beginn", value: fmtDateTime(startAt) }],
         report: ev.visibility === "TEAM",
-        audit: { action: "move", entityType: "CalendarEvent", entityId: id, oldValue: { startAt: ev.startAt }, newValue: { startAt } },
+        audit: { action: "move", entityType: "CalendarEvent", entityId: id, oldValue: { startAt: ev.startAt, endAt: ev.endAt }, newValue: { startAt, endAt } },
       },
       tx,
     );
@@ -113,8 +135,48 @@ export const moveEvent = secureAction("calendar.create", z.object({ id: z.string
   });
   if (ev.notifyDiscord && ev.visibility === "TEAM") await enqueueDiscord("event.notify", { eventId: id, kind: "updated" }, `event:${id}:${startAt.getTime()}`);
   revalidatePath("/calendar");
-  return { ok: true, message: "Termin verschoben." };
-});
+  return { ok: true, message: endDeltaMs && !deltaMs ? "Dauer geändert." : "Termin verschoben." };
+  },
+);
+
+/** Schnelleingabe („Meeting morgen 15 Uhr #12“) → persönlicher Termin */
+export const quickAddEvent = secureAction(
+  "calendar.create",
+  z.object({ text: z.string().trim().min(2, "Bitte etwas eingeben.").max(300), shared: z.boolean().default(false) }),
+  async ({ text, shared }, user) => {
+    const q = parseQuickEvent(text);
+    if (!q) throw new ActionError("Das konnte ich nicht lesen. Beispiel: „Meeting morgen 15 Uhr“.");
+    let ticketId: string | null = null;
+    if (q.ticketNumber !== null && hasPerm(user, "tickets.view")) {
+      const t = await db.ticket.findUnique({ where: { number: q.ticketNumber }, select: { id: true } });
+      if (!t) throw new ActionError(`Ticket #${q.ticketNumber} gibt es nicht.`);
+      ticketId = t.id;
+    }
+    const ev = await db.$transaction(async (tx) => {
+      const saved = await tx.calendarEvent.create({
+        data: {
+          title: q.title, startAt: q.start, endAt: q.end, allDay: q.allDay, category: "OTHER", visibility: shared ? "TEAM" : "PRIVATE",
+          status: "PLANNED", notifyDiscord: false, reminderMinutes: q.allDay ? null : 30, creatorId: user.id, ticketId,
+          participants: { create: { userId: user.id, status: "ACCEPTED", respondedAt: new Date() } },
+        },
+      });
+      await recordEvent(
+        {
+          type: "event_created", category: "calendar", module: "Kalender", actor: actorOf(user), source: "WEB",
+          summary: `Termin erstellt: ${saved.title} (${fmtDateTime(saved.startAt)})`, fields: [{ name: "Termin", value: saved.title }, { name: "Beginn", value: fmtDateTime(saved.startAt) }],
+          report: shared,
+          audit: { action: "create", entityType: "CalendarEvent", entityId: saved.id, newValue: { title: saved.title, startAt: saved.startAt, endAt: saved.endAt, quick: true } },
+        },
+        tx,
+      );
+      return saved;
+    });
+    revalidatePath("/calendar");
+    revalidatePath("/dashboard");
+    const when = q.allDay ? format(q.start, "EEEE, d. MMMM", { locale: de }) : format(q.start, "EEEE, d. MMMM · HH:mm", { locale: de }) + " Uhr";
+    return { ok: true, data: { id: ev.id, date: format(q.start, "yyyy-MM-dd") }, message: `„${q.title}“ eingetragen: ${when}` };
+  },
+);
 
 export const deleteEvent = secureAction("calendar.create", z.object({ id: z.string() }), async ({ id }, user) => {
   const ev = await loadEditable(id, user);

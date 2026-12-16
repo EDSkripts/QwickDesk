@@ -9,7 +9,7 @@ const geistSans = Geist({ variable: "--font-geist-sans", subsets: ["latin"] });
 const geistMono = Geist_Mono({ variable: "--font-geist-mono", subsets: ["latin"] });
 // Schriften des maavim-Logos: runder Schriftzug (Montserrat Alternates) und gesperrte Unterzeile (Montserrat)
 const montserrat = Montserrat({ variable: "--font-montserrat", subsets: ["latin"], weight: ["300", "400", "500", "600", "700"] });
-const wordmark = Montserrat_Alternates({ variable: "--font-wordmark", subsets: ["latin"], weight: ["600", "700"] });
+const wordmark = Montserrat_Alternates({ variable: "--font-wordmark", subsets: ["latin"], weight: ["400", "500", "600", "700"] });
 
 export const metadata: Metadata = {
   title: { default: "Maavim Modding Team", template: "%s · Maavim Modding Team" },

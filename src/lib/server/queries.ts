@@ -25,6 +25,7 @@ export async function eventsInRange(userId: string, from: Date, to: Date) {
     },
     include: {
       creator: { select: { id: true, username: true, firstName: true, lastName: true } },
+      ticket: { select: { id: true, number: true, subject: true } },
       participants: { include: { user: { select: { id: true, username: true, firstName: true, lastName: true, avatarPath: true } } } },
     },
   });

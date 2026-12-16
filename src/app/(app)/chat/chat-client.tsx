@@ -28,7 +28,7 @@ function Body({ text, me }: { text: string; me: string }) {
         if (p.t === "code") return <code key={i} className="rounded bg-white/10 px-1 py-px font-mono text-[0.9em]">{p.v}</code>;
         if (p.t === "mention") {
           const self = p.v.slice(1).toLowerCase() === me.toLowerCase();
-          return <span key={i} className={cn("rounded px-0.5 font-medium", self ? "bg-amber-400/20 text-amber-200" : "bg-white/10 text-foreground")}>{p.v}</span>;
+          return <span key={i} className={cn("rounded px-0.5 font-medium", self ? "mv-accent" : "bg-white/10 text-foreground")}>{p.v}</span>;
         }
         return <span key={i}>{p.v}</span>;
       })}

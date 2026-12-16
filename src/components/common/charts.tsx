@@ -4,7 +4,7 @@ import { Area, AreaChart, Bar, BarChart, CartesianGrid, Cell, Pie, PieChart, Res
 
 const AXIS = { stroke: "transparent", tick: { fill: "#6b7587", fontSize: 11 } };
 const GRID = "rgb(148 163 184 / 0.08)";
-export const CHART_COLORS = ["#e5e5e5", "#2fc77a", "#f5a524", "#a78bfa", "#f0525f", "#22d3ee", "#f472b6"];
+export const CHART_COLORS = ["#e5e5e5", "#2fc77a", "#e6d47a", "#a78bfa", "#f0525f", "#22d3ee", "#f472b6"];
 
 function TooltipBox({ active, payload, label }: { active?: boolean; payload?: { name: string; value: number; color?: string; payload?: { fill?: string } }[]; label?: string }) {
   if (!active || !payload?.length) return null;

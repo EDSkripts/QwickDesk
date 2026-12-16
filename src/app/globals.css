@@ -16,7 +16,7 @@
   --color-foreground: var(--foreground);
   --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
-  --font-heading: var(--font-montserrat);
+  --font-heading: var(--font-wordmark);
   --font-brand: var(--font-montserrat);
   --font-wordmark: var(--font-wordmark);
   --color-sidebar-ring: var(--sidebar-ring);
@@ -65,6 +65,13 @@
 :root,
 .dark {
   color-scheme: dark;
+  /* Persönlicher Farbverlauf (überschrieben pro Benutzer im App-Layout) */
+  --accent-from: #ffffff;
+  --accent-to: #bdbdbd;
+  --accent-angle: 135deg;
+  --accent-fg: #000000;
+  --accent-glow: 255 255 255;
+  --accent-glow-2: 189 189 189;
   --background: #000000;
   --surface: #060606;
   --foreground: #f2f2f2;
@@ -72,8 +79,8 @@
   --card-foreground: #f2f2f2;
   --popover: #111111;
   --popover-foreground: #f2f2f2;
-  --primary: #f5f5f5;
-  --primary-foreground: #000000;
+  --primary: var(--accent-from);
+  --primary-foreground: var(--accent-fg);
   --secondary: #161616;
   --secondary-foreground: #e8e8e8;
   --muted: #131313;
@@ -84,16 +91,16 @@
   --border: rgb(255 255 255 / 0.08);
   --input: rgb(255 255 255 / 0.12);
   --ring: #d9d9d9;
-  --brand: #ededed;
-  --brand-foreground: #000000;
+  --brand: var(--accent-from);
+  --brand-foreground: var(--accent-fg);
   --success: #2fc77a;
-  --warning: #f5a524;
+  --warning: #e6d47a;
   --chart-1: #e5e5e5;
   --chart-2: #8f8f8f;
-  --chart-3: #f5a524;
+  --chart-3: #bdbdbd;
   --chart-4: #2fc77a;
   --chart-5: #f0525f;
-  --radius: 0.75rem;
+  --radius: 0.875rem;
   --sidebar: #050505;
   --sidebar-foreground: #c7c7c7;
   --sidebar-primary: #ffffff;
@@ -116,9 +123,15 @@
   body {
     @apply bg-background text-foreground;
     font-feature-settings: "ss01", "cv11";
+    /* Wie maavim.com: tiefes Schwarz mit weichem Lichtschein von oben rechts */
+    background-image:
+      radial-gradient(900px 520px at 78% -8%, rgb(var(--accent-glow) / 0.075), transparent 62%),
+      radial-gradient(700px 420px at 8% 110%, rgb(var(--accent-glow-2) / 0.045), transparent 60%);
+    background-attachment: fixed;
   }
   h1, h2, h3, h4 {
-    letter-spacing: -0.025em;
+    font-family: var(--font-wordmark), var(--font-montserrat), sans-serif;
+    letter-spacing: -0.03em;
   }
   ::selection {
     background: rgb(255 255 255 / 0.22);
@@ -131,20 +144,74 @@
 
 @layer components {
   /* Karten mit feiner Haarlinie und sanftem Lichtverlauf von oben */
+  /* Glas-Kacheln wie maavim.com: dunkler Verlauf, feine Lichtkante oben, weicher Schatten */
   .nx-card {
-    @apply rounded-2xl border bg-card;
-    background-image: linear-gradient(180deg, rgb(255 255 255 / 0.025), transparent 40%);
+    @apply rounded-[20px] border border-transparent;
+    background: linear-gradient(180deg, rgb(24 24 24 / 0.62), rgb(8 8 8 / 0.58));
+    box-shadow:
+      inset 0 1px 0 0 rgb(255 255 255 / 0.10),
+      inset 0 0 0 1px rgb(255 255 255 / 0.07),
+      0 22px 50px -28px rgb(0 0 0 / 0.9);
+    backdrop-filter: blur(18px) saturate(1.3);
+    -webkit-backdrop-filter: blur(18px) saturate(1.3);
   }
   .nx-glass {
     background: rgb(8 8 8 / 0.72);
     backdrop-filter: saturate(140%) blur(16px);
     -webkit-backdrop-filter: saturate(140%) blur(16px);
   }
+  /* Menüleiste: schwebende Glas-Pille wie auf maavim.com */
+  .mv-pill {
+    border-radius: 999px;
+    background-image: linear-gradient(rgb(28 28 28 / 0.55), rgb(10 10 10 / 0.5));
+    box-shadow:
+      inset 0 1px 0 0 rgb(255 255 255 / 0.14),
+      inset 0 -1px 0 0 rgb(255 255 255 / 0.04),
+      inset 0 0 0 1px rgb(255 255 255 / 0.08),
+      0 18px 50px -20px rgb(0 0 0 / 0.8);
+    backdrop-filter: blur(22px) saturate(1.4);
+    -webkit-backdrop-filter: blur(22px) saturate(1.4);
+  }
+  /* Farbverlauf als Fläche, Text und Leuchten */
+  .mv-accent {
+    background-image: linear-gradient(var(--accent-angle), var(--accent-from), var(--accent-to));
+    color: var(--accent-fg);
+  }
+  .mv-accent-text {
+    background-image: linear-gradient(var(--accent-angle), var(--accent-from), var(--accent-to));
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+  }
+  .mv-accent-glow {
+    box-shadow: 0 0 26px -4px rgb(var(--accent-glow) / 0.55), 0 0 40px -10px rgb(var(--accent-glow-2) / 0.45);
+  }
+  .mv-chip {
+    border-radius: 999px;
+    background-color: rgb(255 255 255 / 0.06);
+    box-shadow: inset 0 1px 0 0 rgb(255 255 255 / 0.12), inset 0 0 0 1px rgb(255 255 255 / 0.09);
+  }
+  .mv-label {
+    font-family: var(--font-wordmark), var(--font-montserrat), sans-serif;
+    font-size: 10.5px;
+    font-weight: 500;
+    letter-spacing: 0.22em;
+    text-transform: uppercase;
+    color: rgb(245 245 247 / 0.45);
+  }
+  .mv-num {
+    font-family: var(--font-wordmark), var(--font-montserrat), sans-serif;
+    font-variant-numeric: tabular-nums;
+    letter-spacing: -0.04em;
+  }
   .nx-hover {
     @apply transition-colors duration-200;
   }
   .nx-hover:hover {
-    @apply border-[rgb(255_255_255_/_0.18)];
+    box-shadow:
+      inset 0 1px 0 0 rgb(255 255 255 / 0.16),
+      inset 0 0 0 1px rgb(255 255 255 / 0.16),
+      0 22px 50px -28px rgb(0 0 0 / 0.9);
   }
   .nx-kicker {
     @apply text-[11px] font-medium text-muted-foreground;

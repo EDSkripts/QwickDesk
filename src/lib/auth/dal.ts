@@ -21,6 +21,8 @@ export type CurrentUser = {
   lastName: string | null;
   avatarPath: string | null;
   discordId: string | null;
+  /** Persönlicher Farbverlauf (roh, mit parseTheme lesen) */
+  theme: unknown;
   sessionId: string;
   access: AccessContext;
   role: { id: string; name: string; color: string; position: number };
@@ -56,6 +58,7 @@ export const getCurrentUser = cache(async (): Promise<CurrentUser | null> => {
     displayName: [u.firstName, u.lastName].filter(Boolean).join(" ") || u.username,
     avatarPath: u.avatarPath,
     discordId: u.discordId,
+    theme: u.theme,
     sessionId: session.id,
     role: { id: u.role.id, name: u.role.name, color: u.role.color, position: u.role.position },
     access: {
