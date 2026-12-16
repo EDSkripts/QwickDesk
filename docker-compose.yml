@@ -11,9 +11,12 @@ x-app: &app
     DATABASE_URL: mysql://nexora:${DB_PASSWORD:?DB_PASSWORD fehlt}@db:3306/nexora
     UPLOAD_DIR: /data/uploads
     BACKUP_DIR: /data/backups
+    APP_DOWNLOAD_DIR: /data/app-downloads
   volumes:
     - uploads:/data/uploads
     - backups:/data/backups
+    # App-Installer (Apps & Downloads) – eigenes Volume, damit sie Updates überstehen
+    - appdownloads:/data/app-downloads
   restart: unless-stopped
   depends_on:
     migrate:
@@ -74,3 +77,4 @@ volumes:
   dbdata:
   uploads:
   backups:
+  appdownloads:

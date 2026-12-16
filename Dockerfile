@@ -23,7 +23,7 @@ RUN apk add --no-cache libc6-compat tini mariadb-client ffmpeg fontconfig ttf-de
  && addgroup -S nexora && adduser -S nexora -G nexora
 ENV NODE_ENV=production NEXT_TELEMETRY_DISABLED=1 FFMPEG_PATH=/usr/bin/ffmpeg PORT=3000 HOSTNAME=0.0.0.0 UPLOAD_DIR=/data/uploads BACKUP_DIR=/data/backups
 COPY --from=build --chown=nexora:nexora /app ./
-RUN mkdir -p /data/uploads /data/backups && chown -R nexora:nexora /data
+RUN mkdir -p /data/uploads /data/backups /data/app-downloads && chown -R nexora:nexora /data
 # yt-dlp für YouTube-Links im Musik-Bot (offizielles Release; aktualisiert sich zur Laufzeit selbst mit -U, daher dem App-Nutzer gehörig)
 RUN apk add --no-cache python3 \
  && mkdir -p /opt/yt-dlp \
