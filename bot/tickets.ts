@@ -236,7 +236,7 @@ export async function claim(i: ButtonInteraction | ChatInputCommandInteraction, 
 export async function askClose(i: ButtonInteraction, ticketId: string) {
   const t = await loadForAction(i, ticketId);
   if (!t) return;
-  if (!(await canClose(i.member as GuildMember, t))) return i.reply({ content: "Du darfst dieses Ticket nicht schließen.", ephemeral: true });
+  if (!(await canClose(i.member as GuildMember, t))) return i.reply({ content: NO_CLOSE, ephemeral: true });
   await i.showModal(
     new ModalBuilder().setCustomId(`ticket:closemodal:${t.id}`).setTitle(`${ticketNo(t.number)} schließen`).addComponents(
       new ActionRowBuilder<TextInputBuilder>().addComponents(new TextInputBuilder().setCustomId("reason").setLabel("Grund (optional)").setStyle(TextInputStyle.Short).setRequired(false).setMaxLength(300)),
@@ -244,14 +244,20 @@ export async function askClose(i: ButtonInteraction, ticketId: string) {
   );
 }
 
-async function canClose(member: GuildMember, t: { creatorDiscordId: string | null; category: { supportRoleIds: string[] } }) {
-  return member.id === t.creatorDiscordId || (await isTicketStaff(member, t.category.supportRoleIds));
+/** close = Ticket schließen (Ersteller nur, wenn erlaubt) · view = Transcript ansehen (Ersteller immer) */
+async function canClose(member: GuildMember, t: { creatorDiscordId: string | null; category: { supportRoleIds: string[] } }, purpose: "close" | "view" = "close") {
+  if (await isTicketStaff(member, t.category.supportRoleIds)) return true;
+  if (member.id !== t.creatorDiscordId) return false;
+  if (purpose === "view") return true;
+  const s = await db.discordSettings.findUnique({ where: { id: "default" }, select: { ticketCreatorCanClose: true } });
+  return s?.ticketCreatorCanClose ?? true;
 }
+const NO_CLOSE = "Dieses Ticket kann nur vom Team geschlossen werden. Schreib uns einfach, wenn sich dein Anliegen erledigt hat.";
 
 export async function close(i: ModalSubmitInteraction | ChatInputCommandInteraction, ticketId: string | undefined, reason: string | null) {
   const t = ticketId ? await db.ticket.findUnique({ where: { id: ticketId }, include: { category: true } }) : await ticketForChannel(i.channelId!);
   if (!t) return i.reply({ content: "Dieser Befehl funktioniert nur in einem Ticketkanal.", ephemeral: true });
-  if (!(await canClose(i.member as GuildMember, t))) return i.reply({ content: "Du darfst dieses Ticket nicht schließen.", ephemeral: true });
+  if (!(await canClose(i.member as GuildMember, t))) return i.reply({ content: NO_CLOSE, ephemeral: true });
   if (t.status === "CLOSED" || t.status === "ARCHIVED") return i.reply({ content: "Das Ticket ist bereits geschlossen.", ephemeral: true });
   await i.deferReply();
   const actor = await ticketActorFor(i);
@@ -292,7 +298,7 @@ export async function participant(i: ChatInputCommandInteraction, mode: "add" | 
 export async function transcriptCommand(i: ButtonInteraction | ChatInputCommandInteraction, ticketId?: string) {
   const t = await loadForAction(i, ticketId);
   if (!t) return;
-  if (!(await canClose(i.member as GuildMember, t))) return i.reply({ content: "Keine Berechtigung.", ephemeral: true });
+  if (!(await canClose(i.member as GuildMember, t, "view"))) return i.reply({ content: "Keine Berechtigung.", ephemeral: true });
   const { html, filename } = await buildTranscript(t.id);
   await i.reply({ content: `📄 Transcript für ${ticketNo(t.number)}`, files: [new AttachmentBuilder(Buffer.from(html, "utf8"), { name: filename })], ephemeral: true });
 }
@@ -324,7 +330,11 @@ export async function applyStatusInDiscord(ticketId: string, status: TicketStatu
   if (status === "CLOSED") {
     for (const id of members) await ch.permissionOverwrites.edit(id, { SendMessages: false }, { type: OverwriteType.Member }).catch(() => undefined);
     await syncTicketChannelName(t.id);
-    await ch.send({ components: [ticketButtons(t.id, true)] });
+    const auto = (await db.discordSettings.findUnique({ where: { id: "default" }, select: { ticketAutoArchiveMinutes: true } }))?.ticketAutoArchiveMinutes ?? 0;
+    await ch.send({
+      ...(auto > 0 ? { embeds: [new EmbedBuilder().setColor(COLORS.neutral).setDescription(`🗄️ Dieses Ticket wird in **${auto === 1 ? "1 Minute" : `${auto} Minuten`}** automatisch archiviert und der Kanal gelöscht. Mit „Wieder öffnen“ lässt sich das verhindern.`)] } : {}),
+      components: [ticketButtons(t.id, true)],
+    });
     await postTranscript(t.id, `Geschlossen von ${actorLabel}${reason ? ` – ${reason}` : ""}`);
   } else if (status === "ARCHIVED") {
     await postTranscript(t.id, `Archiviert von ${actorLabel}`);
@@ -495,3 +505,21 @@ export async function deleteChannel(channelId: string) {
 }
 
 export const ticketLink = (number: number) => `${appUrl()}/tickets/${number}`;
+
+// ───────────── Termin-Ping im Ticket (am Termintag, vom Worker angestoßen) ─────────────
+
+export async function pingTicketEvent(p: { ticketId: string; title: string; start: string; allDay: boolean }) {
+  const t = await db.ticket.findUnique({ where: { id: p.ticketId }, include: { assignee: { select: { discordId: true, username: true } } } });
+  if (!t?.discordChannelId || t.status === "CLOSED" || t.status === "ARCHIVED") return "übersprungen (kein offenes Ticket)";
+  const ch = await ctx.client!.channels.fetch(t.discordChannelId).catch(() => null);
+  if (ch?.type !== ChannelType.GuildText) return "übersprungen (kein Kanal)";
+  const users = [...new Set([t.creatorDiscordId, t.assignee?.discordId].filter((x): x is string => !!x))];
+  const when = new Date(p.start);
+  const time = p.allDay ? "heute (ganztägig)" : `heute um **${when.toLocaleTimeString("de-DE", { hour: "2-digit", minute: "2-digit", timeZone: "Europe/Berlin" })} Uhr**`;
+  await ch.send({
+    content: users.map((u) => `<@${u}>`).join(" ") || undefined,
+    embeds: [new EmbedBuilder().setColor(COLORS.brand).setTitle("📅 Termin heute").setDescription(`**${p.title}**\n${time}${t.assignee ? `\nBearbeiter: **${t.assignee.username}**` : ""}`)],
+    allowedMentions: { users },
+  });
+  return `gepingt: ${users.length}`;
+}

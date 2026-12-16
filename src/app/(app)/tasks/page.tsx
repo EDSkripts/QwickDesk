@@ -5,7 +5,8 @@ import { hasPerm, requirePermission } from "@/lib/auth/dal";
 import { db } from "@/lib/server/db";
 import { displayName } from "@/lib/format";
 import { sp, type PageArgs } from "@/lib/types";
-import { TaskBoard, type BoardTask } from "./task-board";
+import { TaskBoard, type BoardTask, type BoardProject } from "./task-board";
+import { canManageProject, visibleProjectWhere } from "@/lib/task-projects";
 
 export const metadata: Metadata = { title: "Aufgaben" };
 
@@ -16,7 +17,18 @@ export default async function TasksPage({ searchParams }: PageArgs) {
   const q = sp(params, "q");
   const category = sp(params, "category");
 
+  // Reiter: sichtbare Projekte; "general" = Aufgaben ohne Projekt (ganzes Team)
+  const projects = await db.taskProject.findMany({
+    where: visibleProjectWhere(user.id),
+    orderBy: [{ sortOrder: "asc" }, { createdAt: "asc" }],
+    include: { members: { select: { userId: true } }, owner: { select: { username: true, firstName: true, lastName: true } }, _count: { select: { tasks: { where: { status: { in: ["OPEN", "IN_PROGRESS", "WAITING"] } } } } } },
+  });
+  const wanted = sp(params, "project");
+  const current = projects.find((p) => p.id === wanted) ?? null;
+  const generalOpen = await db.task.count({ where: { projectId: null, status: { in: ["OPEN", "IN_PROGRESS", "WAITING"] } } });
+
   const where: Prisma.TaskWhereInput = {
+    projectId: current?.id ?? null,
     ...(scope === "mine" ? { assigneeId: user.id } : scope === "created" ? { creatorId: user.id } : {}),
     ...(category ? { category } : {}),
     ...(q ? { OR: [{ title: { contains: q } }, { description: { contains: q } }] } : {}),
@@ -48,12 +60,26 @@ export default async function TasksPage({ searchParams }: PageArgs) {
     createdAt: t.createdAt.toISOString(),
     comments: t.comments.map((c) => ({ id: c.id, content: c.content, createdAt: c.createdAt.toISOString(), author: c.author ? { id: c.author.id, name: displayName(c.author), hasAvatar: !!c.author.avatarPath } : null, canDelete: manage || c.authorId === user.id })),
     attachments: t.attachments.map((a) => ({ ...a, canDelete: manage || a.uploadedById === user.id })),
-    canEdit: manage || t.creatorId === user.id || t.assigneeId === user.id,
-    canDelete: manage || t.creatorId === user.id,
+    canEdit: manage || t.creatorId === user.id || t.assigneeId === user.id || (!!current && current.visibility !== "TEAM"),
+    canDelete: manage || t.creatorId === user.id || (!!current && current.visibility !== "TEAM"),
   }));
+
+  const manageProjects = hasPerm(user, "tasks.manage");
+  const boardProjects: BoardProject[] = projects.map((p) => {
+    const memberIds = p.members.map((m) => m.userId);
+    return {
+      id: p.id, name: p.name, color: p.color, visibility: p.visibility, memberIds, ownerId: p.ownerId,
+      ownerName: p.owner ? displayName(p.owner) : null, openCount: p._count.tasks,
+      canManage: canManageProject({ visibility: p.visibility, ownerId: p.ownerId, memberIds }, user.id, manageProjects),
+    };
+  });
 
   return (
     <TaskBoard
+      key={current?.id ?? "general"}
+      projects={boardProjects}
+      projectId={current?.id ?? null}
+      generalOpen={generalOpen}
       tasks={board}
       users={users.map((u) => ({ id: u.id, name: displayName(u) }))}
       categories={categories.map((c) => c.category!).filter(Boolean)}

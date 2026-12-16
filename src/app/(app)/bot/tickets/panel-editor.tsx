@@ -14,7 +14,7 @@ import { loadIndicator } from "@/lib/bot/ticket-panel";
 import { fillTemplate } from "@/lib/bot/modules";
 import { deleteTicketCategory, moveTicketCategory, saveTicketCategory } from "../../discord/actions";
 import { savePanelDesign } from "../actions";
-import { ChannelSelect, ColorField, ImagePicker, RoleMulti, ToggleRow, type Asset, type Channel, type DRole } from "../ui";
+import { ChannelSelect, ColorField, ImagePicker, NumberField, RoleMulti, ToggleRow, type Asset, type Channel, type DRole } from "../ui";
 import { DiscordMarkdown } from "../preview";
 import { WeekHoursEditor } from "../hours-editor";
 import { OUTSIDE_MODES, nextOpening, scheduleLines, isSupportOpen, type OutsideMode, type SupportDay } from "@/lib/support-hours";
@@ -23,6 +23,7 @@ type PanelState = {
   panelChannelId: string | null; panelTitle: string; panelDescription: string; panelColor: string; panelRules: string; panelSignature: string;
   panelShowLoad: boolean; panelLoadText: string; panelShowLogo: boolean; panelBannerAssetId: string | null; panelLogoAssetId: string | null;
   supportHoursEnabled: boolean; supportHours: SupportDay[]; supportOutsideMode: OutsideMode; supportOutsideText: string;
+  ticketCreatorCanClose: boolean; ticketAutoArchiveMinutes: number;
 };
 type Cat = {
   id: string; key: string; label: string; description: string | null; emoji: string | null; discordCategoryId: string | null; supportRoleIds: string[];
@@ -110,6 +111,7 @@ export function TicketPanelEditor({ panel, categories, channels, roles, assets, 
         </Panel>
 
         <SupportHoursPanel p={p} set={set} />
+        <TicketBehaviorPanel p={p} set={set} />
 
         <Panel title="Ticket-Auslastung">
           <div className="space-y-4">
@@ -280,5 +282,30 @@ function HoursPreview({ p }: { p: PanelState }) {
         <div className="text-xs text-[#949ba4]">Zeiten in deutscher Zeit (Europe/Berlin)</div>
       </div>
     </>
+  );
+}
+
+function TicketBehaviorPanel({ p, set }: { p: PanelState; set: (patch: Partial<PanelState>) => void }) {
+  const auto = p.ticketAutoArchiveMinutes > 0;
+  return (
+    <Panel title="Schließen & Archivieren" description="Wer ein Ticket schließen darf und was danach passiert. Wird mit „Speichern“ oben übernommen.">
+      <div className="space-y-4">
+        <ToggleRow
+          label="Ersteller darf sein Ticket selbst schließen"
+          hint={p.ticketCreatorCanClose ? "Ersteller und Team können schließen." : "Nur Teammitglieder (Support-Rollen) können schließen – der Ersteller bekommt einen Hinweis."}
+          checked={p.ticketCreatorCanClose}
+          onChange={(v) => set({ ticketCreatorCanClose: v })}
+        />
+        <ToggleRow
+          label="Geschlossene Tickets automatisch archivieren"
+          hint="Nach dem Schließen wird das Transcript gesichert und der Ticketkanal gelöscht. Wird das Ticket vorher wieder geöffnet, passiert nichts."
+          checked={auto}
+          onChange={(v) => set({ ticketAutoArchiveMinutes: v ? 1 : 0 })}
+        />
+        {auto && (
+          <NumberField label="Archivieren nach" value={p.ticketAutoArchiveMinutes} min={1} max={1440} suffix="Minute(n) nach dem Schließen" onChange={(v) => set({ ticketAutoArchiveMinutes: v })} />
+        )}
+      </div>
+    </Panel>
   );
 }

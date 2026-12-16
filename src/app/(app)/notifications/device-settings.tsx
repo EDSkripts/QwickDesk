@@ -2,12 +2,14 @@
 
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { toast } from "sonner";
-import { BellRing, Send, Volume2 } from "lucide-react";
+import { BellRing, Pin, Play, Power, Send, Trash2, Upload, Volume2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
 import {
-  currentWebPush, deviceKind, disablePush, enablePush, hasFcm, playNotifySound, sendTestPush, setSoundEnabled, soundEnabled, type DeviceKind,
+  NOTIFY_TONES, clearCustomTone, currentWebPush, customToneName, deviceKind, disablePush, enablePush, hasFcm, notifyTone, notifyVolume, playNotifySound,
+  sendTestPush, setCustomTone, setNotifyTone, setNotifyVolume, setSoundEnabled, soundEnabled, type DeviceKind,
 } from "@/lib/client/notify";
+import { NativeSelect } from "@/components/common/form";
 
 const noop = () => () => {};
 
@@ -119,11 +121,127 @@ export function DeviceNotificationSettings() {
           <Send /> Test
         </Button>
       </div>
+      {sound && <ToneSettings />}
+      {kind === "desktop-app" && <DesktopAppSettings />}
       {push === "denied" && (
         <p className="text-xs text-warning md:col-span-2">
           Benachrichtigungen sind für diese Seite blockiert. Bitte in den Browser- bzw. Systemeinstellungen wieder erlauben.
         </p>
       )}
     </section>
+  );
+}
+
+/** Ton auswählen, Lautstärke, eigene Datei – gespeichert auf diesem Gerät */
+function ToneSettings() {
+  // Wird nur im Browser gerendert (Elternteil wartet auf deviceKind), daher direkt aus localStorage lesen
+  const [tone, setTone] = useState(notifyTone);
+  const [volume, setVolume] = useState(notifyVolume);
+  const [custom, setCustom] = useState<string | null>(customToneName);
+
+  return (
+    <div className="grid gap-4 border-t border-white/[0.06] pt-4 sm:grid-cols-[minmax(0,240px)_minmax(0,1fr)_auto] sm:items-end md:col-span-2">
+      <label className="block">
+        <span className="mv-label mb-2 block">Benachrichtigungston</span>
+        <NativeSelect
+          value={tone}
+          onChange={(e) => {
+            const t = e.target.value;
+            if (t === "custom" && !custom) {
+              document.getElementById("nx-tone-file")?.click();
+              return;
+            }
+            setTone(t);
+            setNotifyTone(t);
+            void playNotifySound(true, t);
+          }}
+          aria-label="Benachrichtigungston"
+        >
+          {NOTIFY_TONES.map((t) => (
+            <option key={t.id} value={t.id}>{t.id === "custom" ? (custom ? `Eigene Datei: ${custom}` : "Eigene Datei hochladen …") : t.label}</option>
+          ))}
+        </NativeSelect>
+      </label>
+      <label className="block">
+        <span className="mv-label mb-2 block">Lautstärke · {volume}%</span>
+        <input
+          type="range" min={0} max={100} step={5} value={volume}
+          onChange={(e) => { const v = Number(e.target.value); setVolume(v); setNotifyVolume(v); }}
+          onPointerUp={() => void playNotifySound(true)}
+          onKeyUp={() => void playNotifySound(true)}
+          className="h-9 w-full accent-[var(--accent-from)]"
+          aria-label="Lautstärke des Benachrichtigungstons"
+        />
+      </label>
+      <div className="flex flex-wrap gap-2">
+        <Button variant="outline" size="sm" onClick={() => void playNotifySound(true)}><Play /> Anhören</Button>
+        <Button variant="outline" size="sm" onClick={() => document.getElementById("nx-tone-file")?.click()}><Upload /> Eigener Ton</Button>
+        {custom && (
+          <Button variant="ghost" size="sm" aria-label="Eigenen Ton entfernen" onClick={() => { clearCustomTone(); setCustom(null); setTone(notifyTone()); toast.success("Eigener Ton entfernt."); }}>
+            <Trash2 />
+          </Button>
+        )}
+        <input
+          id="nx-tone-file"
+          type="file"
+          accept="audio/*"
+          className="hidden"
+          onChange={async (e) => {
+            const f = e.target.files?.[0];
+            e.target.value = "";
+            if (!f) return;
+            try {
+              await setCustomTone(f);
+              setCustom(customToneName());
+              setTone("custom");
+              void playNotifySound(true, "custom");
+              toast.success("Eigener Ton gespeichert.");
+            } catch (err) {
+              toast.error(err instanceof Error ? err.message : "Ton konnte nicht gespeichert werden.");
+            }
+          }}
+        />
+      </div>
+    </div>
+  );
+}
+
+/** Nur in der Desktop-App: Autostart und Anheften an Start/Taskleiste */
+function DesktopAppSettings() {
+  const [state, setState] = useState<{ supported: boolean; on: boolean } | null>(null);
+  const [busy, setBusy] = useState(false);
+  useEffect(() => {
+    void window.nexoraApp?.getAutostart?.().then((r) => setState(r ?? null));
+  }, []);
+  const hasApi = typeof window !== "undefined" && !!window.nexoraApp?.getAutostart;
+
+  return (
+    <div className="flex flex-wrap items-center gap-x-6 gap-y-3 border-t border-white/[0.06] pt-4 md:col-span-2">
+      <span className="mv-label">Desktop-App</span>
+      {hasApi ? (
+        <>
+          <label className="flex items-center gap-2.5 text-sm">
+            <Power className="size-4 text-muted-foreground" />
+            Mit dem System starten (im Hintergrund)
+            <Switch
+              checked={!!state?.on}
+              disabled={busy || !state?.supported}
+              onCheckedChange={async (v) => {
+                setBusy(true);
+                const r = await window.nexoraApp?.setAutostart?.(v);
+                setState(r ?? null);
+                setBusy(false);
+                if (r) toast.success(r.on ? "Startet ab jetzt automatisch mit dem System." : "Autostart ausgeschaltet.");
+              }}
+              aria-label="Desktop-App mit dem System starten"
+            />
+          </label>
+          <Button variant="outline" size="sm" onClick={() => window.nexoraApp?.showPinHelp?.()}><Pin /> An Start / Taskleiste anheften</Button>
+          {state && !state.supported && <span className="text-xs text-muted-foreground">Nur in der installierten App verfügbar.</span>}
+        </>
+      ) : (
+        <span className="text-xs text-muted-foreground">Autostart und Anheften gibt es ab Version 1.2.0 der Desktop-App – bitte unter „Apps &amp; Downloads“ aktualisieren.</span>
+      )}
+    </div>
   );
 }

@@ -1,4 +1,5 @@
 import { NextResponse, type NextRequest } from "next/server";
+import { canSeeProject } from "@/lib/task-projects";
 import { getCurrentUser, hasPerm, type CurrentUser } from "@/lib/auth/dal";
 import { db } from "@/lib/server/db";
 import { rateLimit } from "@/lib/server/rate-limit";
@@ -52,8 +53,12 @@ export async function POST(req: NextRequest) {
 
 async function canAttach(user: CurrentUser, target: string, id: string) {
   if (target === "task") {
-    const t = await db.task.findUnique({ where: { id }, select: { creatorId: true, assigneeId: true } });
-    return !!t && (hasPerm(user, "tasks.manage") || (hasPerm(user, "tasks.view") && (t.creatorId === user.id || t.assigneeId === user.id)));
+    const t = await db.task.findUnique({ where: { id }, select: { creatorId: true, assigneeId: true, project: { select: { visibility: true, ownerId: true, members: { select: { userId: true } } } } } });
+    if (!t) return false;
+    const p = t.project;
+    if (p && !canSeeProject({ visibility: p.visibility, ownerId: p.ownerId, memberIds: p.members.map((m) => m.userId) }, user.id)) return false;
+    // in privaten/geteilten Projekten dürfen alle Mitglieder anhängen
+    return hasPerm(user, "tasks.manage") || (hasPerm(user, "tasks.view") && (t.creatorId === user.id || t.assigneeId === user.id || (!!p && p.visibility !== "TEAM")));
   }
   if (target === "ticket") {
     // Anhang wird beim Absenden der Antwort der Nachricht zugeordnet

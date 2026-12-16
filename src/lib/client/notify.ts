@@ -12,7 +12,12 @@ type CapacitorGlobal = { isNativePlatform?: () => boolean; getPlatform?: () => s
 declare global {
   interface Window {
     Capacitor?: CapacitorGlobal;
-    nexoraApp?: { platform: "desktop"; os: string; focus?: () => void; isActive?: () => boolean; setBadge?: (n: number) => void };
+    nexoraApp?: {
+      platform: "desktop"; os: string; focus?: () => void; isActive?: () => boolean; setBadge?: (n: number) => void;
+      getAutostart?: () => Promise<{ supported: boolean; on: boolean } | null>;
+      setAutostart?: (on: boolean) => Promise<{ supported: boolean; on: boolean } | null>;
+      showPinHelp?: () => void;
+    };
     webkitAudioContext?: typeof AudioContext;
   }
 }
@@ -60,31 +65,97 @@ export function unlockAudioOnInteraction() {
   window.addEventListener("keydown", unlock, { once: true });
 }
 
-/** Kurzer Zwei-Ton-Gong (ohne Audiodatei, per Web Audio erzeugt). */
-export async function playNotifySound(force = false) {
+// ───────────── Töne (per Web Audio erzeugt, keine Dateien nötig) ─────────────
+type Note = { f: number; t: number; d: number; type?: OscillatorType; v?: number };
+const SYNTH: Record<string, { label: string; notes: Note[] }> = {
+  gong: { label: "Gong (Standard)", notes: [{ f: 880, t: 0, d: 0.55 }, { f: 1318.5, t: 0.14, d: 0.55 }] },
+  ping: { label: "Ping", notes: [{ f: 1760, t: 0, d: 0.35 }] },
+  glocke: { label: "Glocke", notes: [{ f: 1046.5, t: 0, d: 1.1 }, { f: 2093, t: 0, d: 0.7, v: 0.35 }, { f: 3136, t: 0, d: 0.4, v: 0.15 }] },
+  pop: { label: "Pop", notes: [{ f: 600, t: 0, d: 0.09, type: "triangle" }, { f: 900, t: 0.05, d: 0.08, type: "triangle", v: 0.7 }] },
+  marimba: { label: "Marimba", notes: [{ f: 523.25, t: 0, d: 0.3, type: "triangle" }, { f: 659.25, t: 0.1, d: 0.3, type: "triangle" }, { f: 783.99, t: 0.2, d: 0.45, type: "triangle" }] },
+  akkord: { label: "Akkord", notes: [{ f: 523.25, t: 0, d: 0.9, v: 0.6 }, { f: 659.25, t: 0.03, d: 0.9, v: 0.5 }, { f: 783.99, t: 0.06, d: 0.9, v: 0.5 }, { f: 1046.5, t: 0.09, d: 0.9, v: 0.4 }] },
+  klopfen: { label: "Klopfen", notes: [{ f: 180, t: 0, d: 0.07, type: "square", v: 0.5 }, { f: 180, t: 0.16, d: 0.07, type: "square", v: 0.5 }] },
+  digital: { label: "Digital", notes: [{ f: 1200, t: 0, d: 0.08, type: "square", v: 0.35 }, { f: 1600, t: 0.1, d: 0.08, type: "square", v: 0.35 }, { f: 2000, t: 0.2, d: 0.12, type: "square", v: 0.35 }] },
+};
+export const NOTIFY_TONES = [...Object.entries(SYNTH).map(([id, t]) => ({ id, label: t.label })), { id: "custom", label: "Eigene Datei" }];
+
+const TONE_KEY = "nx-notify-tone";
+const VOLUME_KEY = "nx-notify-volume";
+const CUSTOM_KEY = "nx-notify-custom";
+const CUSTOM_NAME_KEY = "nx-notify-custom-name";
+/** Max. Größe einer eigenen Tondatei (wird im Browser dieses Geräts gespeichert) */
+export const CUSTOM_TONE_MAX = 400_000;
+
+export const notifyTone = () => {
+  const t = localStorage.getItem(TONE_KEY) ?? "gong";
+  return t === "custom" ? (localStorage.getItem(CUSTOM_KEY) ? "custom" : "gong") : SYNTH[t] ? t : "gong";
+};
+export const setNotifyTone = (id: string) => localStorage.setItem(TONE_KEY, id);
+export const notifyVolume = () => {
+  const v = Number(localStorage.getItem(VOLUME_KEY) ?? "70");
+  return Number.isFinite(v) ? Math.max(0, Math.min(100, v)) : 70;
+};
+export const setNotifyVolume = (v: number) => localStorage.setItem(VOLUME_KEY, String(Math.round(Math.max(0, Math.min(100, v)))));
+export const customToneName = () => localStorage.getItem(CUSTOM_NAME_KEY);
+
+/** Eigene Tondatei (MP3, WAV, OGG …) einlesen und auf diesem Gerät speichern */
+export async function setCustomTone(file: File) {
+  if (!file.type.startsWith("audio/")) throw new Error("Bitte eine Audiodatei wählen (z. B. MP3 oder WAV).");
+  if (file.size > CUSTOM_TONE_MAX) throw new Error(`Die Datei ist zu groß (max. ${Math.round(CUSTOM_TONE_MAX / 1000)} KB). Kurze Töne bis ca. 3 Sekunden eignen sich am besten.`);
+  const url = await new Promise<string>((res, rej) => {
+    const r = new FileReader();
+    r.onload = () => res(String(r.result));
+    r.onerror = () => rej(new Error("Datei konnte nicht gelesen werden."));
+    r.readAsDataURL(file);
+  });
+  try {
+    localStorage.setItem(CUSTOM_KEY, url);
+    localStorage.setItem(CUSTOM_NAME_KEY, file.name.slice(0, 80));
+  } catch {
+    throw new Error("Auf diesem Gerät ist nicht genug Speicher für die Datei frei.");
+  }
+  setNotifyTone("custom");
+}
+export function clearCustomTone() {
+  localStorage.removeItem(CUSTOM_KEY);
+  localStorage.removeItem(CUSTOM_NAME_KEY);
+  if (localStorage.getItem(TONE_KEY) === "custom") setNotifyTone("gong");
+}
+
+/** Benachrichtigungston abspielen (gewählter Ton + Lautstärke dieses Geräts). */
+export async function playNotifySound(force = false, toneOverride?: string) {
   if (!force && !soundEnabled()) return;
+  const tone = toneOverride ?? notifyTone();
+  const vol = notifyVolume() / 100;
+  if (vol <= 0) return;
+  if (tone === "custom") {
+    const src = localStorage.getItem(CUSTOM_KEY);
+    if (src) {
+      const el = new Audio(src);
+      el.volume = Math.min(1, vol);
+      await el.play().catch(() => undefined);
+      return;
+    }
+  }
   const a = audio();
   if (!a) return;
   if (a.state === "suspended") await a.resume().catch(() => undefined);
   const now = a.currentTime;
   const master = a.createGain();
-  master.gain.value = 0.22;
+  master.gain.value = 0.32 * vol;
   master.connect(a.destination);
-  [
-    { f: 880, t: 0 },
-    { f: 1318.5, t: 0.14 },
-  ].forEach(({ f, t }) => {
+  for (const n of (SYNTH[tone] ?? SYNTH.gong).notes) {
     const o = a.createOscillator();
     const g = a.createGain();
-    o.type = "sine";
-    o.frequency.value = f;
-    g.gain.setValueAtTime(0.0001, now + t);
-    g.gain.exponentialRampToValueAtTime(1, now + t + 0.015);
-    g.gain.exponentialRampToValueAtTime(0.0001, now + t + 0.55);
+    o.type = n.type ?? "sine";
+    o.frequency.value = n.f;
+    g.gain.setValueAtTime(0.0001, now + n.t);
+    g.gain.exponentialRampToValueAtTime(n.v ?? 1, now + n.t + 0.012);
+    g.gain.exponentialRampToValueAtTime(0.0001, now + n.t + n.d);
     o.connect(g).connect(master);
-    o.start(now + t);
-    o.stop(now + t + 0.6);
-  });
+    o.start(now + n.t);
+    o.stop(now + n.t + n.d + 0.05);
+  }
 }
 
 // ───────────── Web-Push ─────────────

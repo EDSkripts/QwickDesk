@@ -55,19 +55,24 @@ async function loadEditable(id: string, user: CurrentUser) {
 export const saveEvent = secureAction("calendar.create", eventSchema, async (input, user) => {
   const existing = input.id ? await loadEditable(input.id, user) : null;
   const participantIds = [...new Set(input.participantIds)];
+  const ticketId = await resolveTicket(input.ticketId, user, existing?.ticketId ?? null);
   const data = {
     title: input.title, description: input.description ?? null, location: input.location ?? null, startAt: input.startAt, endAt: input.endAt,
-    allDay: input.allDay, category: input.category, visibility: input.visibility, status: input.status, recurrence: input.recurrence,
+    allDay: input.allDay, category: input.category,
+    // Ticket-Termine sind immer geteilt (Team + Ping im Ticketkanal)
+    visibility: ticketId ? ("TEAM" as const) : input.visibility, status: input.status, recurrence: input.recurrence,
     recurrenceInterval: input.recurrenceInterval, recurrenceUntil: input.recurrence === "NONE" ? null : (input.recurrenceUntil ?? null),
     reminderMinutes: input.reminderMinutes ?? null, notifyDiscord: input.notifyDiscord, applicationId: input.applicationId ?? existing?.applicationId ?? null,
-    ticketId: await resolveTicket(input.ticketId, user, existing?.ticketId ?? null),
+    ticketId,
   };
   // Zeitänderung → Erinnerung erneut ermöglichen
   const timeChanged = existing && (existing.startAt.getTime() !== input.startAt.getTime() || existing.reminderMinutes !== data.reminderMinutes);
+  // Verschoben oder anderes Ticket → Termin-Ping im Ticket erneut ermöglichen
+  const pingReset = !existing || existing.startAt.getTime() !== input.startAt.getTime() || existing.ticketId !== ticketId;
 
   const ev = await db.$transaction(async (tx) => {
     const saved = existing
-      ? await tx.calendarEvent.update({ where: { id: existing.id }, data: { ...data, ...(timeChanged ? { lastReminderFor: null } : {}) } })
+      ? await tx.calendarEvent.update({ where: { id: existing.id }, data: { ...data, ...(timeChanged ? { lastReminderFor: null } : {}), ...(pingReset ? { ticketPingFor: null } : {}) } })
       : await tx.calendarEvent.create({ data: { ...data, creatorId: user.id } });
 
     const before = new Set(existing?.participants.map((p) => p.userId) ?? []);
@@ -120,7 +125,7 @@ export const moveEvent = secureAction(
   const endAt = new Date(ev.endAt.getTime() + deltaMs + (endDeltaMs ?? 0));
   if (endAt.getTime() - startAt.getTime() < 15 * 60_000) throw new ActionError("Ein Termin dauert mindestens 15 Minuten.");
   await db.$transaction(async (tx) => {
-    await tx.calendarEvent.update({ where: { id }, data: { startAt, endAt, lastReminderFor: null } });
+    await tx.calendarEvent.update({ where: { id }, data: { startAt, endAt, lastReminderFor: null, ...(startAt.getTime() !== ev.startAt.getTime() ? { ticketPingFor: null } : {}) } });
     const label = endDeltaMs && !deltaMs ? "Termindauer geändert" : "Termin verschoben";
     await recordEvent(
       {
@@ -155,7 +160,7 @@ export const quickAddEvent = secureAction(
     const ev = await db.$transaction(async (tx) => {
       const saved = await tx.calendarEvent.create({
         data: {
-          title: q.title, startAt: q.start, endAt: q.end, allDay: q.allDay, category: "OTHER", visibility: shared ? "TEAM" : "PRIVATE",
+          title: q.title, startAt: q.start, endAt: q.end, allDay: q.allDay, category: "OTHER", visibility: shared || ticketId ? "TEAM" : "PRIVATE",
           status: "PLANNED", notifyDiscord: false, reminderMinutes: q.allDay ? null : 30, creatorId: user.id, ticketId,
           participants: { create: { userId: user.id, status: "ACCEPTED", respondedAt: new Date() } },
         },

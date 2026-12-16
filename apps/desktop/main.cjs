@@ -11,9 +11,10 @@
  * Benachrichtigungen: Die App läuft beim Schließen im Infobereich (Tray) weiter, damit Ton und
  * Windows-/macOS-Mitteilungen auch ankommen, wenn das Fenster zu ist. Beenden über das Tray-Menü.
  */
-const { app, BrowserWindow, Menu, Tray, ipcMain, nativeImage, session, shell, nativeTheme } = require("electron");
+const { app, BrowserWindow, Menu, Tray, dialog, ipcMain, nativeImage, session, shell, nativeTheme } = require("electron");
 const path = require("node:path");
 const fs = require("node:fs");
+const os = require("node:os");
 
 const config = JSON.parse(fs.readFileSync(path.join(__dirname, "app.config.json"), "utf8"));
 const APP_URL = new URL(process.env.NEXORA_APP_URL || config.appUrl);
@@ -40,6 +41,53 @@ let win = null;
 let tray = null;
 let quitting = false;
 let unread = 0;
+
+// ───────────── Autostart (Windows/macOS über das System, Linux über ~/.config/autostart) ─────────────
+const LOGIN_NAME = config.appName; // gleicher Eintrag wie im Installer (HKCU\…\Run „Maavim Team“)
+const linuxAutostartFile = () => path.join(process.env.XDG_CONFIG_HOME || path.join(os.homedir(), ".config"), "autostart", "maavim-team.desktop");
+const autostartSupported = () => app.isPackaged && !testProfile;
+function getAutostart() {
+  if (!autostartSupported()) return false;
+  if (process.platform === "linux") return fs.existsSync(linuxAutostartFile());
+  return app.getLoginItemSettings({ args: ["--hidden"], name: LOGIN_NAME }).openAtLogin;
+}
+function setAutostart(on) {
+  if (!autostartSupported()) return false;
+  if (process.platform === "linux") {
+    const file = linuxAutostartFile();
+    if (on) {
+      const exe = process.env.APPIMAGE || process.execPath;
+      fs.mkdirSync(path.dirname(file), { recursive: true });
+      fs.writeFileSync(file, `[Desktop Entry]\nType=Application\nName=${config.appName}\nExec="${exe}" --hidden\nX-GNOME-Autostart-enabled=true\nTerminal=false\n`);
+    } else if (fs.existsSync(file)) fs.rmSync(file);
+  } else {
+    app.setLoginItemSettings({ openAtLogin: !!on, openAsHidden: true, args: ["--hidden"], name: LOGIN_NAME, path: process.execPath });
+  }
+  return getAutostart();
+}
+
+/** Windows erlaubt Apps nicht, sich selbst an „Start“ anzuheften – wir zeigen den Eintrag im Startmenü-Ordner. */
+async function showPinHelp() {
+  const isWin = process.platform === "win32";
+  const { response } = await dialog.showMessageBox(win ?? undefined, {
+    type: "info",
+    title: "An Start anheften",
+    message: isWin ? "„Maavim Team“ an Start oder die Taskleiste anheften" : "App anheften",
+    detail: isWin
+      ? "1. Startmenü öffnen und „Maavim Team“ suchen\n2. Rechtsklick auf den Eintrag\n3. „An Start anheften“ bzw. „An Taskleiste anheften“ wählen\n\nTipp: Läuft die App, geht es auch per Rechtsklick auf ihr Symbol in der Taskleiste → „An Taskleiste anheften“."
+      : process.platform === "darwin"
+        ? "Rechtsklick auf das Symbol im Dock → Optionen → „Im Dock behalten“."
+        : "Je nach Desktop: Rechtsklick auf das Symbol → „Zu Favoriten hinzufügen“ bzw. „An Leiste anheften“.",
+    buttons: isWin ? ["Startmenü-Ordner zeigen", "OK"] : ["OK"],
+    defaultId: isWin ? 1 : 0,
+  });
+  if (isWin && response === 0) {
+    const dir = path.join(process.env.APPDATA || "", "Microsoft", "Windows", "Start Menu", "Programs");
+    const lnk = path.join(dir, `${config.appName}.lnk`);
+    if (fs.existsSync(lnk)) shell.showItemInFolder(lnk);
+    else void shell.openPath(dir);
+  }
+}
 
 const showWindow = () => {
   if (!win) return createWindow();
@@ -152,31 +200,50 @@ function createWindow() {
 }
 
 const isMac = process.platform === "darwin";
-Menu.setApplicationMenu(
-  Menu.buildFromTemplate([
-    ...(isMac ? [{ role: "appMenu" }] : []),
-    { label: "Bearbeiten", submenu: [{ role: "undo", label: "Rückgängig" }, { role: "redo", label: "Wiederholen" }, { type: "separator" }, { role: "cut", label: "Ausschneiden" }, { role: "copy", label: "Kopieren" }, { role: "paste", label: "Einfügen" }, { role: "selectAll", label: "Alles auswählen" }] },
-    {
-      label: "Ansicht",
-      submenu: [
-        { role: "reload", label: "Neu laden" },
-        { label: "Zum Dashboard", accelerator: "CmdOrCtrl+Shift+H", click: () => win?.loadURL(START_URL) },
-        { type: "separator" },
-        { role: "resetZoom", label: "Originalgröße" },
-        { role: "zoomIn", label: "Vergrößern" },
-        { role: "zoomOut", label: "Verkleinern" },
-        { type: "separator" },
-        { role: "togglefullscreen", label: "Vollbild" },
-      ],
-    },
-    { label: "Fenster", submenu: [{ role: "minimize", label: "Minimieren" }, { role: "close", label: "Schließen" }] },
-  ]),
-);
+function buildAppMenu() {
+  Menu.setApplicationMenu(
+    Menu.buildFromTemplate([
+      ...(isMac ? [{ role: "appMenu" }] : []),
+      { label: "Bearbeiten", submenu: [{ role: "undo", label: "Rückgängig" }, { role: "redo", label: "Wiederholen" }, { type: "separator" }, { role: "cut", label: "Ausschneiden" }, { role: "copy", label: "Kopieren" }, { role: "paste", label: "Einfügen" }, { role: "selectAll", label: "Alles auswählen" }] },
+      {
+        label: "Ansicht",
+        submenu: [
+          { role: "reload", label: "Neu laden" },
+          { label: "Zum Dashboard", accelerator: "CmdOrCtrl+Shift+H", click: () => win?.loadURL(START_URL) },
+          { type: "separator" },
+          { role: "resetZoom", label: "Originalgröße" },
+          { role: "zoomIn", label: "Vergrößern" },
+          { role: "zoomOut", label: "Verkleinern" },
+          { type: "separator" },
+          { role: "togglefullscreen", label: "Vollbild" },
+        ],
+      },
+      { label: "Fenster", submenu: [{ role: "minimize", label: "Minimieren" }, { role: "close", label: "Schließen" }] },
+      {
+        label: "App",
+        submenu: [
+          { label: "Mit dem System starten (im Hintergrund)", type: "checkbox", checked: getAutostart(), enabled: autostartSupported(), click: (item) => { item.checked = setAutostart(item.checked); buildAppMenu(); } },
+          { label: "An Start / Taskleiste anheften …", click: () => void showPinHelp() },
+        ],
+      },
+    ]),
+  );
+}
 
 app.on("second-instance", () => showWindow());
 
 // Signale aus dem Preload – nur vom Hauptfenster mit eigener Domain
 const fromMain = (e) => !!win && e.sender === win.webContents && isAppUrl(e.senderFrame?.url ?? "");
+ipcMain.handle("nexora:autostart:get", (e) => (fromMain(e) ? { supported: autostartSupported(), on: getAutostart() } : null));
+ipcMain.handle("nexora:autostart:set", (e, on) => {
+  if (!fromMain(e) || typeof on !== "boolean") return null;
+  const r = { supported: autostartSupported(), on: setAutostart(on) };
+  buildAppMenu();
+  return r;
+});
+ipcMain.on("nexora:pinhelp", (e) => {
+  if (fromMain(e)) void showPinHelp();
+});
 ipcMain.on("nexora:focus", (e) => {
   if (fromMain(e)) showWindow();
 });
@@ -199,19 +266,19 @@ function createTray() {
   const icon = nativeImage.createFromPath(path.join(__dirname, "icon.png")).resize({ width: isMac ? 18 : 32, height: isMac ? 18 : 32 });
   tray = new Tray(icon);
   tray.setToolTip(config.appName);
-  const autostart = () => app.getLoginItemSettings().openAtLogin;
   const menu = () =>
     Menu.buildFromTemplate([
       { label: `${config.appName} öffnen`, click: showWindow },
       { label: "Benachrichtigungen", click: () => { showWindow(); win?.loadURL(new URL("/notifications", APP_URL).toString()); } },
       { type: "separator" },
       {
-        label: "Beim Anmelden starten (im Hintergrund)",
+        label: "Mit dem System starten (im Hintergrund)",
         type: "checkbox",
-        checked: autostart(),
-        visible: !app.isPackaged ? false : process.platform !== "linux",
-        click: (item) => app.setLoginItemSettings({ openAtLogin: item.checked, args: ["--hidden"] }),
+        checked: getAutostart(),
+        visible: autostartSupported(),
+        click: (item) => { item.checked = setAutostart(item.checked); buildAppMenu(); },
       },
+      { label: "An Start / Taskleiste anheften …", click: () => void showPinHelp() },
       { type: "separator" },
       { label: "Beenden", click: () => { quitting = true; app.quit(); } },
     ]);
@@ -232,6 +299,7 @@ app.on("web-contents-created", (_e, contents) => {
 });
 
 app.whenReady().then(() => {
+  buildAppMenu();
   createWindow();
   try {
     createTray();

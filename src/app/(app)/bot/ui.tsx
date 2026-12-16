@@ -15,6 +15,7 @@ import { cn } from "@/lib/utils";
 import { MODULES, type ModuleKey } from "@/lib/bot/modules";
 import { deleteAsset, publishModule, saveModuleConfig, syncGuildNow, toggleModule } from "./actions";
 import { BotIcon } from "./bot-nav";
+import { RoleDropdown } from "@/components/common/role-dropdown";
 
 export type Channel = { id: string; name: string; type: string; parentId: string | null };
 export type DRole = { id: string; name: string; color: string };
@@ -116,29 +117,14 @@ function ChannelSelectInner({ value, onChange, channels, kind = "text", none = "
 
 function RoleSelectInner({ value, onChange, roles, none = "— keine —", id }: { value: string | null; onChange: (v: string | null) => void; roles: DRole[]; none?: string; id?: string }) {
   if (!roles.length) return <Input id={id} value={value ?? ""} onChange={(e) => onChange(e.target.value.replace(/\D/g, "") || null)} inputMode="numeric" placeholder="Rollen-ID" />;
-  return (
-    <NativeSelect id={id} value={value ?? ""} onChange={(e) => onChange(e.target.value || null)}>
-      <option value="">{none}</option>
-      {roles.map((r) => <option key={r.id} value={r.id}>@{r.name}</option>)}
-      {value && !roles.some((r) => r.id === value) && <option value={value}>{value} (unbekannt)</option>}
-    </NativeSelect>
-  );
+  return <RoleDropdown id={id} roles={roles} multiple={false} none={none} value={value ? [value] : []} onChange={(v) => onChange(v[0] ?? null)} />;
 }
 
 function RoleMultiInner({ value, onChange, roles }: { value: string[]; onChange: (v: string[]) => void; roles: DRole[] }) {
   if (!roles.length) {
     return <Input value={value.join(", ")} onChange={(e) => onChange(e.target.value.split(/[\s,]+/).filter((x) => /^\d{17,20}$/.test(x)))} placeholder="Rollen-IDs, kommagetrennt" />;
   }
-  return (
-    <div className="grid max-h-48 gap-1 overflow-y-auto rounded-lg border p-2 sm:grid-cols-2">
-      {roles.map((r) => (
-        <label key={r.id} className="flex items-center gap-2 rounded px-1 py-0.5 text-sm hover:bg-white/[0.03]">
-          <input type="checkbox" checked={value.includes(r.id)} onChange={(e) => onChange(e.target.checked ? [...value, r.id] : value.filter((x) => x !== r.id))} className="accent-white" />
-          <span className="size-2 rounded-full" style={{ background: r.color }} /> {r.name}
-        </label>
-      ))}
-    </div>
-  );
+  return <RoleDropdown roles={roles} value={value} onChange={onChange} />;
 }
 
 function ChannelMultiInner({ value, onChange, channels, kind = "text" }: { value: string[]; onChange: (v: string[]) => void; channels: Channel[]; kind?: "text" | "voice" | "any" }) {

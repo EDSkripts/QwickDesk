@@ -8,7 +8,7 @@ import {
 } from "@dnd-kit/core";
 import { SortableContext, sortableKeyboardCoordinates, useSortable, verticalListSortingStrategy } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
-import { CalendarClock, Loader2, MessageSquare, Paperclip, Plus, Send, Trash2, Upload } from "lucide-react";
+import { CalendarClock, Loader2, Lock, MessageSquare, Paperclip, Pencil, Plus, Send, Trash2, Upload, Users } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -21,6 +21,12 @@ import { UserAvatar } from "@/components/common/user-avatar";
 import { LABELS, fmtDate, fmtRelative } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { addTaskComment, deleteTask, deleteTaskAttachment, deleteTaskComment, moveTask, saveTask } from "./actions";
+import { ProjectDialog } from "./project-dialog";
+
+export type BoardProject = {
+  id: string; name: string; color: string; visibility: "TEAM" | "PRIVATE" | "SHARED"; memberIds: string[]; ownerId: string | null;
+  ownerName: string | null; openCount: number; canManage: boolean;
+};
 
 type Status = "OPEN" | "IN_PROGRESS" | "WAITING" | "DONE" | "CANCELLED";
 const COLUMNS: Status[] = ["OPEN", "IN_PROGRESS", "WAITING", "DONE", "CANCELLED"];
@@ -35,9 +41,14 @@ export type BoardTask = {
   canEdit: boolean; canDelete: boolean;
 };
 
-export function TaskBoard({ tasks, users, categories, canCreate, selfId, scope, openTaskId }: {
+export function TaskBoard({ projects, projectId, generalOpen, tasks, users: allUsers, categories, canCreate, selfId, scope, openTaskId }: {
+  projects: BoardProject[]; projectId: string | null; generalOpen: number;
   tasks: BoardTask[]; users: { id: string; name: string }[]; categories: string[]; canCreate: boolean; selfId: string; scope: string; openTaskId: string | null;
 }) {
+  const project = projects.find((p) => p.id === projectId) ?? null;
+  // Zuweisen nur an Personen mit Zugriff auf das Projekt
+  const users = !project || project.visibility === "TEAM" ? allUsers : allUsers.filter((u) => u.id === project.ownerId || (project.visibility === "SHARED" && project.memberIds.includes(u.id)));
+  const [projectDialog, setProjectDialog] = useState<BoardProject | "new" | null>(null);
   const router = useRouter();
   const pathname = usePathname();
   const params = useSearchParams();
@@ -99,6 +110,13 @@ export function TaskBoard({ tasks, users, categories, canCreate, selfId, scope, 
     n.set("scope", s);
     router.replace(`${pathname}?${n.toString()}`);
   };
+  const setProject = (id: string | null) => {
+    const n = new URLSearchParams(params.toString());
+    if (id) n.set("project", id);
+    else n.delete("project");
+    n.delete("task");
+    router.push(`${pathname}?${n.toString()}`);
+  };
   const open = openId ? byId.get(openId) : undefined;
 
   return (
@@ -119,6 +137,25 @@ export function TaskBoard({ tasks, users, categories, canCreate, selfId, scope, 
         </div>
       </div>
 
+      <div className="mb-5 flex items-center gap-1.5 overflow-x-auto pb-1 nx-scroll" role="tablist" aria-label="Projekte">
+        <ProjectTab active={!project} onClick={() => setProject(null)} label="Allgemein" count={generalOpen} hint="Aufgaben für das ganze Team" />
+        {projects.map((p) => (
+          <ProjectTab key={p.id} active={project?.id === p.id} onClick={() => setProject(p.id)} label={p.name} count={p.openCount} color={p.color}
+            icon={p.visibility === "PRIVATE" ? <Lock className="size-3" /> : p.visibility === "SHARED" ? <Users className="size-3" /> : null}
+            hint={p.visibility === "PRIVATE" ? "Privat – nur für dich" : p.visibility === "SHARED" ? `Geteilt mit ${p.memberIds.length} Person(en)${p.ownerName ? ` · von ${p.ownerName}` : ""}` : "Ganzes Team"} />
+        ))}
+        {canCreate && (
+          <button type="button" onClick={() => setProjectDialog("new")} className="mv-chip inline-flex shrink-0 items-center gap-1.5 rounded-full px-3 py-1.5 text-sm text-muted-foreground hover:text-foreground">
+            <Plus className="size-3.5" /> Projekt
+          </button>
+        )}
+        {project?.canManage && (
+          <button type="button" onClick={() => setProjectDialog(project)} aria-label="Projekt bearbeiten" title="Projekt bearbeiten" className="ml-1 shrink-0 rounded-full p-2 text-muted-foreground hover:bg-white/5 hover:text-foreground">
+            <Pencil className="size-3.5" />
+          </button>
+        )}
+      </div>
+
       <DndContext sensors={sensors} collisionDetection={closestCorners} onDragStart={onStart} onDragOver={onOver} onDragEnd={onEnd} onDragCancel={() => { setActiveId(null); setCols(build()); }}>
         <div className="-mx-4 flex snap-x gap-3 overflow-x-auto px-4 pb-4 sm:mx-0 sm:px-0">
           {COLUMNS.map((c) => (
@@ -134,8 +171,14 @@ export function TaskBoard({ tasks, users, categories, canCreate, selfId, scope, 
         users={users}
         categories={categories}
         selfId={selfId}
+        projectId={projectId}
+        projects={projects}
         onClose={() => { setOpenId(null); setCreating(null); }}
       />
+      {projectDialog && (
+        <ProjectDialog project={projectDialog === "new" ? null : projectDialog} users={allUsers} selfId={selfId}
+          onClose={() => setProjectDialog(null)} onSaved={(id) => { setProjectDialog(null); if (id) setProject(id); }} onDeleted={() => { setProjectDialog(null); setProject(null); }} />
+      )}
     </>
   );
 }
@@ -197,8 +240,9 @@ function Card({ task, onOpen, overlay }: { task: BoardTask; onOpen?: () => void;
   );
 }
 
-function TaskSheet({ task, newStatus, users, categories, selfId, onClose }: {
-  task?: BoardTask; newStatus: Status | null; users: { id: string; name: string }[]; categories: string[]; selfId: string; onClose: () => void;
+function TaskSheet({ task, newStatus, users, categories, selfId, projectId, projects, onClose }: {
+  task?: BoardTask; newStatus: Status | null; users: { id: string; name: string }[]; categories: string[]; selfId: string;
+  projectId: string | null; projects: BoardProject[]; onClose: () => void;
 }) {
   const open = !!task || !!newStatus;
   const { run, pending } = useAction();
@@ -240,6 +284,7 @@ function TaskSheet({ task, newStatus, users, categories, selfId, onClose }: {
                 () => saveTask({
                   id: task?.id, title: String(fd.get("title")), description: get("description"), status: fd.get("status") as never, priority: fd.get("priority") as never,
                   category: get("category"), dueAt: get("dueAt") ? new Date(`${get("dueAt")}T23:59`) : undefined, progress: Number(fd.get("progress") ?? 0), assigneeId: get("assigneeId"),
+                  projectId: String(fd.get("projectId") ?? projectId ?? ""),
                 }),
                 { onSuccess: () => { if (!task) onClose(); } },
               );
@@ -248,6 +293,12 @@ function TaskSheet({ task, newStatus, users, categories, selfId, onClose }: {
             <fieldset disabled={!editable} className="space-y-4">
               <FormRow label="Titel *"><Input name="title" required defaultValue={task?.title} /></FormRow>
               <FormRow label="Beschreibung"><Textarea name="description" rows={4} defaultValue={task?.description ?? ""} /></FormRow>
+              <FormRow label="Projekt" hint="Verschiebt die Aufgabe in einen anderen Reiter.">
+                <NativeSelect name="projectId" defaultValue={projectId ?? ""}>
+                  <option value="">Allgemein (ganzes Team)</option>
+                  {projects.map((p) => <option key={p.id} value={p.id}>{p.visibility === "PRIVATE" ? "🔒 " : p.visibility === "SHARED" ? "👥 " : ""}{p.name}</option>)}
+                </NativeSelect>
+              </FormRow>
               <div className="grid gap-4 sm:grid-cols-2">
                 <FormRow label="Status">
                   <NativeSelect name="status" defaultValue={task?.status ?? newStatus ?? "OPEN"}>
@@ -345,5 +396,17 @@ function TaskSheet({ task, newStatus, users, categories, selfId, onClose }: {
         )}
       </SheetContent>
     </Sheet>
+  );
+}
+
+function ProjectTab({ active, onClick, label, count, color, icon, hint }: { active: boolean; onClick: () => void; label: string; count: number; color?: string; icon?: React.ReactNode; hint: string }) {
+  return (
+    <button type="button" role="tab" aria-selected={active} title={hint} onClick={onClick}
+      className={cn("inline-flex shrink-0 items-center gap-2 rounded-full border px-3.5 py-1.5 text-sm transition-colors", active ? "mv-accent border-transparent" : "border-white/10 text-muted-foreground hover:border-white/25 hover:text-foreground")}>
+      {color && <span className="size-2 rounded-full" style={{ background: color }} />}
+      {icon}
+      <span className="max-w-[180px] truncate">{label}</span>
+      <span className={cn("nx-num text-xs", active ? "opacity-70" : "text-muted-foreground/70")}>{count}</span>
+    </button>
   );
 }

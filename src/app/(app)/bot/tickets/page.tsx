@@ -39,6 +39,8 @@ export default async function TicketPanelPage() {
           supportHours: parseSupportHours(s?.supportHours),
           supportOutsideMode: s?.supportOutsideMode === "block" ? "block" : "info",
           supportOutsideText: s?.supportOutsideText ?? "",
+          ticketCreatorCanClose: s?.ticketCreatorCanClose ?? true,
+          ticketAutoArchiveMinutes: s?.ticketAutoArchiveMinutes ?? 1,
         }}
         categories={categories.map((c) => ({
           id: c.id, key: c.key, label: c.label, description: c.description, emoji: c.emoji, discordCategoryId: c.discordCategoryId, supportRoleIds: c.supportRoleIds,

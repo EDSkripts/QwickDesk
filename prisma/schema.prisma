@@ -226,6 +226,8 @@ model User {
   memberRecordsAuthored MemberRecord[]       @relation("RecordAuthor")
   auditLogs             AuditLog[]           @relation("AuditActor")
   auditLogsTarget       AuditLog[]           @relation("AuditTarget")
+  ownedTaskProjects     TaskProject[]        @relation("TaskProjectOwner")
+  taskProjects          TaskProjectMember[]  @relation("TaskProjectMembers")
 
   @@index([roleId])
   @@index([status])
@@ -366,22 +368,22 @@ model MemberRecord {
 // ───────────────────────────── Tickets ─────────────────────────────
 
 model TicketCategory {
-  id                String   @id @default(cuid())
-  key               String   @unique
-  label             String   @db.Text
-  description       String?  @db.Text
-  emoji             String?  @db.Text
-  discordCategoryId String?  @db.Text
+  id                String           @id @default(cuid())
+  key               String           @unique
+  label             String           @db.Text
+  description       String?          @db.Text
+  emoji             String?          @db.Text
+  discordCategoryId String?          @db.Text
   /// Discord-Rollen, die Tickets dieser Kategorie sehen dürfen (zusätzlich zu den globalen Support-Rollen)
-  supportRoleIds    Json     @default("[]")
+  supportRoleIds    Json             @default("[]")
   /// Ausführlicher Text im Ticket-Panel (mehrzeilig)
-  panelText         String?  @db.Text
+  panelText         String?          @db.Text
   /// Kapazität für die Auslastungsanzeige (0 = keine Anzeige)
-  maxOpen           Int      @default(0)
+  maxOpen           Int              @default(0)
   /// Bei voller Auslastung keine neuen Tickets in dieser Kategorie annehmen
-  blockWhenFull     Boolean  @default(false)
-  position          Int      @default(0)
-  active            Boolean  @default(true)
+  blockWhenFull     Boolean          @default(false)
+  position          Int              @default(0)
+  active            Boolean          @default(true)
   tickets           Ticket[]
   templates         TicketTemplate[]
 }
@@ -424,26 +426,26 @@ model Ticket {
 }
 
 model TicketMessage {
-  id               String       @id @default(cuid())
+  id               String          @id @default(cuid())
   ticketId         String
-  ticket           Ticket       @relation(fields: [ticketId], references: [id], onDelete: Cascade)
+  ticket           Ticket          @relation(fields: [ticketId], references: [id], onDelete: Cascade)
   source           Source
   authorUserId     String?
-  authorUser       User?        @relation(fields: [authorUserId], references: [id], onDelete: SetNull)
-  authorDiscordId  String?      @db.Text
-  authorName       String       @db.Text
-  authorAvatarUrl  String?      @db.Text
-  content          String       @db.Text
+  authorUser       User?           @relation(fields: [authorUserId], references: [id], onDelete: SetNull)
+  authorDiscordId  String?         @db.Text
+  authorName       String          @db.Text
+  authorAvatarUrl  String?         @db.Text
+  content          String          @db.Text
   /// Discord-Nachrichten-ID – eindeutig, verhindert doppelte Spiegelung (Idempotenz).
-  discordMessageId String?      @unique
-  syncStatus       SyncStatus   @default(NOT_REQUIRED)
-  syncError        String?      @db.Text
-  isStaff          Boolean      @default(false)
+  discordMessageId String?         @unique
+  syncStatus       SyncStatus      @default(NOT_REQUIRED)
+  syncError        String?         @db.Text
+  isStaff          Boolean         @default(false)
   /// Antwort auf eine frühere Nachricht im selben Ticket (Web-Antwort bzw. Discord-Reply).
   replyToId        String?
   replyTo          TicketMessage?  @relation("TicketMessageReply", fields: [replyToId], references: [id], onDelete: SetNull)
   replies          TicketMessage[] @relation("TicketMessageReply")
-  createdAt        DateTime     @default(now())
+  createdAt        DateTime        @default(now())
   editedAt         DateTime?
   deletedAt        DateTime?
   attachments      Attachment[]
@@ -605,6 +607,8 @@ model CalendarEvent {
   /// Verknüpftes Support-Ticket (optional)
   ticketId           String?
   ticket             Ticket?            @relation(fields: [ticketId], references: [id], onDelete: SetNull)
+  /// Termin-Ping im Ticketkanal am Termintag (für Serientermine: Zeitpunkt der zuletzt gepingten Instanz)
+  ticketPingFor      DateTime?
   createdAt          DateTime           @default(now())
   updatedAt          DateTime           @updatedAt
   participants       EventParticipant[]
@@ -649,10 +653,49 @@ model Task {
   updatedAt   DateTime      @updatedAt
   comments    TaskComment[]
   attachments Attachment[]
+  /// null = Reiter „Allgemein“ (ganzes Team)
+  projectId   String?
+  project     TaskProject?  @relation(fields: [projectId], references: [id], onDelete: Cascade)
 
+  @@index([projectId])
   @@index([status, sortOrder])
   @@index([assigneeId])
   @@index([dueAt])
+}
+
+/// Projekt = eigener Reiter im Aufgaben-Board, damit sich Aufgaben nicht vermischen
+model TaskProject {
+  id         String              @id @default(cuid())
+  name       String              @db.VarChar(60)
+  color      String              @default("#ffffff") @db.VarChar(7)
+  /// TEAM = ganzes Team · PRIVATE = nur Ersteller · SHARED = Ersteller + ausgewählte Personen
+  visibility ProjectVisibility   @default(TEAM)
+  ownerId    String?
+  owner      User?               @relation("TaskProjectOwner", fields: [ownerId], references: [id], onDelete: SetNull)
+  sortOrder  Int                 @default(0)
+  createdAt  DateTime            @default(now())
+  updatedAt  DateTime            @updatedAt
+  tasks      Task[]
+  members    TaskProjectMember[]
+
+  @@index([ownerId])
+}
+
+model TaskProjectMember {
+  projectId String
+  project   TaskProject @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  userId    String
+  user      User        @relation("TaskProjectMembers", fields: [userId], references: [id], onDelete: Cascade)
+  createdAt DateTime    @default(now())
+
+  @@id([projectId, userId])
+  @@index([userId])
+}
+
+enum ProjectVisibility {
+  TEAM
+  PRIVATE
+  SHARED
 }
 
 model TaskComment {
@@ -929,53 +972,57 @@ model DiscordGuild {
 }
 
 model DiscordSettings {
-  id                    String    @id @default("default")
-  guildId               String?   @db.Text
+  id                       String    @id @default("default")
+  guildId                  String?   @db.Text
   /// AES-256-GCM verschlüsselt (APP_ENCRYPTION_KEY). Wird nie an den Client gesendet.
-  botTokenEnc           String?   @db.Text
+  botTokenEnc              String?   @db.Text
   /// Token des separaten Musik-Bots (verschlüsselt)
-  musicBotTokenEnc      String?   @db.Text
-  clientId              String?   @db.Text
-  ticketCategoryId      String?   @db.Text
-  ticketLogChannelId    String?   @db.Text
-  transcriptChannelId   String?   @db.Text
-  applicationChannelId  String?   @db.Text
-  notificationChannelId String?   @db.Text
-  calendarChannelId     String?   @db.Text
-  announcementChannelId String?   @db.Text
-  logChannelId          String?   @db.Text
-  supportRoleIds        Json      @default("[]")
-  teamRoleIds           Json      @default("[]")
+  musicBotTokenEnc         String?   @db.Text
+  clientId                 String?   @db.Text
+  ticketCategoryId         String?   @db.Text
+  ticketLogChannelId       String?   @db.Text
+  transcriptChannelId      String?   @db.Text
+  applicationChannelId     String?   @db.Text
+  notificationChannelId    String?   @db.Text
+  calendarChannelId        String?   @db.Text
+  announcementChannelId    String?   @db.Text
+  logChannelId             String?   @db.Text
+  supportRoleIds           Json      @default("[]")
+  teamRoleIds              Json      @default("[]")
   /// Rollen, die bei neuen Bewerbungen im Bewerbungskanal erwähnt werden
-  applicationPingRoleIds Json     @default("[]")
-  panelChannelId        String?   @db.Text
-  panelMessageId        String?   @db.Text
-  panelTitle            String    @default("Support & Anliegen") @db.Text
-  panelDescription      String    @default("Wähle unten eine Kategorie aus, um ein privates Ticket mit unserem Team zu eröffnen.") @db.Text
-  panelColor            String    @default("#e6e6e6") @db.Text
-  panelRules            String    @default("Tickets nur für ernstgemeinte Anfragen öffnen\nDoppelte Tickets werden ohne Rückmeldung geschlossen\nUnser Team meldet sich so schnell wie möglich") @db.Text
-  panelSignature        String    @default("— Das **Maavim Modding Team** 🚀") @db.Text
-  panelShowLoad         Boolean   @default(true)
-  panelLoadText         String    @default("Hier siehst du die aktuelle Auslastung unserer Tickets. Bei hoher Auslastung kann es zu längeren Bearbeitungszeiten kommen. Ein Ticket kannst du trotzdem jederzeit eröffnen.") @db.Text
-  panelShowLogo         Boolean   @default(true)
-  panelBannerAssetId    String?   @db.Text
+  applicationPingRoleIds   Json      @default("[]")
+  panelChannelId           String?   @db.Text
+  panelMessageId           String?   @db.Text
+  panelTitle               String    @default("Support & Anliegen") @db.Text
+  panelDescription         String    @default("Wähle unten eine Kategorie aus, um ein privates Ticket mit unserem Team zu eröffnen.") @db.Text
+  panelColor               String    @default("#e6e6e6") @db.Text
+  panelRules               String    @default("Tickets nur für ernstgemeinte Anfragen öffnen\nDoppelte Tickets werden ohne Rückmeldung geschlossen\nUnser Team meldet sich so schnell wie möglich") @db.Text
+  panelSignature           String    @default("— Das **Maavim Modding Team** 🚀") @db.Text
+  panelShowLoad            Boolean   @default(true)
+  panelLoadText            String    @default("Hier siehst du die aktuelle Auslastung unserer Tickets. Bei hoher Auslastung kann es zu längeren Bearbeitungszeiten kommen. Ein Ticket kannst du trotzdem jederzeit eröffnen.") @db.Text
+  panelShowLogo            Boolean   @default(true)
+  panelBannerAssetId       String?   @db.Text
   /// eigenes Logo oben rechts im Panel (BotAsset) – null = Maavim-Standardlogo
-  panelLogoAssetId      String?   @db.Text
-  panelUpdatedAt        DateTime?
+  panelLogoAssetId         String?   @db.Text
+  panelUpdatedAt           DateTime?
   /// Supportzeiten (Wochenplan Mo–So, Europe/Berlin) – siehe src/lib/support-hours.ts
-  supportHoursEnabled   Boolean   @default(false)
-  supportHours          Json?
+  supportHoursEnabled      Boolean   @default(false)
+  supportHours             Json?
   /// info = Tickets erlaubt mit Hinweis · block = keine neuen Tickets außerhalb der Zeiten
-  supportOutsideMode    String    @default("info") @db.VarChar(16)
-  supportOutsideText    String    @default("Wir sind gerade außerhalb unserer Supportzeiten. Dein Ticket wird bearbeitet, sobald das Team wieder da ist.") @db.Text
-  notifyTickets         Boolean   @default(true)
-  notifyApplications    Boolean   @default(true)
-  notifyEvents          Boolean   @default(true)
-  notifyTasks           Boolean   @default(true)
-  notifyAnnouncements   Boolean   @default(true)
-  roleSyncEnabled       Boolean   @default(false)
-  dmApplicants          Boolean   @default(true)
-  updatedAt             DateTime  @updatedAt
+  supportOutsideMode       String    @default("info") @db.VarChar(16)
+  supportOutsideText       String    @default("Wir sind gerade außerhalb unserer Supportzeiten. Dein Ticket wird bearbeitet, sobald das Team wieder da ist.") @db.Text
+  /// Darf der Ersteller sein Ticket selbst schließen? false = nur Team
+  ticketCreatorCanClose    Boolean   @default(true)
+  /// Geschlossene Tickets nach X Minuten automatisch archivieren (Kanal wird gelöscht) – 0 = aus
+  ticketAutoArchiveMinutes Int       @default(1)
+  notifyTickets            Boolean   @default(true)
+  notifyApplications       Boolean   @default(true)
+  notifyEvents             Boolean   @default(true)
+  notifyTasks              Boolean   @default(true)
+  notifyAnnouncements      Boolean   @default(true)
+  roleSyncEnabled          Boolean   @default(false)
+  dmApplicants             Boolean   @default(true)
+  updatedAt                DateTime  @updatedAt
 }
 
 model BotStatus {

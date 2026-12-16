@@ -640,6 +640,7 @@ function EventForm({ init, users, selfId, tickets, defaultVisibility, onClose }:
   const [recurrence, setRecurrence] = useState<string>(ev?.recurrence ?? "NONE");
   const [participants, setParticipants] = useState<Set<string>>(new Set(ev?.participants.map((p) => p.userId) ?? [selfId]));
   const [filter, setFilter] = useState("");
+  const [ticketSel, setTicketSel] = useState(ev?.ticket?.id ?? init.ticketId ?? "");
   const { run, pending } = useAction();
 
   return (
@@ -665,7 +666,7 @@ function EventForm({ init, users, selfId, tickets, defaultVisibility, onClose }:
             location: String(fd.get("location") ?? "") || undefined,
             startAt, endAt, allDay,
             category: fd.get("category") as never,
-            visibility: fd.get("visibility") as never,
+            visibility: (ticketSel ? "TEAM" : fd.get("visibility")) as never,
             status: fd.get("status") as never,
             recurrence: recurrence as never,
             recurrenceInterval: Number(fd.get("recurrenceInterval") ?? 1),
@@ -696,10 +697,16 @@ function EventForm({ init, users, selfId, tickets, defaultVisibility, onClose }:
           </NativeSelect>
         </FormRow>
         <FormRow label="Kalender">
-          <NativeSelect name="visibility" defaultValue={ev?.visibility ?? defaultVisibility}>
-            <option value="TEAM">Geteilt (Team-Kalender)</option>
-            <option value="PRIVATE">Persönlich (nur ich & Teilnehmer)</option>
-          </NativeSelect>
+          {ticketSel ? (
+            <NativeSelect key="ticket-vis" name="visibility" value="TEAM" disabled title="Ticket-Termine sind immer geteilt">
+              <option value="TEAM">Geteilt (Ticket-Termin)</option>
+            </NativeSelect>
+          ) : (
+            <NativeSelect key="vis" name="visibility" defaultValue={ev?.visibility ?? defaultVisibility}>
+              <option value="TEAM">Geteilt (Team-Kalender)</option>
+              <option value="PRIVATE">Persönlich (nur ich & Teilnehmer)</option>
+            </NativeSelect>
+          )}
         </FormRow>
         <FormRow label="Status">
           <NativeSelect name="status" defaultValue={ev?.status ?? "PLANNED"}>
@@ -708,8 +715,8 @@ function EventForm({ init, users, selfId, tickets, defaultVisibility, onClose }:
         </FormRow>
       </div>
       {(tickets.length > 0 || ev?.ticket) && (
-        <FormRow label="Verknüpftes Ticket" hint="Der Termin erscheint dann auch im Ticket.">
-          <NativeSelect name="ticketId" defaultValue={ev?.ticket?.id ?? init.ticketId ?? ""}>
+        <FormRow label="Verknüpftes Ticket" hint="Ticket-Termine sind immer geteilt. Am Termintag pingt der Bot Ersteller und Bearbeiter im Ticketkanal.">
+          <NativeSelect name="ticketId" value={ticketSel} onChange={(e) => setTicketSel(e.target.value)}>
             <option value="">— kein Ticket —</option>
             {ev?.ticket && !tickets.some((t) => t.id === ev.ticket!.id) && <option value={ev.ticket.id}>#{ev.ticket.number} · {ev.ticket.subject}</option>}
             {tickets.map((t) => <option key={t.id} value={t.id}>{t.label}</option>)}

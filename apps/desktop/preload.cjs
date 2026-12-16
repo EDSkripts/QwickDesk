@@ -39,6 +39,11 @@ contextBridge.exposeInMainWorld(
     platform: "desktop",
     os: process.platform,
     focus: () => ipcRenderer.send("nexora:focus"),
+    /** Autostart beim Anmelden: { supported, on } */
+    getAutostart: () => ipcRenderer.invoke("nexora:autostart:get"),
+    setAutostart: (on) => ipcRenderer.invoke("nexora:autostart:set", on === true),
+    /** Hilfe „An Start / Taskleiste anheften“ */
+    showPinHelp: () => ipcRenderer.send("nexora:pinhelp"),
     isActive: () => active,
     setBadge: (n) => {
       const count = Number.isFinite(n) ? Math.max(0, Math.min(999, Math.floor(n))) : 0;

@@ -11,7 +11,9 @@ import { getSetting } from "@/lib/server/settings";
 import { deleteStoredFile } from "@/lib/server/storage";
 import { expandOccurrences } from "@/lib/recurrence";
 import { anonymizeApplication } from "@/lib/services/applications";
-import { fmtDateTime } from "@/lib/format";
+import { fmtDateTime, ticketNo } from "@/lib/format";
+import { autoArchiveDue, fmtBerlin, ticketPingDue } from "@/lib/ticket-ping";
+import { setTicketStatus } from "@/lib/services/tickets";
 
 /**
  * NEXORA Worker – Hintergrundaufgaben:
@@ -60,6 +62,59 @@ export async function sendReminders(now = new Date()) {
     sent++;
   }
   return sent;
+}
+
+/** Ticket-Termine: am Termintag Ersteller + Bearbeiter im Ticketkanal pingen (je Instanz genau einmal) */
+export async function ticketEventPings(now = new Date()) {
+  const from = new Date(now.getTime() - 2 * DAY);
+  const to = new Date(now.getTime() + 2 * DAY);
+  const events = await db.calendarEvent.findMany({
+    where: {
+      ticketId: { not: null }, status: { not: "CANCELLED" },
+      ticket: { status: { notIn: ["CLOSED", "ARCHIVED"] } },
+      OR: [
+        { recurrence: "NONE", endAt: { gt: now }, startAt: { lte: to } },
+        { recurrence: { not: "NONE" }, startAt: { lte: to }, OR: [{ recurrenceUntil: null }, { recurrenceUntil: { gte: from } }] },
+      ],
+    },
+    include: { participants: true, ticket: { select: { id: true, number: true, assigneeId: true } } },
+  });
+  let sent = 0;
+  for (const occ of expandOccurrences(events, from, to)) {
+    const start = occ.occurrenceStart;
+    const end = new Date(start.getTime() + (occ.endAt.getTime() - occ.startAt.getTime()));
+    if (!ticketPingDue(start, end, now)) continue;
+    const won = await db.calendarEvent.updateMany({
+      where: { id: occ.id, OR: [{ ticketPingFor: null }, { ticketPingFor: { lt: start } }] },
+      data: { ticketPingFor: start },
+    });
+    if (!won.count || !occ.ticket) continue;
+    const when = occ.allDay ? "ganztägig" : fmtBerlin(start);
+    await db.ticketMessage.create({
+      data: { ticketId: occ.ticket.id, source: "SYSTEM", authorName: "System", isStaff: true, syncStatus: "NOT_REQUIRED", content: `Termin heute: ${occ.title} (${when}) – Ersteller und Bearbeiter wurden gepingt.` },
+    });
+    if (occ.ticket.assigneeId) {
+      await notifyUsers([occ.ticket.assigneeId], { type: "event", title: `Heute: ${occ.title}`, body: `${ticketNo(occ.ticket.number)} · ${when}`, link: `/tickets/${occ.ticket.number}` });
+    }
+    await enqueueDiscord("ticket.event_ping", { ticketId: occ.ticket.id, title: occ.title, start: start.toISOString(), allDay: occ.allDay }, `ticket-ping:${occ.id}:${start.toISOString()}`);
+    sent++;
+  }
+  return sent;
+}
+
+/** Geschlossene Tickets nach der eingestellten Zeit automatisch archivieren (Kanal wird vom Bot gelöscht) */
+export async function autoArchiveTickets(now = new Date()) {
+  const s = await db.discordSettings.findUnique({ where: { id: "default" }, select: { ticketAutoArchiveMinutes: true } });
+  const minutes = s?.ticketAutoArchiveMinutes ?? 0;
+  if (minutes <= 0) return 0;
+  const due = await db.ticket.findMany({ where: { status: "CLOSED", closedAt: { lte: new Date(now.getTime() - minutes * 60_000) } }, select: { id: true, closedAt: true }, take: 50 });
+  let n = 0;
+  for (const t of due) {
+    if (!autoArchiveDue(t.closedAt, minutes, now)) continue;
+    await setTicketStatus({ ticketId: t.id, status: "ARCHIVED", actor: { id: null, label: "Automatisch" }, source: "SYSTEM" });
+    n++;
+  }
+  return n;
 }
 
 export async function retention(now = new Date()) {
@@ -127,6 +182,8 @@ async function main() {
     every(30_000, "Heartbeat", beat),
     every(5_000, "Webhook-Queue", async () => { while (!stopping && (await processWebhookQueue(10)).sent === 10); }),
     every(60_000, "Erinnerungen", sendReminders),
+    every(60_000, "Ticket-Termine", ticketEventPings),
+    every(15_000, "Ticket-Archiv", autoArchiveTickets),
     every(60 * 60_000, "Aufbewahrung", retention),
   ];
   const stop = async (sig: string) => {

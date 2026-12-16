@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { RoleDropdown } from "@/components/common/role-dropdown";
 import { RefreshCw, Trash2, Users } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -46,16 +47,7 @@ function ChannelField({ name, label, value, channels, kind = "text" }: { name: s
 
 function RolePicker({ name, roles, value }: { name: string; roles: DRole[]; value: string[] }) {
   if (!roles.length) return <Input name={name} defaultValue={value.join(", ")} placeholder="Rollen-IDs, kommagetrennt" />;
-  return (
-    <div className="grid max-h-44 gap-1 overflow-y-auto rounded-lg border p-2 sm:grid-cols-2">
-      {roles.map((r) => (
-        <label key={r.id} className="flex items-center gap-2 text-sm">
-          <input type="checkbox" name={name} value={r.id} defaultChecked={value.includes(r.id)} className="accent-white" />
-          <span className="size-2 rounded-full" style={{ background: r.color }} /> {r.name}
-        </label>
-      ))}
-    </div>
-  );
+  return <RoleDropdown name={name} roles={roles} value={value} />;
 }
 
 type Settings = {

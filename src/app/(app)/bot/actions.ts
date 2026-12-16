@@ -132,6 +132,8 @@ export const savePanelDesign = secureAction(
     supportHours: supportHoursSchema,
     supportOutsideMode: z.enum(["info", "block"]),
     supportOutsideText: z.string().trim().max(400),
+    ticketCreatorCanClose: z.boolean(),
+    ticketAutoArchiveMinutes: z.coerce.number().int().min(0).max(1440),
     publish: z.boolean().default(false),
   }),
   async ({ publish, ...input }, user) => {
