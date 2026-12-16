@@ -44,7 +44,7 @@ export default async function TicketDetailPage({ params }: PageArgs<{ number: st
     canCalendar
       ? db.calendarEvent.findMany({
           where: { AND: [{ ticketId: ticket.id }, visibleEventsWhere(user.id)] },
-          orderBy: { startAt: "asc" }, take: 20, select: { id: true, title: true, startAt: true, endAt: true, allDay: true, visibility: true },
+          orderBy: { startAt: "asc" }, take: 20, select: { id: true, title: true, startAt: true, endAt: true, allDay: true, visibility: true, ticketRsvp: true },
         })
       : [],
   ]);
@@ -93,7 +93,7 @@ export default async function TicketDetailPage({ params }: PageArgs<{ number: st
         categories={categories.map((c) => ({ id: c.id, label: c.label }))}
         staff={staff.map((u) => ({ id: u.id, name: ticketName(u) }))}
         selfId={user.id}
-        events={canCalendar ? events.map((e) => ({ id: e.id, title: e.title, startAt: e.startAt.toISOString(), endAt: e.endAt.toISOString(), allDay: e.allDay, personal: e.visibility === "PRIVATE", past: e.endAt < now })) : null}
+        events={canCalendar ? events.map((e) => ({ id: e.id, title: e.title, startAt: e.startAt.toISOString(), endAt: e.endAt.toISOString(), allDay: e.allDay, personal: e.visibility === "PRIVATE", past: e.endAt < now, rsvp: e.ticketRsvp })) : null}
         canPlan={hasPerm(user, "calendar.create")}
         perms={{ reply: hasPerm(user, "tickets.reply"), edit: hasPerm(user, "tickets.edit"), close: hasPerm(user, "tickets.close"), del: hasPerm(user, "tickets.delete") }}
       />

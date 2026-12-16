@@ -52,6 +52,15 @@ async function loadEditable(id: string, user: CurrentUser) {
   return ev;
 }
 
+/** Terminanfrage im Ticketkanal: Ersteller wird gepingt und kann annehmen, ablehnen oder „vielleicht“ drücken */
+async function requestTicketRsvp(eventId: string, ticketId: string | null) {
+  if (!ticketId) return;
+  const t = await db.ticket.findUnique({ where: { id: ticketId }, select: { discordChannelId: true, creatorDiscordId: true, status: true } });
+  if (!t?.discordChannelId || !t.creatorDiscordId || t.status === "CLOSED" || t.status === "ARCHIVED") return;
+  await db.calendarEvent.update({ where: { id: eventId }, data: { ticketRsvp: "PENDING", ticketRsvpAt: null } });
+  await enqueueDiscord("ticket.event_request", { eventId }, `ticket-rsvp:${eventId}:${Date.now()}`);
+}
+
 export const saveEvent = secureAction("calendar.create", eventSchema, async (input, user) => {
   const existing = input.id ? await loadEditable(input.id, user) : null;
   const participantIds = [...new Set(input.participantIds)];
@@ -109,6 +118,7 @@ export const saveEvent = secureAction("calendar.create", eventSchema, async (inp
   if (ev.notifyDiscord && ev.visibility === "TEAM") {
     await enqueueDiscord("event.notify", { eventId: ev.id, kind: existing ? "updated" : "created" }, `event:${ev.id}:${ev.updatedAt.getTime()}`);
   }
+  if (pingReset && ev.ticketId) await requestTicketRsvp(ev.id, ev.ticketId);
   revalidatePath("/calendar");
   return { ok: true, data: { id: ev.id }, message: existing ? "Termin aktualisiert." : "Termin erstellt." };
 });
@@ -139,6 +149,7 @@ export const moveEvent = secureAction(
     await notifyUsers(ev.participants.map((p) => p.userId).filter((u) => u !== user.id), { type: "event", title: `Termin verschoben: ${ev.title}`, body: fmtDateTime(startAt), link: `/calendar?date=${startAt.toISOString().slice(0, 10)}&event=${id}` }, tx);
   });
   if (ev.notifyDiscord && ev.visibility === "TEAM") await enqueueDiscord("event.notify", { eventId: id, kind: "updated" }, `event:${id}:${startAt.getTime()}`);
+  if (ev.ticketId && startAt.getTime() !== ev.startAt.getTime()) await requestTicketRsvp(id, ev.ticketId);
   revalidatePath("/calendar");
   return { ok: true, message: endDeltaMs && !deltaMs ? "Dauer geändert." : "Termin verschoben." };
   },
@@ -176,6 +187,7 @@ export const quickAddEvent = secureAction(
       );
       return saved;
     });
+    if (ticketId) await requestTicketRsvp(ev.id, ticketId);
     revalidatePath("/calendar");
     revalidatePath("/dashboard");
     const when = q.allDay ? format(q.start, "EEEE, d. MMMM", { locale: de }) : format(q.start, "EEEE, d. MMMM · HH:mm", { locale: de }) + " Uhr";

@@ -7,6 +7,7 @@ import {
 import type { TicketStatus } from "@/generated/prisma/client";
 import { db } from "@/lib/server/db";
 import { recordEvent, recordError } from "@/lib/server/events";
+import { notifyUsers } from "@/lib/server/notify";
 import { readStoredFile } from "@/lib/server/storage";
 import { copyDiscordAttachment } from "@/lib/server/discord-attachments";
 import { LABELS, ticketNo } from "@/lib/format";
@@ -522,4 +523,76 @@ export async function pingTicketEvent(p: { ticketId: string; title: string; star
     allowedMentions: { users },
   });
   return `gepingt: ${users.length}`;
+}
+
+// ───────────── Terminanfrage im Ticket (Annehmen / Ablehnen / Vielleicht) ─────────────
+
+const RSVP = {
+  ACCEPTED: { label: "Annehmen", emoji: "✅", text: "✅ Angenommen", color: COLORS.success },
+  DECLINED: { label: "Ablehnen", emoji: "❌", text: "❌ Abgelehnt", color: COLORS.danger },
+  MAYBE: { label: "Vielleicht", emoji: "🤔", text: "🤔 Vielleicht", color: COLORS.warning },
+} as const;
+type RsvpKey = keyof typeof RSVP;
+
+function whenText(start: Date, end: Date, allDay: boolean) {
+  const day = start.toLocaleDateString("de-DE", { weekday: "long", day: "2-digit", month: "2-digit", year: "numeric", timeZone: "Europe/Berlin" });
+  if (allDay) return `${day} (ganztägig)`;
+  const t = (d: Date) => d.toLocaleTimeString("de-DE", { hour: "2-digit", minute: "2-digit", timeZone: "Europe/Berlin" });
+  return `${day}, ${t(start)}–${t(end)} Uhr`;
+}
+
+function rsvpMessage(ev: { id: string; title: string; startAt: Date; endAt: Date; allDay: boolean; location: string | null; description: string | null; ticketRsvp: string | null }, creatorId: string, assignee: string | null) {
+  const answered = ev.ticketRsvp && ev.ticketRsvp in RSVP ? RSVP[ev.ticketRsvp as RsvpKey] : null;
+  const embed = new EmbedBuilder()
+    .setColor(answered?.color ?? COLORS.brand)
+    .setTitle(`📅 Terminanfrage: ${ev.title}`.slice(0, 256))
+    .setDescription(`<@${creatorId}>, passt dir dieser Termin?\n\n🗓️ **${whenText(ev.startAt, ev.endAt, ev.allDay)}**${ev.location ? `\n📍 ${ev.location}` : ""}${ev.description ? `\n\n${ev.description.slice(0, 600)}` : ""}`)
+    .addFields({ name: "Deine Antwort", value: answered ? answered.text : "⏳ Noch offen – bitte wähle unten aus.", inline: true }, ...(assignee ? [{ name: "Bearbeiter", value: assignee, inline: true }] : []))
+    .setFooter({ text: "Du kannst deine Antwort jederzeit ändern." });
+  const row = new ActionRowBuilder<ButtonBuilder>().addComponents(
+    (Object.keys(RSVP) as RsvpKey[]).map((k) =>
+      new ButtonBuilder().setCustomId(`ticket:rsvp:${ev.id}:${k}`).setLabel(RSVP[k].label).setEmoji(RSVP[k].emoji)
+        .setStyle(ev.ticketRsvp === k ? (k === "ACCEPTED" ? ButtonStyle.Success : k === "DECLINED" ? ButtonStyle.Danger : ButtonStyle.Primary) : ButtonStyle.Secondary),
+    ),
+  );
+  return { embeds: [embed], components: [row] };
+}
+
+/** Vom Dashboard angestoßen: Anfrage posten (ältere Anfrage zum selben Termin wird als „ersetzt“ markiert) */
+export async function requestEventRsvp(eventId: string) {
+  const ev = await db.calendarEvent.findUnique({ where: { id: eventId }, include: { ticket: { include: { assignee: { select: { username: true } } } } } });
+  const t = ev?.ticket;
+  if (!ev || !t?.discordChannelId || !t.creatorDiscordId) return "übersprungen (kein Ticketkanal)";
+  if (t.status === "CLOSED" || t.status === "ARCHIVED") return "übersprungen (Ticket geschlossen)";
+  const ch = await ctx.client!.channels.fetch(t.discordChannelId).catch(() => null);
+  if (ch?.type !== ChannelType.GuildText) return "übersprungen (kein Kanal)";
+  if (ev.ticketRsvpMessageId) {
+    const old = await ch.messages.fetch(ev.ticketRsvpMessageId).catch(() => null);
+    await old?.edit({ embeds: [new EmbedBuilder().setColor(COLORS.neutral).setDescription(`~~📅 Terminanfrage: ${ev.title}~~\nDieser Termin wurde geändert – bitte die neue Anfrage unten beantworten.`)], components: [] }).catch(() => undefined);
+  }
+  const msg = await ch.send({ content: `<@${t.creatorDiscordId}>`, ...rsvpMessage(ev, t.creatorDiscordId, t.assignee?.username ?? null), allowedMentions: { users: [t.creatorDiscordId] } });
+  await db.calendarEvent.update({ where: { id: ev.id }, data: { ticketRsvpMessageId: msg.id } });
+  await db.ticketMessage.create({ data: { ticketId: t.id, source: "SYSTEM", authorName: "System", isStaff: true, syncStatus: "NOT_REQUIRED", content: `Terminanfrage gesendet: ${ev.title} (${whenText(ev.startAt, ev.endAt, ev.allDay)})` } });
+  return "Anfrage gesendet";
+}
+
+/** Knopf „Annehmen / Ablehnen / Vielleicht“ – nur der Ticket-Ersteller darf antworten */
+export async function onRsvp(i: ButtonInteraction, eventId: string, answer: string) {
+  if (!(answer in RSVP)) return i.reply({ content: "Unbekannte Antwort.", flags: MessageFlags.Ephemeral });
+  const ev = await db.calendarEvent.findUnique({ where: { id: eventId }, include: { ticket: { include: { assignee: { select: { username: true } } } } } });
+  const t = ev?.ticket;
+  if (!ev || !t?.creatorDiscordId) return i.reply({ content: "Dieser Termin existiert nicht mehr.", flags: MessageFlags.Ephemeral });
+  if (i.user.id !== t.creatorDiscordId) return i.reply({ content: "Nur der Ersteller des Tickets kann auf diese Terminanfrage antworten.", flags: MessageFlags.Ephemeral });
+  if (ev.ticketRsvpMessageId && i.message.id !== ev.ticketRsvpMessageId) return i.reply({ content: "Diese Anfrage ist veraltet – bitte die neueste Terminanfrage im Ticket beantworten.", flags: MessageFlags.Ephemeral });
+  const key = answer as RsvpKey;
+  const changed = ev.ticketRsvp !== key;
+  const updated = await db.calendarEvent.update({ where: { id: ev.id }, data: { ticketRsvp: key, ticketRsvpAt: new Date() } });
+  await i.update(rsvpMessage(updated, t.creatorDiscordId, t.assignee?.username ?? null));
+  if (!changed) return;
+  await db.ticketMessage.create({ data: { ticketId: t.id, source: "SYSTEM", authorName: "System", isStaff: true, syncStatus: "NOT_REQUIRED", content: `Terminanfrage „${ev.title}“: ${t.creatorName} hat ${RSVP[key].text.replace(/^\S+ /, "").toLowerCase()} geantwortet.` } });
+  const notify = [...new Set([t.assigneeId, ev.creatorId].filter((x): x is string => !!x))];
+  if (notify.length) {
+    await notifyUsers(notify, { type: "event", title: `${RSVP[key].emoji} ${t.creatorName}: ${RSVP[key].text.replace(/^\S+ /, "")}`, body: `${ev.title} · ${ticketNo(t.number)}`, link: `/tickets/${t.number}` });
+  }
+  await recordEvent({ type: "ticket_event_rsvp", category: "tickets", module: "Tickets", actor: { id: null, label: t.creatorName }, source: "DISCORD", report: false, summary: `${ticketNo(t.number)}: Terminanfrage ${RSVP[key].text.replace(/^\S+ /, "").toLowerCase()} – ${ev.title}` });
 }

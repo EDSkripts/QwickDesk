@@ -582,36 +582,41 @@ model ApplicationReview {
 // ───────────────────────────── Kalender ─────────────────────────────
 
 model CalendarEvent {
-  id                 String             @id @default(cuid())
-  title              String             @db.Text
-  description        String?            @db.Text
-  location           String?            @db.Text
-  startAt            DateTime
-  endAt              DateTime
-  allDay             Boolean            @default(false)
-  category           EventCategory      @default(MEETING)
-  visibility         EventVisibility    @default(TEAM)
-  status             EventStatus        @default(PLANNED)
-  recurrence         Recurrence         @default(NONE)
-  recurrenceInterval Int                @default(1)
-  recurrenceUntil    DateTime?
+  id                  String             @id @default(cuid())
+  title               String             @db.Text
+  description         String?            @db.Text
+  location            String?            @db.Text
+  startAt             DateTime
+  endAt               DateTime
+  allDay              Boolean            @default(false)
+  category            EventCategory      @default(MEETING)
+  visibility          EventVisibility    @default(TEAM)
+  status              EventStatus        @default(PLANNED)
+  recurrence          Recurrence         @default(NONE)
+  recurrenceInterval  Int                @default(1)
+  recurrenceUntil     DateTime?
   /// Minuten vor Beginn; null = keine Erinnerung
-  reminderMinutes    Int?
+  reminderMinutes     Int?
   /// Startzeitpunkt der Instanz, für die zuletzt erinnert wurde (verhindert Doppel-Erinnerungen)
-  lastReminderFor    DateTime?
-  notifyDiscord      Boolean            @default(true)
-  creatorId          String?
-  creator            User?              @relation(fields: [creatorId], references: [id], onDelete: SetNull)
-  applicationId      String?
-  application        Application?       @relation(fields: [applicationId], references: [id], onDelete: SetNull)
+  lastReminderFor     DateTime?
+  notifyDiscord       Boolean            @default(true)
+  creatorId           String?
+  creator             User?              @relation(fields: [creatorId], references: [id], onDelete: SetNull)
+  applicationId       String?
+  application         Application?       @relation(fields: [applicationId], references: [id], onDelete: SetNull)
   /// Verknüpftes Support-Ticket (optional)
-  ticketId           String?
-  ticket             Ticket?            @relation(fields: [ticketId], references: [id], onDelete: SetNull)
+  ticketId            String?
+  ticket              Ticket?            @relation(fields: [ticketId], references: [id], onDelete: SetNull)
   /// Termin-Ping im Ticketkanal am Termintag (für Serientermine: Zeitpunkt der zuletzt gepingten Instanz)
-  ticketPingFor      DateTime?
-  createdAt          DateTime           @default(now())
-  updatedAt          DateTime           @updatedAt
-  participants       EventParticipant[]
+  ticketPingFor       DateTime?
+  /// Terminanfrage an den Ticket-Ersteller: PENDING · ACCEPTED · DECLINED · MAYBE (null = keine Anfrage)
+  ticketRsvp          String?            @db.VarChar(16)
+  ticketRsvpAt        DateTime?
+  /// Discord-Nachricht der Anfrage im Ticketkanal (wird bei neuer Anfrage als „ersetzt“ markiert)
+  ticketRsvpMessageId String?            @db.VarChar(32)
+  createdAt           DateTime           @default(now())
+  updatedAt           DateTime           @updatedAt
+  participants        EventParticipant[]
 
   @@index([startAt])
   @@index([endAt])

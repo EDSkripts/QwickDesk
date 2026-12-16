@@ -81,7 +81,19 @@ export function CreateTicketButton({ categories }: { categories: { id: string; l
   );
 }
 
-export type TicketEvent = { id: string; title: string; startAt: string; endAt: string; allDay: boolean; personal: boolean; past: boolean };
+export type TicketEvent = { id: string; title: string; startAt: string; endAt: string; allDay: boolean; personal: boolean; past: boolean; rsvp: string | null };
+
+const RSVP_PILL: Record<string, { text: string; cls: string }> = {
+  PENDING: { text: "⏳ Antwort offen", cls: "border-white/15 text-muted-foreground" },
+  ACCEPTED: { text: "✅ Angenommen", cls: "border-success/40 bg-success/10 text-success" },
+  DECLINED: { text: "❌ Abgelehnt", cls: "border-destructive/40 bg-destructive/10 text-destructive" },
+  MAYBE: { text: "🤔 Vielleicht", cls: "border-warning/40 bg-warning/10 text-warning" },
+};
+export function RsvpPill({ rsvp }: { rsvp: string | null }) {
+  const p = rsvp ? RSVP_PILL[rsvp] : null;
+  if (!p) return null;
+  return <span className={cn("inline-flex shrink-0 items-center rounded-full border px-2 py-0.5 text-[11px]", p.cls)} title="Antwort des Ticket-Erstellers auf die Terminanfrage">{p.text}</span>;
+}
 
 export function TicketView({ ticket, messages, notes, history, drafts, categories, staff, selfId, perms, templates, selfName, canManageTemplates, events = null, canPlan = false }: {
   events?: TicketEvent[] | null;
@@ -508,12 +520,13 @@ function TicketEvents({ ticketId, events, canPlan }: { ticketId: string; events:
                     <span className="text-[9.5px] uppercase text-muted-foreground">{s.toLocaleDateString("de-DE", { weekday: "short" })}</span>
                     <span className="mv-num text-[15px] font-semibold">{s.getDate()}</span>
                   </span>
-                  <span className="min-w-0">
+                  <span className="min-w-0 flex-1">
                     <span className="block truncate text-sm">{e.title}</span>
                     <span className="block text-xs text-muted-foreground">
                       {e.allDay ? "ganztägig" : `${s.toLocaleTimeString("de-DE", { hour: "2-digit", minute: "2-digit" })} Uhr`}{e.personal ? " · persönlich" : " · geteilt"}
                     </span>
                   </span>
+                  <RsvpPill rsvp={e.rsvp} />
                 </Link>
               </li>
             );

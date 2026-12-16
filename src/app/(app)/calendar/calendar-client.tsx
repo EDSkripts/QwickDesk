@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
+import { RsvpPill } from "../tickets/ticket-client";
 import { useRouter } from "next/navigation";
 import {
   addDays, addMonths, addWeeks, differenceInCalendarDays, endOfMonth, endOfWeek, format, isSameDay, isSameMonth, isToday, startOfDay,
@@ -29,7 +30,7 @@ export type CalEvent = {
   status: keyof typeof LABELS.eventStatus; recurrence: keyof typeof LABELS.recurrence; recurrenceInterval: number; recurrenceUntil: string | null;
   reminderMinutes: number | null; notifyDiscord: boolean; creator: { id: string; name: string } | null;
   participants: { userId: string; name: string; status: keyof typeof LABELS.participantStatus }[]; myStatus: string | null; canEdit: boolean;
-  ticket: { id: string; number: number; subject: string } | null;
+  ticket: { id: string; number: number; subject: string; rsvp?: string | null } | null;
   kind: "event" | "absence";
 };
 
@@ -584,6 +585,9 @@ function EventDetail({ event, selfId, onClose, onEdit }: { event: CalEvent | nul
               <span className="min-w-0 truncate">{event.ticket.subject}</span>
               <span className="ml-auto text-xs text-muted-foreground">Ticket öffnen →</span>
             </Link>
+          )}
+          {event.ticket?.rsvp && (
+            <p className="flex items-center gap-2 text-xs text-muted-foreground">Antwort des Kunden: <RsvpPill rsvp={event.ticket.rsvp} /></p>
           )}
           {event.description && <p className="whitespace-pre-wrap rounded-lg bg-white/[0.03] p-3">{event.description}</p>}
           {event.participants.length > 0 && (

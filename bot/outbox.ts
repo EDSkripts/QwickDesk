@@ -39,6 +39,7 @@ const HANDLERS: Record<string, (p: P) => Promise<string | void>> = {
   "ticket.participant": async (p) => { await tickets.updateParticipant(String(p.ticketId), String(p.discordId), p.mode === "remove" ? "remove" : "add"); },
   "ticket.transcript": async (p) => { await tickets.postTranscriptRequest(String(p.ticketId), String(p.requestedBy ?? "Dashboard")); },
   "ticket.event_ping": async (p) => tickets.pingTicketEvent(p as never),
+  "ticket.event_request": async (p) => tickets.requestEventRsvp(String(p.eventId)),
   "ticket.delete_channel": async (p) => { await tickets.deleteChannel(String(p.channelId)); },
   "application.created": async (p) => apps.postApplication(String(p.applicationId)),
   "application.status": async (p) => apps.onStatusChanged(p as never),

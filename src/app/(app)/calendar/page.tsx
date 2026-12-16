@@ -75,7 +75,7 @@ export default async function CalendarPage({ searchParams }: PageArgs) {
     participants: o.participants.map((p) => ({ userId: p.userId, name: displayName(p.user), status: p.status })),
     myStatus: o.participants.find((p) => p.userId === user.id)?.status ?? null,
     canEdit: hasPerm(user, "calendar.create") && (o.creatorId === user.id || canEditAll),
-    ticket: canTickets && o.ticket ? { id: o.ticket.id, number: o.ticket.number, subject: o.ticket.subject } : null,
+    ticket: canTickets && o.ticket ? { id: o.ticket.id, number: o.ticket.number, subject: o.ticket.subject, rsvp: o.ticketRsvp ?? null } : null,
     kind: "event",
   }));
   for (const a of cal === "mine" ? [] : absences) {
