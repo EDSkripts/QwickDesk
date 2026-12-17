@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { parseEscalation } from "@/lib/ticket-escalation";
 import { db } from "@/lib/server/db";
 import { loadGuildCache } from "@/lib/server/discord-cache";
 import { PageHeader } from "@/components/common/page";
@@ -41,6 +42,7 @@ export default async function TicketPanelPage() {
           supportOutsideText: s?.supportOutsideText ?? "",
           ticketCreatorCanClose: s?.ticketCreatorCanClose ?? true,
           ticketAutoArchiveMinutes: s?.ticketAutoArchiveMinutes ?? 1,
+          ticketEscalation: parseEscalation(s?.ticketEscalation),
         }}
         categories={categories.map((c) => ({
           id: c.id, key: c.key, label: c.label, description: c.description, emoji: c.emoji, discordCategoryId: c.discordCategoryId, supportRoleIds: c.supportRoleIds,

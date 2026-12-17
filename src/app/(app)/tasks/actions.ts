@@ -10,6 +10,7 @@ import { enqueueDiscord, notifyUsers } from "@/lib/server/notify";
 import { deleteStoredFile } from "@/lib/server/storage";
 import { LABELS, displayName } from "@/lib/format";
 import { canBeAssigned, canManageProject, canSeeProject } from "@/lib/task-projects";
+import { ensureColumns } from "@/lib/server/task-columns";
 
 const STATUS = z.enum(["OPEN", "IN_PROGRESS", "WAITING", "DONE", "CANCELLED"]);
 
@@ -51,7 +52,27 @@ const taskSchema = z.object({
   assigneeId: z.string().optional(),
   /// "" = Allgemein (ohne Projekt); weggelassen = unverändert
   projectId: z.string().max(40).optional(),
+  /// Spalte im Board (bestimmt den Status)
+  columnId: z.string().max(40).optional(),
 });
+
+/** Spalte prüfen: muss zum Reiter gehören */
+async function loadColumn(columnId: string, projectId: string | null) {
+  const c = await db.taskColumn.findUnique({ where: { id: columnId } });
+  if (!c || c.projectId !== projectId) throw new ActionError("Spalte nicht gefunden.");
+  return c;
+}
+
+/** Wer die Spalten eines Reiters bearbeiten darf */
+async function assertBoardManager(projectId: string | null, user: CurrentUser) {
+  if (!projectId) {
+    if (!hasPerm(user, "tasks.manage")) throw new ActionError("Nur Aufgaben-Verwalter können die Spalten im Reiter „Allgemein“ ändern.");
+    return null;
+  }
+  const p = await loadProject(projectId, user);
+  if (!canManageProject(access(p), user.id, hasPerm(user, "tasks.manage"))) throw new ActionError("Keine Berechtigung, die Spalten dieses Projekts zu ändern.");
+  return p;
+}
 
 export const saveTask = secureAction(["tasks.create", "tasks.manage"], taskSchema, async (input, user) => {
   const existing = input.id ? await loadTask(input.id, user, "edit") : null;
@@ -63,12 +84,17 @@ export const saveTask = secureAction(["tasks.create", "tasks.manage"], taskSchem
     if (project && !canBeAssigned(access(project), input.assigneeId)) throw new ActionError("Die Person hat keinen Zugriff auf dieses Projekt.");
   }
   const quiet = isPrivate(project);
+  // Spalte bestimmt den Status; beim Wechsel des Reiters ohne Spalte → erste passende Spalte im neuen Reiter
+  const projectChanged = !!existing && existing.projectId !== projectId;
+  const column = input.columnId && !projectChanged ? await loadColumn(input.columnId, projectId) : null;
+  if (column) input.status = column.status;
   const done = input.status === "DONE";
   const data = {
     title: input.title, description: input.description ?? null, status: input.status, priority: input.priority, category: input.category ?? null,
     dueAt: input.dueAt ?? null, progress: done ? 100 : input.progress, assigneeId: input.assigneeId ?? null,
     completedAt: done ? (existing?.completedAt ?? new Date()) : null,
     projectId,
+    columnId: column?.id ?? (projectChanged ? null : (existing?.columnId ?? null)),
   };
 
   const saved = await db.$transaction(async (tx) => {
@@ -118,9 +144,11 @@ export const saveTask = secureAction(["tasks.create", "tasks.manage"], taskSchem
 /** Kanban: Status und Reihenfolge per Drag & Drop */
 export const moveTask = secureAction(
   ["tasks.create", "tasks.manage"],
-  z.object({ id: z.string(), status: STATUS, beforeId: z.string().nullable(), afterId: z.string().nullable() }),
-  async ({ id, status, beforeId, afterId }, user) => {
+  z.object({ id: z.string(), columnId: z.string(), beforeId: z.string().nullable(), afterId: z.string().nullable() }),
+  async ({ id, columnId, beforeId, afterId }, user) => {
     const t = await loadTask(id, user, "edit");
+    const column = await loadColumn(columnId, t.projectId);
+    const status = column.status;
     const [before, after] = await Promise.all([
       beforeId ? db.task.findUnique({ where: { id: beforeId }, select: { sortOrder: true } }) : null,
       afterId ? db.task.findUnique({ where: { id: afterId }, select: { sortOrder: true } }) : null,
@@ -131,7 +159,7 @@ export const moveTask = secureAction(
     await db.$transaction(async (tx) => {
       await tx.task.update({
         where: { id },
-        data: { status, sortOrder, ...(done ? { progress: 100, completedAt: t.completedAt ?? new Date() } : { completedAt: null }) },
+        data: { status, columnId: column.id, sortOrder, ...(done ? { progress: 100, completedAt: t.completedAt ?? new Date() } : { completedAt: null }) },
       });
       if (t.status !== status) {
         await recordEvent(
@@ -270,4 +298,72 @@ export const deleteProject = secureAction(["tasks.create", "tasks.manage"], z.ob
   await Promise.all(files.map((f) => (f.storagePath ? deleteStoredFile(f.storagePath) : undefined)));
   revalidatePath("/tasks");
   return { ok: true, message: `Projekt gelöscht (${count} Aufgaben).` };
+});
+
+// ───────────── Spalten (frei benennbar je Reiter) ─────────────
+
+export const saveColumn = secureAction(
+  ["tasks.create", "tasks.manage"],
+  z.object({ id: z.string().optional(), projectId: z.string().max(40).nullable(), title: z.string().trim().min(1, "Name fehlt").max(40, "Höchstens 40 Zeichen"), status: STATUS }),
+  async (input, user) => {
+    const project = await assertBoardManager(input.projectId, user);
+    const cols = await ensureColumns(input.projectId);
+    if (input.id) {
+      const c = await loadColumn(input.id, input.projectId);
+      await db.$transaction(async (tx) => {
+        await tx.taskColumn.update({ where: { id: c.id }, data: { title: input.title, status: input.status } });
+        // Art geändert → Aufgaben der Spalte übernehmen den neuen Status
+        if (c.status !== input.status) {
+          const done = input.status === "DONE";
+          await tx.task.updateMany({ where: { columnId: c.id }, data: { status: input.status, ...(done ? { progress: 100, completedAt: new Date() } : { completedAt: null }) } });
+          await tx.task.updateMany({ where: { columnId: null, projectId: input.projectId, status: c.status }, data: { columnId: c.id } });
+        }
+      });
+    } else {
+      if (cols.length >= 12) throw new ActionError("Höchstens 12 Spalten pro Reiter.");
+      await db.taskColumn.create({ data: { projectId: input.projectId, title: input.title, status: input.status, sortOrder: (cols.at(-1)?.sortOrder ?? 0) + 10 } });
+    }
+    await recordEvent({
+      type: input.id ? "task_column_updated" : "task_column_created", category: "tasks", module: "Aufgaben", actor: actorOf(user), source: "WEB", report: false,
+      summary: isPrivate(project) ? "Spalte in privatem Projekt geändert" : `Spalte ${input.id ? "geändert" : "angelegt"}: ${input.title}`,
+    });
+    revalidatePath("/tasks");
+    return { ok: true, message: input.id ? "Spalte gespeichert." : "Spalte angelegt." };
+  },
+);
+
+export const moveColumn = secureAction(["tasks.create", "tasks.manage"], z.object({ id: z.string(), dir: z.enum(["left", "right"]) }), async ({ id, dir }, user) => {
+  const c = await db.taskColumn.findUnique({ where: { id } });
+  if (!c) throw new ActionError("Spalte nicht gefunden.");
+  await assertBoardManager(c.projectId, user);
+  const cols = await ensureColumns(c.projectId);
+  const i = cols.findIndex((x) => x.id === id);
+  const j = dir === "left" ? i - 1 : i + 1;
+  if (j < 0 || j >= cols.length) return { ok: true };
+  const order = [...cols];
+  [order[i], order[j]] = [order[j], order[i]];
+  await db.$transaction(order.map((x, k) => db.taskColumn.update({ where: { id: x.id }, data: { sortOrder: k * 10 } })));
+  revalidatePath("/tasks");
+  return { ok: true };
+});
+
+export const deleteColumn = secureAction(["tasks.create", "tasks.manage"], z.object({ id: z.string() }), async ({ id }, user) => {
+  const c = await db.taskColumn.findUnique({ where: { id } });
+  if (!c) throw new ActionError("Spalte nicht gefunden.");
+  const project = await assertBoardManager(c.projectId, user);
+  const cols = await ensureColumns(c.projectId);
+  if (cols.length <= 1) throw new ActionError("Die letzte Spalte kann nicht gelöscht werden.");
+  // Aufgaben wandern in eine Spalte gleicher Art, sonst in die erste Spalte
+  const target = cols.find((x) => x.id !== c.id && x.status === c.status) ?? cols.find((x) => x.id !== c.id)!;
+  const moved = await db.$transaction(async (tx) => {
+    const r = await tx.task.updateMany({ where: { OR: [{ columnId: c.id }, { columnId: null, projectId: c.projectId, status: c.status }] }, data: { columnId: target.id, status: target.status } });
+    await tx.taskColumn.delete({ where: { id: c.id } });
+    await recordEvent({
+      type: "task_column_deleted", category: "tasks", module: "Aufgaben", actor: actorOf(user), source: "WEB", report: false,
+      summary: isPrivate(project) ? "Spalte in privatem Projekt gelöscht" : `Spalte gelöscht: ${c.title} (Aufgaben → ${target.title})`,
+    }, tx);
+    return r.count;
+  });
+  revalidatePath("/tasks");
+  return { ok: true, message: moved ? `Spalte gelöscht – ${moved} Aufgabe(n) nach „${target.title}“ verschoben.` : "Spalte gelöscht." };
 });

@@ -17,6 +17,7 @@ import { savePanelDesign } from "../actions";
 import { ChannelSelect, ColorField, ImagePicker, NumberField, RoleMulti, ToggleRow, type Asset, type Channel, type DRole } from "../ui";
 import { DiscordMarkdown } from "../preview";
 import { WeekHoursEditor } from "../hours-editor";
+import type { EscalationLevel } from "@/lib/ticket-escalation";
 import { OUTSIDE_MODES, nextOpening, scheduleLines, isSupportOpen, type OutsideMode, type SupportDay } from "@/lib/support-hours";
 
 type PanelState = {
@@ -24,6 +25,7 @@ type PanelState = {
   panelShowLoad: boolean; panelLoadText: string; panelShowLogo: boolean; panelBannerAssetId: string | null; panelLogoAssetId: string | null;
   supportHoursEnabled: boolean; supportHours: SupportDay[]; supportOutsideMode: OutsideMode; supportOutsideText: string;
   ticketCreatorCanClose: boolean; ticketAutoArchiveMinutes: number;
+  ticketEscalation: EscalationLevel[];
 };
 type Cat = {
   id: string; key: string; label: string; description: string | null; emoji: string | null; discordCategoryId: string | null; supportRoleIds: string[];
@@ -112,6 +114,7 @@ export function TicketPanelEditor({ panel, categories, channels, roles, assets, 
 
         <SupportHoursPanel p={p} set={set} />
         <TicketBehaviorPanel p={p} set={set} />
+        <EscalationPanel levels={p.ticketEscalation} roles={roles} onChange={(v) => set({ ticketEscalation: v })} />
 
         <Panel title="Ticket-Auslastung">
           <div className="space-y-4">
@@ -304,6 +307,33 @@ function TicketBehaviorPanel({ p, set }: { p: PanelState; set: (patch: Partial<P
         />
         {auto && (
           <NumberField label="Archivieren nach" value={p.ticketAutoArchiveMinutes} min={1} max={1440} suffix="Minute(n) nach dem Schließen" onChange={(v) => set({ ticketAutoArchiveMinutes: v })} />
+        )}
+      </div>
+    </Panel>
+  );
+}
+
+function EscalationPanel({ levels, roles, onChange }: { levels: EscalationLevel[]; roles: DRole[]; onChange: (v: EscalationLevel[]) => void }) {
+  const upd = (i: number, patch: Partial<EscalationLevel>) => onChange(levels.map((l, k) => (k === i ? { ...l, ...patch } : l)));
+  const move = (i: number, d: -1 | 1) => { const n = [...levels]; [n[i], n[i + d]] = [n[i + d], n[i]]; onChange(n); };
+  return (
+    <Panel title="Eskalation" description="Stufen, an die ein Ticket im Dashboard weitergegeben werden kann – z. B. Senior-Support, Entwickler, Projektleitung. Die Rollen der Stufe bekommen Zugriff auf den Ticketkanal und werden angepingt. Wird mit „Speichern“ oben übernommen.">
+      <div className="space-y-3">
+        {levels.length === 0 && <p className="text-sm text-muted-foreground">Noch keine Stufen angelegt – ohne Stufen ist die Eskalation im Ticket ausgeblendet.</p>}
+        {levels.map((l, i) => (
+          <div key={i} className="rounded-xl border bg-white/[0.02] p-3">
+            <div className="mb-2 flex items-center gap-2">
+              <span className="nx-num grid size-6 shrink-0 place-items-center rounded-full bg-white/[0.06] text-xs">{i + 1}</span>
+              <Input value={l.name} maxLength={40} onChange={(e) => upd(i, { name: e.target.value })} placeholder="z. B. Senior-Support" aria-label={`Name der Stufe ${i + 1}`} />
+              <Button size="icon-sm" variant="ghost" disabled={i === 0} onClick={() => move(i, -1)} aria-label="Nach oben"><ArrowUp /></Button>
+              <Button size="icon-sm" variant="ghost" disabled={i === levels.length - 1} onClick={() => move(i, 1)} aria-label="Nach unten"><ArrowDown /></Button>
+              <Button size="icon-sm" variant="ghost" className="text-destructive" onClick={() => onChange(levels.filter((_, k) => k !== i))} aria-label={`Stufe ${i + 1} entfernen`}><Trash2 /></Button>
+            </div>
+            <RoleMulti value={l.roleIds} onChange={(v) => upd(i, { roleIds: v })} roles={roles} />
+          </div>
+        ))}
+        {levels.length < 5 && (
+          <Button variant="secondary" size="sm" onClick={() => onChange([...levels, { name: `Stufe ${levels.length + 1}`, roleIds: [] }])}><Plus /> Stufe hinzufügen</Button>
         )}
       </div>
     </Panel>

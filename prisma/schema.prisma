@@ -405,6 +405,10 @@ model Ticket {
   assignee         User?              @relation("TicketAssignee", fields: [assigneeId], references: [id], onDelete: SetNull)
   /// zusätzliche Discord-Nutzer mit Zugriff auf den Ticketkanal (/ticket-add)
   extraDiscordIds  Json               @default("[]")
+  /// zusätzliche Discord-Rollen mit Zugriff (Eskalation)
+  extraRoleIds     Json               @default("[]")
+  /// aktuelle Eskalationsstufe (0 = nicht eskaliert)
+  escalationLevel  Int                @default(0)
   discordChannelId String?            @unique
   closedAt         DateTime?
   closedById       String?
@@ -661,8 +665,12 @@ model Task {
   /// null = Reiter „Allgemein“ (ganzes Team)
   projectId   String?
   project     TaskProject?  @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  /// Spalte im Board (null = erste Spalte mit passender Art)
+  columnId    String?
+  column      TaskColumn?   @relation(fields: [columnId], references: [id], onDelete: SetNull)
 
   @@index([projectId])
+  @@index([columnId])
   @@index([status, sortOrder])
   @@index([assigneeId])
   @@index([dueAt])
@@ -681,6 +689,7 @@ model TaskProject {
   createdAt  DateTime            @default(now())
   updatedAt  DateTime            @updatedAt
   tasks      Task[]
+  columns    TaskColumn[]
   members    TaskProjectMember[]
 
   @@index([ownerId])
@@ -996,6 +1005,8 @@ model DiscordSettings {
   teamRoleIds              Json      @default("[]")
   /// Rollen, die bei neuen Bewerbungen im Bewerbungskanal erwähnt werden
   applicationPingRoleIds   Json      @default("[]")
+  /// Eskalationsstufen für Tickets: [{ name, roleIds }]
+  ticketEscalation         Json      @default("[]")
   panelChannelId           String?   @db.Text
   panelMessageId           String?   @db.Text
   panelTitle               String    @default("Support & Anliegen") @db.Text
@@ -1417,4 +1428,19 @@ model TicketCustomer {
   updatedAt   DateTime @updatedAt
 
   @@index([tebexId])
+}
+
+/// Frei benennbare Spalte im Aufgaben-Board (je Reiter: projectId null = „Allgemein“)
+model TaskColumn {
+  id        String       @id @default(cuid())
+  projectId String?
+  project   TaskProject? @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  title     String       @db.VarChar(40)
+  /// Art der Spalte – bestimmt den Status der Aufgaben darin (z. B. erledigt)
+  status    TaskStatus   @default(OPEN)
+  sortOrder Int          @default(0)
+  createdAt DateTime     @default(now())
+  tasks     Task[]
+
+  @@index([projectId, sortOrder])
 }

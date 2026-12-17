@@ -8,7 +8,8 @@ import {
 } from "@dnd-kit/core";
 import { SortableContext, sortableKeyboardCoordinates, useSortable, verticalListSortingStrategy } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
-import { CalendarClock, Loader2, Lock, MessageSquare, Paperclip, Pencil, Plus, Send, Trash2, Upload, Users } from "lucide-react";
+import { CalendarClock, ChevronLeft, ChevronRight, Loader2, Lock, MessageSquare, MoreHorizontal, Paperclip, Pencil, Plus, Send, Trash2, Upload, Users } from "lucide-react";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -20,7 +21,7 @@ import { Pill, StatusPill } from "@/components/common/page";
 import { UserAvatar } from "@/components/common/user-avatar";
 import { LABELS, fmtDate, fmtRelative } from "@/lib/format";
 import { cn } from "@/lib/utils";
-import { addTaskComment, deleteTask, deleteTaskAttachment, deleteTaskComment, moveTask, saveTask } from "./actions";
+import { addTaskComment, deleteColumn, deleteTask, deleteTaskAttachment, deleteTaskComment, moveColumn, moveTask, saveColumn, saveTask } from "./actions";
 import { ProjectDialog } from "./project-dialog";
 
 export type BoardProject = {
@@ -30,10 +31,13 @@ export type BoardProject = {
 
 type Status = "OPEN" | "IN_PROGRESS" | "WAITING" | "DONE" | "CANCELLED";
 const COLUMNS: Status[] = ["OPEN", "IN_PROGRESS", "WAITING", "DONE", "CANCELLED"];
+export type BoardColumn = { id: string; title: string; status: Status };
+/** Art einer Spalte (bestimmt, ob Aufgaben darin als erledigt gelten) */
+const KIND_LABEL: Record<Status, string> = { OPEN: "Offen", IN_PROGRESS: "In Arbeit", WAITING: "Wartend", DONE: "Erledigt", CANCELLED: "Abgebrochen" };
 const COL_ACCENT: Record<Status, string> = { OPEN: "bg-brand", IN_PROGRESS: "bg-warning", WAITING: "bg-violet-400", DONE: "bg-success", CANCELLED: "bg-slate-500" };
 
 export type BoardTask = {
-  id: string; title: string; description: string | null; status: Status; priority: "LOW" | "NORMAL" | "HIGH" | "URGENT"; category: string | null;
+  id: string; title: string; description: string | null; status: Status; columnId: string; priority: "LOW" | "NORMAL" | "HIGH" | "URGENT"; category: string | null;
   dueAt: string | null; progress: number; sortOrder: number; assignee: { id: string; name: string; hasAvatar: boolean } | null;
   creator: { id: string; name: string } | null; createdAt: string;
   comments: { id: string; content: string; createdAt: string; author: { id: string; name: string; hasAvatar: boolean } | null; canDelete: boolean }[];
@@ -41,7 +45,8 @@ export type BoardTask = {
   canEdit: boolean; canDelete: boolean;
 };
 
-export function TaskBoard({ projects, projectId, generalOpen, tasks, users: allUsers, categories, canCreate, selfId, scope, openTaskId }: {
+export function TaskBoard({ columns, canManageColumns, projects, projectId, generalOpen, tasks, users: allUsers, categories, canCreate, selfId, scope, openTaskId }: {
+  columns: BoardColumn[]; canManageColumns: boolean;
   projects: BoardProject[]; projectId: string | null; generalOpen: number;
   tasks: BoardTask[]; users: { id: string; name: string }[]; categories: string[]; canCreate: boolean; selfId: string; scope: string; openTaskId: string | null;
 }) {
@@ -53,23 +58,27 @@ export function TaskBoard({ projects, projectId, generalOpen, tasks, users: allU
   const pathname = usePathname();
   const params = useSearchParams();
   const byId = useMemo(() => new Map(tasks.map((t) => [t.id, t])), [tasks]);
-  const build = () => Object.fromEntries(COLUMNS.map((c) => [c, tasks.filter((t) => t.status === c).map((t) => t.id)])) as Record<Status, string[]>;
+  const colIds = columns.map((c) => c.id);
+  const build = () => Object.fromEntries(colIds.map((c) => [c, tasks.filter((t) => t.columnId === c).map((t) => t.id)])) as Record<string, string[]>;
+  const [columnDialog, setColumnDialog] = useState<BoardColumn | "new" | null>(null);
   const [cols, setCols] = useState(build);
   const [activeId, setActiveId] = useState<string | null>(null);
   const [openId, setOpenId] = useState<string | null>(openTaskId);
-  const [creating, setCreating] = useState<Status | null>(null);
+  const [creating, setCreating] = useState<string | null>(null);
   const { run } = useAction();
-  const startCol = useRef<Status | null>(null);
+  const startCol = useRef<string | null>(null);
 
   // Server-Daten haben sich geändert (router.refresh) → Spalten während des Renderns neu aufbauen
   const [prevTasks, setPrevTasks] = useState(tasks);
-  if (prevTasks !== tasks) {
+  const [prevColumns, setPrevColumns] = useState(columns);
+  if (prevTasks !== tasks || prevColumns !== columns) {
     setPrevTasks(tasks);
+    setPrevColumns(columns);
     setCols(build());
   }
 
   const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 6 } }), useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }));
-  const findCol = (id: string): Status | undefined => (COLUMNS.includes(id as Status) ? (id as Status) : COLUMNS.find((c) => cols[c].includes(id)));
+  const findCol = (id: string): string | undefined => (colIds.includes(id) ? id : colIds.find((c) => cols[c]?.includes(id)));
 
   const onStart = (e: DragStartEvent) => { setActiveId(String(e.active.id)); startCol.current = findCol(String(e.active.id)) ?? null; };
   const onOver = (e: DragOverEvent) => {
@@ -101,8 +110,8 @@ export function TaskBoard({ projects, projectId, generalOpen, tasks, users: allU
     const i = list.indexOf(id);
     const task = byId.get(id);
     if (!task?.canEdit) { toast.error("Du kannst diese Aufgabe nicht verschieben."); setCols(build()); return; }
-    if (col === startCol.current && i === tasks.filter((t) => t.status === col).map((t) => t.id).indexOf(id)) return;
-    run(() => moveTask({ id, status: col, beforeId: list[i - 1] ?? null, afterId: list[i + 1] ?? null }), { onSuccess: () => {} });
+    if (col === startCol.current && i === tasks.filter((t) => t.columnId === col).map((t) => t.id).indexOf(id)) return;
+    run(() => moveTask({ id, columnId: col, beforeId: list[i - 1] ?? null, afterId: list[i + 1] ?? null }), { onSuccess: () => {} });
   };
 
   const setScope = (s: string) => {
@@ -133,7 +142,7 @@ export function TaskBoard({ projects, projectId, generalOpen, tasks, users: allU
               <button key={k} onClick={() => setScope(k)} className={cn("rounded-full px-3.5 py-1.5 text-sm text-muted-foreground transition-colors hover:text-foreground", scope === k && "bg-white/[0.08] text-foreground")}>{l}</button>
             ))}
           </div>
-          {canCreate && <Button className="rounded-full" onClick={() => setCreating("OPEN")}><Plus /> Aufgabe</Button>}
+          {canCreate && <Button className="rounded-full" onClick={() => setCreating(colIds[0] ?? null)}><Plus /> Aufgabe</Button>}
         </div>
       </div>
 
@@ -156,18 +165,30 @@ export function TaskBoard({ projects, projectId, generalOpen, tasks, users: allU
         )}
       </div>
 
-      <DndContext sensors={sensors} collisionDetection={closestCorners} onDragStart={onStart} onDragOver={onOver} onDragEnd={onEnd} onDragCancel={() => { setActiveId(null); setCols(build()); }}>
+      <DndContext id="task-board" sensors={sensors} collisionDetection={closestCorners} onDragStart={onStart} onDragOver={onOver} onDragEnd={onEnd} onDragCancel={() => { setActiveId(null); setCols(build()); }}>
         <div className="-mx-4 flex snap-x gap-3 overflow-x-auto px-4 pb-4 sm:mx-0 sm:px-0">
-          {COLUMNS.map((c) => (
-            <Column key={c} status={c} ids={cols[c]} byId={byId} onOpen={setOpenId} onAdd={canCreate ? () => setCreating(c) : undefined} />
+          {columns.map((c, i) => (
+            <Column key={c.id} column={c} ids={cols[c.id] ?? []} byId={byId} onOpen={setOpenId} onAdd={canCreate ? () => setCreating(c.id) : undefined}
+              manage={canManageColumns ? {
+                edit: () => setColumnDialog(c),
+                left: i > 0 ? () => run(() => moveColumn({ id: c.id, dir: "left" })) : undefined,
+                right: i < columns.length - 1 ? () => run(() => moveColumn({ id: c.id, dir: "right" })) : undefined,
+                remove: columns.length > 1 ? () => run(() => deleteColumn({ id: c.id })) : undefined,
+              } : undefined} />
           ))}
+          {canManageColumns && (
+            <button type="button" onClick={() => setColumnDialog("new")} className="flex w-[220px] shrink-0 snap-start items-center justify-center gap-2 rounded-2xl border border-dashed text-sm text-muted-foreground transition-colors hover:border-white/25 hover:text-foreground">
+              <Plus className="size-4" /> Spalte hinzufügen
+            </button>
+          )}
         </div>
         <DragOverlay>{activeId && byId.get(activeId) ? <Card task={byId.get(activeId)!} overlay /> : null}</DragOverlay>
       </DndContext>
 
       <TaskSheet
         task={open}
-        newStatus={creating}
+        newColumn={creating}
+        columns={columns}
         users={users}
         categories={categories}
         selfId={selfId}
@@ -175,6 +196,7 @@ export function TaskBoard({ projects, projectId, generalOpen, tasks, users: allU
         projects={projects}
         onClose={() => { setOpenId(null); setCreating(null); }}
       />
+      {columnDialog && <ColumnDialog column={columnDialog === "new" ? null : columnDialog} projectId={projectId} onClose={() => setColumnDialog(null)} />}
       {projectDialog && (
         <ProjectDialog project={projectDialog === "new" ? null : projectDialog} users={allUsers} selfId={selfId}
           onClose={() => setProjectDialog(null)} onSaved={(id) => { setProjectDialog(null); if (id) setProject(id); }} onDeleted={() => { setProjectDialog(null); setProject(null); }} />
@@ -183,17 +205,23 @@ export function TaskBoard({ projects, projectId, generalOpen, tasks, users: allU
   );
 }
 
-function Column({ status, ids, byId, onOpen, onAdd }: { status: Status; ids: string[]; byId: Map<string, BoardTask>; onOpen: (id: string) => void; onAdd?: () => void }) {
-  const { setNodeRef, isOver } = useDroppable({ id: status });
+type ColumnManage = { edit: () => void; left?: () => void; right?: () => void; remove?: () => void };
+
+function Column({ column, ids, byId, onOpen, onAdd, manage }: { column: BoardColumn; ids: string[]; byId: Map<string, BoardTask>; onOpen: (id: string) => void; onAdd?: () => void; manage?: ColumnManage }) {
+  const status = column.status;
+  const { setNodeRef, isOver } = useDroppable({ id: column.id });
   return (
     <div className="flex w-[290px] shrink-0 snap-start flex-col rounded-2xl border bg-surface/60">
       <div className="flex items-center gap-2 px-3.5 py-3">
         <span className={cn("size-2 rounded-full", COL_ACCENT[status])} />
-        <span className="text-sm font-medium">{LABELS.taskStatus[status]}</span>
+        <span className="min-w-0 truncate text-sm font-medium" title={`${column.title} · Art: ${KIND_LABEL[status]}`}>{column.title}</span>
         <span className="nx-num text-xs text-muted-foreground">{ids.length}</span>
-        {onAdd && <button onClick={onAdd} className="ml-auto rounded-md p-1 text-muted-foreground hover:bg-white/5 hover:text-foreground" aria-label="Aufgabe hinzufügen"><Plus className="size-4" /></button>}
+        <span className="ml-auto flex items-center">
+          {onAdd && <button onClick={onAdd} className="rounded-md p-1 text-muted-foreground hover:bg-white/5 hover:text-foreground" aria-label={`Aufgabe in „${column.title}“ hinzufügen`}><Plus className="size-4" /></button>}
+          {manage && <ColumnMenu column={column} manage={manage} count={ids.length} />}
+        </span>
       </div>
-      <SortableContext id={status} items={ids} strategy={verticalListSortingStrategy}>
+      <SortableContext id={column.id} items={ids} strategy={verticalListSortingStrategy}>
         <div ref={setNodeRef} className={cn("flex min-h-[140px] flex-1 flex-col gap-2 rounded-b-2xl px-2 pb-2 transition-colors", isOver && "bg-brand/5")}>
           {ids.map((id) => byId.get(id) && <SortableCard key={id} task={byId.get(id)!} onOpen={() => onOpen(id)} />)}
           {ids.length === 0 && <div className="grid flex-1 place-items-center rounded-xl border border-dashed text-xs text-muted-foreground/60">Hierher ziehen</div>}
@@ -240,11 +268,11 @@ function Card({ task, onOpen, overlay }: { task: BoardTask; onOpen?: () => void;
   );
 }
 
-function TaskSheet({ task, newStatus, users, categories, selfId, projectId, projects, onClose }: {
-  task?: BoardTask; newStatus: Status | null; users: { id: string; name: string }[]; categories: string[]; selfId: string;
+function TaskSheet({ task, newColumn, columns, users, categories, selfId, projectId, projects, onClose }: {
+  task?: BoardTask; newColumn: string | null; columns: BoardColumn[]; users: { id: string; name: string }[]; categories: string[]; selfId: string;
   projectId: string | null; projects: BoardProject[]; onClose: () => void;
 }) {
-  const open = !!task || !!newStatus;
+  const open = !!task || !!newColumn;
   const { run, pending } = useAction();
   const [comment, setComment] = useState("");
   const [uploading, setUploading] = useState(false);
@@ -274,7 +302,7 @@ function TaskSheet({ task, newStatus, users, categories, selfId, projectId, proj
         </SheetHeader>
         {open && (
           <form
-            key={task?.id ?? `new-${newStatus}`}
+            key={task?.id ?? `new-${newColumn}`}
             className="space-y-4 p-5"
             onSubmit={(e) => {
               e.preventDefault();
@@ -282,7 +310,7 @@ function TaskSheet({ task, newStatus, users, categories, selfId, projectId, proj
               const get = (k: string) => (String(fd.get(k) ?? "") || undefined);
               run(
                 () => saveTask({
-                  id: task?.id, title: String(fd.get("title")), description: get("description"), status: fd.get("status") as never, priority: fd.get("priority") as never,
+                  id: task?.id, title: String(fd.get("title")), description: get("description"), columnId: String(fd.get("columnId") ?? "") || undefined, priority: fd.get("priority") as never,
                   category: get("category"), dueAt: get("dueAt") ? new Date(`${get("dueAt")}T23:59`) : undefined, progress: Number(fd.get("progress") ?? 0), assigneeId: get("assigneeId"),
                   projectId: String(fd.get("projectId") ?? projectId ?? ""),
                 }),
@@ -300,9 +328,9 @@ function TaskSheet({ task, newStatus, users, categories, selfId, projectId, proj
                 </NativeSelect>
               </FormRow>
               <div className="grid gap-4 sm:grid-cols-2">
-                <FormRow label="Status">
-                  <NativeSelect name="status" defaultValue={task?.status ?? newStatus ?? "OPEN"}>
-                    {COLUMNS.map((c) => <option key={c} value={c}>{LABELS.taskStatus[c]}</option>)}
+                <FormRow label="Spalte">
+                  <NativeSelect name="columnId" defaultValue={task?.columnId ?? newColumn ?? columns[0]?.id}>
+                    {columns.map((c) => <option key={c.id} value={c.id}>{c.title}</option>)}
                   </NativeSelect>
                 </FormRow>
                 <FormRow label="Priorität">
@@ -408,5 +436,65 @@ function ProjectTab({ active, onClick, label, count, color, icon, hint }: { acti
       <span className="max-w-[180px] truncate">{label}</span>
       <span className={cn("nx-num text-xs", active ? "opacity-70" : "text-muted-foreground/70")}>{count}</span>
     </button>
+  );
+}
+
+function ColumnMenu({ column, manage, count }: { column: BoardColumn; manage: ColumnManage; count: number }) {
+  const [open, setOpen] = useState(false);
+  const item = "flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-left text-sm hover:bg-white/[0.06] disabled:opacity-40";
+  return (
+    <Popover open={open} onOpenChange={setOpen}>
+      <PopoverTrigger asChild>
+        <button type="button" className="rounded-md p-1 text-muted-foreground hover:bg-white/5 hover:text-foreground" aria-label={`Spalte „${column.title}“ bearbeiten`}><MoreHorizontal className="size-4" /></button>
+      </PopoverTrigger>
+      <PopoverContent align="end" className="w-56 border-white/10 bg-[#0c0c0e] p-1.5 shadow-2xl">
+        <button type="button" className={item} onClick={() => { setOpen(false); manage.edit(); }}><Pencil className="size-3.5" /> Umbenennen / Art ändern</button>
+        <button type="button" className={item} disabled={!manage.left} onClick={() => { setOpen(false); manage.left?.(); }}><ChevronLeft className="size-3.5" /> Nach links</button>
+        <button type="button" className={item} disabled={!manage.right} onClick={() => { setOpen(false); manage.right?.(); }}><ChevronRight className="size-3.5" /> Nach rechts</button>
+        {manage.remove && (
+          <ConfirmDialogTrigger
+            title={`Spalte „${column.title}“ löschen?`}
+            description={count ? `Die ${count} Aufgabe(n) darin werden in eine andere Spalte verschoben, nicht gelöscht.` : "Die Spalte ist leer."}
+            confirmLabel="Spalte löschen"
+            onConfirm={() => { setOpen(false); manage.remove?.(); }}
+          >
+            <button type="button" className={cn(item, "text-destructive")}><Trash2 className="size-3.5" /> Spalte löschen</button>
+          </ConfirmDialogTrigger>
+        )}
+      </PopoverContent>
+    </Popover>
+  );
+}
+
+function ColumnDialog({ column, projectId, onClose }: { column: BoardColumn | null; projectId: string | null; onClose: () => void }) {
+  const { run, pending } = useAction();
+  return (
+    <Sheet open onOpenChange={(o) => !o && onClose()}>
+      <SheetContent className="w-full sm:max-w-md">
+        <SheetHeader>
+          <SheetTitle>{column ? "Spalte bearbeiten" : "Neue Spalte"}</SheetTitle>
+          <SheetDescription>Die Art bestimmt, wie Aufgaben in dieser Spalte zählen – z. B. „Erledigt“ für abgeschlossene Aufgaben.</SheetDescription>
+        </SheetHeader>
+        <form
+          className="space-y-4 p-5"
+          onSubmit={(e) => {
+            e.preventDefault();
+            const fd = new FormData(e.currentTarget);
+            run(() => saveColumn({ id: column?.id, projectId, title: String(fd.get("title") ?? ""), status: fd.get("status") as Status }), { onSuccess: onClose });
+          }}
+        >
+          <FormRow label="Überschrift *"><Input name="title" required maxLength={40} defaultValue={column?.title ?? ""} placeholder="z. B. Review, Testphase, Backlog" autoFocus /></FormRow>
+          <FormRow label="Art der Spalte">
+            <NativeSelect name="status" defaultValue={column?.status ?? "OPEN"}>
+              {COLUMNS.map((c) => <option key={c} value={c}>{KIND_LABEL[c]}</option>)}
+            </NativeSelect>
+          </FormRow>
+          <div className="flex justify-end gap-2">
+            <Button type="button" variant="ghost" onClick={onClose}>Abbrechen</Button>
+            <Button type="submit" disabled={pending}>{pending && <Loader2 className="animate-spin" />}{column ? "Speichern" : "Spalte anlegen"}</Button>
+          </div>
+        </form>
+      </SheetContent>
+    </Sheet>
   );
 }

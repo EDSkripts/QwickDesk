@@ -10,6 +10,8 @@ import { enqueueDiscord } from "@/lib/server/notify";
 import { deleteStoredFile } from "@/lib/server/storage";
 import { ticketNo } from "@/lib/format";
 import { TEBEX_ID_RE } from "@/lib/ticket-templates";
+import { parseEscalation } from "@/lib/ticket-escalation";
+import { notifyUsers } from "@/lib/server/notify";
 import { TicketError, addTicketMessage, addTicketNote, assignTicket, createTicket, setTicketStatus, updateTicketMeta } from "@/lib/services/tickets";
 
 /** TicketError aus dem Service → verständliche Fehlermeldung im UI */
@@ -231,3 +233,91 @@ export const setTebexId = secureAction(
     return { ok: true, message: value ? "Tebex-ID gespeichert." : "Tebex-ID entfernt." };
   },
 );
+
+// ───────────── Umbenennen ─────────────
+
+export const renameTicketAction = secureAction(
+  "tickets.edit",
+  z.object({ ticketId: z.string(), subject: z.string().trim().min(3, "Betreff zu kurz").max(200, "Höchstens 200 Zeichen") }),
+  async ({ ticketId, subject }, user) => {
+    const t = await db.ticket.findUnique({ where: { id: ticketId }, select: { id: true, number: true, subject: true, discordChannelId: true, status: true } });
+    if (!t) throw new ActionError("Ticket nicht gefunden.");
+    if (t.status === "ARCHIVED") throw new ActionError("Archivierte Tickets können nicht umbenannt werden.");
+    if (t.subject === subject) return { ok: true };
+    await db.$transaction(async (tx) => {
+      await tx.ticket.update({ where: { id: t.id }, data: { subject } });
+      await tx.ticketMessage.create({ data: { ticketId: t.id, source: "SYSTEM", authorName: "System", isStaff: true, syncStatus: "NOT_REQUIRED", content: `Betreff geändert: „${t.subject}“ → „${subject}“ (${user.username})` } });
+      await recordEvent({
+        type: "ticket_renamed", category: "tickets", module: "Tickets", actor: ticketActorOf(user), source: "WEB", report: false,
+        summary: `${ticketNo(t.number)} umbenannt`, audit: { action: "rename", entityType: "Ticket", entityId: t.id, oldValue: { subject: t.subject }, newValue: { subject } },
+      }, tx);
+    });
+    if (t.discordChannelId) await enqueueDiscord("ticket.rename", { ticketId: t.id, by: user.username }, `ticket-rename:${t.id}:${Date.now()}`);
+    return { ok: true, message: "Ticket umbenannt." };
+  },
+);
+
+// ───────────── Eskalation & Rollen-Zugriff ─────────────
+
+async function escalationLevels() {
+  const s = await db.discordSettings.findUnique({ where: { id: "default" }, select: { ticketEscalation: true } });
+  return parseEscalation(s?.ticketEscalation);
+}
+
+export const escalateTicket = secureAction(
+  ["tickets.reply", "tickets.edit"],
+  z.object({ ticketId: z.string(), level: z.coerce.number().int().min(1).max(5), note: z.string().trim().max(300).optional() }),
+  async ({ ticketId, level, note }, user) => {
+    const t = await db.ticket.findUnique({ where: { id: ticketId } });
+    if (!t) throw new ActionError("Ticket nicht gefunden.");
+    if (t.status === "CLOSED" || t.status === "ARCHIVED") throw new ActionError("Geschlossene Tickets können nicht eskaliert werden.");
+    const levels = await escalationLevels();
+    const stage = levels[level - 1];
+    if (!stage) throw new ActionError("Diese Eskalationsstufe gibt es nicht – bitte unter Bot-Einstellungen → Ticket-Panel anlegen.");
+    if (level <= t.escalationLevel) throw new ActionError("Das Ticket ist bereits auf dieser oder einer höheren Stufe.");
+    const roleIds = [...new Set([...(t.extraRoleIds as string[]), ...stage.roleIds])];
+    await db.$transaction(async (tx) => {
+      await tx.ticket.update({ where: { id: t.id }, data: { escalationLevel: level, extraRoleIds: roleIds } });
+      await tx.ticketMessage.create({ data: { ticketId: t.id, source: "SYSTEM", authorName: "System", isStaff: true, syncStatus: "NOT_REQUIRED", content: `⬆️ Eskaliert an Stufe ${level} „${stage.name}“ (${user.username})${note ? `: ${note}` : ""}` } });
+      await recordEvent({
+        type: "ticket_escalated", category: "tickets", module: "Tickets", actor: ticketActorOf(user), source: "WEB", severity: "WARNING", report: false,
+        summary: `${ticketNo(t.number)} eskaliert an „${stage.name}“`, audit: { action: "escalate", entityType: "Ticket", entityId: t.id, oldValue: { level: t.escalationLevel }, newValue: { level, roleIds: stage.roleIds } },
+      }, tx);
+      if (t.assigneeId && t.assigneeId !== user.id) await notifyUsers([t.assigneeId], { type: "ticket", title: `${ticketNo(t.number)} eskaliert an ${stage.name}`, body: note, link: `/tickets/${t.number}` }, tx);
+    });
+    if (t.discordChannelId) await enqueueDiscord("ticket.escalated", { ticketId: t.id, level, name: stage.name, roleIds: stage.roleIds, by: user.username, note: note ?? null }, `ticket-esc:${t.id}:${level}:${Date.now()}`);
+    return { ok: true, message: stage.roleIds.length ? `Eskaliert an „${stage.name}“ – die Rollen haben jetzt Zugriff.` : `Eskaliert an „${stage.name}“ (diese Stufe hat noch keine Rollen).` };
+  },
+);
+
+/** Eskalation zurücknehmen: Stufe 0, Rollen aller Eskalationsstufen verlieren den Zugriff */
+export const resetEscalation = secureAction("tickets.edit", z.object({ ticketId: z.string() }), async ({ ticketId }, user) => {
+  const t = await db.ticket.findUnique({ where: { id: ticketId } });
+  if (!t) throw new ActionError("Ticket nicht gefunden.");
+  const escRoles = new Set((await escalationLevels()).flatMap((l) => l.roleIds));
+  const current = t.extraRoleIds as string[];
+  const removed = current.filter((r) => escRoles.has(r));
+  await db.$transaction(async (tx) => {
+    await tx.ticket.update({ where: { id: t.id }, data: { escalationLevel: 0, extraRoleIds: current.filter((r) => !escRoles.has(r)) } });
+    await tx.ticketMessage.create({ data: { ticketId: t.id, source: "SYSTEM", authorName: "System", isStaff: true, syncStatus: "NOT_REQUIRED", content: `⬇️ Eskalation zurückgenommen (${user.username})` } });
+    await recordEvent({ type: "ticket_deescalated", category: "tickets", module: "Tickets", actor: ticketActorOf(user), source: "WEB", report: false, summary: `${ticketNo(t.number)}: Eskalation zurückgenommen`, audit: { action: "deescalate", entityType: "Ticket", entityId: t.id, oldValue: { level: t.escalationLevel, roleIds: removed } } }, tx);
+  });
+  if (t.discordChannelId) for (const roleId of removed) await enqueueDiscord("ticket.role_access", { ticketId: t.id, roleId, mode: "remove" }, `ticket-role:${t.id}:${roleId}:remove:${Date.now()}`);
+  return { ok: true, message: removed.length ? `Eskalation zurückgenommen – ${removed.length} Rolle(n) entfernt.` : "Eskalation zurückgenommen." };
+});
+
+/** Einzelne Rolle aus dem Ticket entfernen */
+export const removeTicketRole = secureAction("tickets.edit", z.object({ ticketId: z.string(), roleId: z.string().regex(/^\d{17,20}$/) }), async ({ ticketId, roleId }, user) => {
+  const t = await db.ticket.findUnique({ where: { id: ticketId } });
+  if (!t) throw new ActionError("Ticket nicht gefunden.");
+  const current = t.extraRoleIds as string[];
+  if (!current.includes(roleId)) return { ok: true };
+  const rest = current.filter((r) => r !== roleId);
+  await db.$transaction(async (tx) => {
+    await tx.ticket.update({ where: { id: t.id }, data: { extraRoleIds: rest, ...(rest.length === 0 ? { escalationLevel: 0 } : {}) } });
+    await tx.ticketMessage.create({ data: { ticketId: t.id, source: "SYSTEM", authorName: "System", isStaff: true, syncStatus: "NOT_REQUIRED", content: `Rollen-Zugriff entfernt (${user.username})` } });
+    await recordEvent({ type: "ticket_role_removed", category: "tickets", module: "Tickets", actor: ticketActorOf(user), source: "WEB", report: false, summary: `${ticketNo(t.number)}: Rolle entfernt`, audit: { action: "role_remove", entityType: "Ticket", entityId: t.id, oldValue: { roleId } } }, tx);
+  });
+  if (t.discordChannelId) await enqueueDiscord("ticket.role_access", { ticketId: t.id, roleId, mode: "remove" }, `ticket-role:${t.id}:${roleId}:remove:${Date.now()}`);
+  return { ok: true, message: "Rolle entfernt." };
+});

@@ -7,6 +7,7 @@ import { displayName } from "@/lib/format";
 import { sp, type PageArgs } from "@/lib/types";
 import { TaskBoard, type BoardTask, type BoardProject } from "./task-board";
 import { canManageProject, visibleProjectWhere } from "@/lib/task-projects";
+import { columnFor, ensureColumns } from "@/lib/server/task-columns";
 
 export const metadata: Metadata = { title: "Aufgaben" };
 
@@ -36,6 +37,7 @@ export default async function TasksPage({ searchParams }: PageArgs) {
     AND: [{ OR: [{ status: { in: ["OPEN", "IN_PROGRESS", "WAITING"] } }, { updatedAt: { gte: daysAgo(30) } }] }],
   };
 
+  const columns = await ensureColumns(current?.id ?? null);
   const [tasks, users, categories] = await Promise.all([
     db.task.findMany({
       where,
@@ -53,7 +55,7 @@ export default async function TasksPage({ searchParams }: PageArgs) {
 
   const manage = hasPerm(user, "tasks.manage");
   const board: BoardTask[] = tasks.map((t) => ({
-    id: t.id, title: t.title, description: t.description, status: t.status, priority: t.priority, category: t.category,
+    id: t.id, title: t.title, description: t.description, status: t.status, columnId: columnFor(t, columns)?.id ?? "", priority: t.priority, category: t.category,
     dueAt: t.dueAt?.toISOString() ?? null, progress: t.progress, sortOrder: t.sortOrder,
     assignee: t.assignee ? { id: t.assignee.id, name: displayName(t.assignee), hasAvatar: !!t.assignee.avatarPath } : null,
     creator: t.creator ? { id: t.creator.id, name: displayName(t.creator) } : null,
@@ -74,8 +76,12 @@ export default async function TasksPage({ searchParams }: PageArgs) {
     };
   });
 
+  const curAccess = current ? { visibility: current.visibility, ownerId: current.ownerId, memberIds: current.members.map((m) => m.userId) } : null;
+  const canManageColumns = curAccess ? canManageProject(curAccess, user.id, manage) : manage;
   return (
     <TaskBoard
+      columns={columns.map((c) => ({ id: c.id, title: c.title, status: c.status }))}
+      canManageColumns={canManageColumns}
       key={current?.id ?? "general"}
       projects={boardProjects}
       projectId={current?.id ?? null}

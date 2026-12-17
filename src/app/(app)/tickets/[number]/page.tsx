@@ -9,7 +9,9 @@ import { StatusPill } from "@/components/common/page";
 import { LiveRefresh } from "@/components/shell/live-refresh";
 import { LABELS, ticketName, ticketNo } from "@/lib/format";
 import type { PageArgs } from "@/lib/types";
-import { TicketView, type ThreadMessage } from "../ticket-client";
+import { TicketTitle, TicketView, type ThreadMessage } from "../ticket-client";
+import { loadGuildCache } from "@/lib/server/discord-cache";
+import { parseEscalation } from "@/lib/ticket-escalation";
 
 export async function generateMetadata({ params }: PageArgs<{ number: string }>): Promise<Metadata> {
   const { number } = await params;
@@ -58,6 +60,16 @@ export default async function TicketDetailPage({ params }: PageArgs<{ number: st
     attachments: m.attachments.map((a) => ({ id: a.id, filename: a.filename, size: a.size, mimeType: a.mimeType })),
   }));
 
+  const guild = await loadGuildCache();
+  const escLevels = parseEscalation(guild.settings?.ticketEscalation);
+  const escRoleIds = new Set(escLevels.flatMap((l) => l.roleIds));
+  const roleById = new Map(guild.roles.map((r) => [r.id, r]));
+  const escalation = {
+    level: ticket.escalationLevel,
+    levels: escLevels.map((l) => ({ name: l.name })),
+    roles: (ticket.extraRoleIds as string[]).map((id) => ({ id, name: roleById.get(id)?.name ?? id, color: roleById.get(id)?.color ?? null, escalation: escRoleIds.has(id) })),
+  };
+
   return (
     <>
       <LiveRefresh intervalMs={8_000} />
@@ -67,7 +79,7 @@ export default async function TicketDetailPage({ params }: PageArgs<{ number: st
         </Link>
         <div className="flex flex-wrap items-center gap-3">
           <span className="nx-num text-sm text-muted-foreground">{ticketNo(ticket.number)}</span>
-          <h1 className="text-xl font-semibold tracking-tight sm:text-2xl">{ticket.subject}</h1>
+          <TicketTitle ticketId={ticket.id} subject={ticket.subject} canEdit={hasPerm(user, "tickets.edit") && ticket.status !== "ARCHIVED"} />
           <StatusPill status={ticket.status} label={LABELS.ticketStatus[ticket.status]} />
           <StatusPill status={ticket.priority} label={LABELS.priority[ticket.priority]} />
         </div>
@@ -95,6 +107,7 @@ export default async function TicketDetailPage({ params }: PageArgs<{ number: st
         selfId={user.id}
         events={canCalendar ? events.map((e) => ({ id: e.id, title: e.title, startAt: e.startAt.toISOString(), endAt: e.endAt.toISOString(), allDay: e.allDay, personal: e.visibility === "PRIVATE", past: e.endAt < now, rsvp: e.ticketRsvp })) : null}
         canPlan={hasPerm(user, "calendar.create")}
+        escalation={escalation}
         perms={{ reply: hasPerm(user, "tickets.reply"), edit: hasPerm(user, "tickets.edit"), close: hasPerm(user, "tickets.close"), del: hasPerm(user, "tickets.delete") }}
       />
     </>

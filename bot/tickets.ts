@@ -167,6 +167,8 @@ export async function ensureTicketChannel(ticketId: string): Promise<TextChannel
     { id: ctx.client!.user!.id, allow: [...allow, PermissionFlagsBits.ManageChannels, PermissionFlagsBits.ManageMessages], type: OverwriteType.Member },
     ...staffRoles.filter((r) => guild.roles.cache.has(r)).map((r) => ({ id: r, allow, type: OverwriteType.Role })),
     ...[t.creatorDiscordId, ...t.extraDiscordIds].filter((x): x is string => !!x).map((id) => ({ id, allow, type: OverwriteType.Member })),
+    // Eskalation: zusätzliche Rollen mit Zugriff
+    ...(t.extraRoleIds as string[]).filter((r) => guild.roles.cache.has(r) && !staffRoles.includes(r)).map((r) => ({ id: r, allow, type: OverwriteType.Role })),
   ];
   const channel = await guild.channels.create({
     name: ticketChannelName(`ticket-${String(t.number).padStart(4, "0")}-${slug(t.creatorName)}`, t.status),
@@ -595,4 +597,49 @@ export async function onRsvp(i: ButtonInteraction, eventId: string, answer: stri
     await notifyUsers(notify, { type: "event", title: `${RSVP[key].emoji} ${t.creatorName}: ${RSVP[key].text.replace(/^\S+ /, "")}`, body: `${ev.title} · ${ticketNo(t.number)}`, link: `/tickets/${t.number}` });
   }
   await recordEvent({ type: "ticket_event_rsvp", category: "tickets", module: "Tickets", actor: { id: null, label: t.creatorName }, source: "DISCORD", report: false, summary: `${ticketNo(t.number)}: Terminanfrage ${RSVP[key].text.replace(/^\S+ /, "").toLowerCase()} – ${ev.title}` });
+}
+
+// ───────────── Umbenennen & Eskalation (aus dem Dashboard) ─────────────
+
+async function ticketChannel(ticketId: string) {
+  const t = await db.ticket.findUnique({ where: { id: ticketId }, include: { category: true } });
+  if (!t?.discordChannelId) return null;
+  const ch = await ctx.client!.channels.fetch(t.discordChannelId).catch(() => null);
+  return ch?.type === ChannelType.GuildText ? { t, ch } : null;
+}
+
+export async function renameTicketInDiscord(ticketId: string, by: string) {
+  const r = await ticketChannel(ticketId);
+  if (!r) return "übersprungen (kein Kanal)";
+  const { t, ch } = r;
+  await ch.setTopic(`${ticketNo(t.number)} · ${t.category.label} · ${t.subject}`.slice(0, 1024), "Ticket umbenannt").catch((e) => recordError("bot", e, "Ticket-Thema setzen"));
+  await ch.send({ embeds: [new EmbedBuilder().setColor(COLORS.neutral).setDescription(`✏️ Ticket umbenannt von **${by}**\n> ${t.subject}`.slice(0, 4000))] });
+}
+
+export async function escalateInDiscord(p: { ticketId: string; level: number; name: string; roleIds: string[]; by: string; note: string | null }) {
+  const r = await ticketChannel(p.ticketId);
+  if (!r) return "übersprungen (kein Kanal)";
+  const { ch } = r;
+  const allow = { ViewChannel: true, SendMessages: true, ReadMessageHistory: true, AttachFiles: true, EmbedLinks: true };
+  const roles = p.roleIds.filter((id) => ch.guild.roles.cache.has(id));
+  for (const id of roles) await ch.permissionOverwrites.edit(id, allow, { type: OverwriteType.Role, reason: `Eskalation Stufe ${p.level}` }).catch((e) => recordError("bot", e, "Eskalation: Rollenzugriff"));
+  await ch.send({
+    content: roles.map((id) => `<@&${id}>`).join(" ") || undefined,
+    embeds: [new EmbedBuilder().setColor(COLORS.warning).setTitle(`⬆️ Eskaliert an Stufe ${p.level}: ${p.name}`.slice(0, 256)).setDescription(`Weitergegeben von **${p.by}**${p.note ? `\n> ${p.note}` : ""}`.slice(0, 4000))],
+    allowedMentions: { roles },
+  });
+}
+
+/** Rollen-Zugriff entfernen – Support-Rollen (Grundzugriff) bleiben unangetastet */
+export async function setTicketRoleAccess(ticketId: string, roleId: string, mode: "add" | "remove") {
+  const r = await ticketChannel(ticketId);
+  if (!r) return "übersprungen (kein Kanal)";
+  const { t, ch } = r;
+  const base = new Set([...settings().supportRoleIds, ...t.category.supportRoleIds]);
+  if (mode === "remove") {
+    if (base.has(roleId)) return "übersprungen (Support-Rolle mit Grundzugriff)";
+    await ch.permissionOverwrites.delete(roleId, "Zugriff im Dashboard entfernt").catch(() => undefined);
+  } else {
+    await ch.permissionOverwrites.edit(roleId, { ViewChannel: true, SendMessages: true, ReadMessageHistory: true, AttachFiles: true }, { type: OverwriteType.Role });
+  }
 }

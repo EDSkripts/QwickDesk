@@ -3,7 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import {
-  AlertTriangle, Archive, AtSign, CheckCircle2, CornerUpLeft, Download, FileText, Hand, Loader2, Lock, Paperclip, Plus, Reply, RotateCcw, Send, StickyNote, Trash2, UserMinus, UserPlus, X,
+  AlertTriangle, Archive, ArrowUpCircle, AtSign, Check, CheckCircle2, Pencil, ShieldMinus, CornerUpLeft, Download, FileText, Hand, Loader2, Lock, Paperclip, Plus, Reply, RotateCcw, Send, StickyNote, Trash2, UserMinus, UserPlus, X,
 } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -23,7 +23,7 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel,
 import Link from "next/link";
 import {
   addNote, assignTicketAction, claimTicket, createTicketAction, deleteNote, deleteTicket, discardDraftAttachment, manageParticipant, replyTicket,
-  requestTranscript, setStatusAction, setTebexId, updateTicketMetaAction,
+  requestTranscript, setStatusAction, setTebexId, updateTicketMetaAction, renameTicketAction, escalateTicket, resetEscalation, removeTicketRole,
 } from "./actions";
 
 type Template = { id: string; name: string; content: string; forCategory: boolean };
@@ -95,7 +95,13 @@ export function RsvpPill({ rsvp }: { rsvp: string | null }) {
   return <span className={cn("inline-flex shrink-0 items-center rounded-full border px-2 py-0.5 text-[11px]", p.cls)} title="Antwort des Ticket-Erstellers auf die Terminanfrage">{p.text}</span>;
 }
 
-export function TicketView({ ticket, messages, notes, history, drafts, categories, staff, selfId, perms, templates, selfName, canManageTemplates, events = null, canPlan = false }: {
+export type TicketEscalation = {
+  level: number; levels: { name: string }[];
+  roles: { id: string; name: string; color: string | null; escalation: boolean }[];
+};
+
+export function TicketView({ ticket, messages, notes, history, drafts, categories, staff, selfId, perms, templates, selfName, canManageTemplates, events = null, canPlan = false, escalation = null }: {
+  escalation?: TicketEscalation | null;
   events?: TicketEvent[] | null;
   canPlan?: boolean;
   ticket: {
@@ -206,6 +212,10 @@ export function TicketView({ ticket, messages, notes, history, drafts, categorie
         </Panel>
 
         {events && <TicketEvents ticketId={ticket.id} events={events} canPlan={canPlan} />}
+
+        {escalation && (perms.reply || perms.edit) && (escalation.levels.length > 0 || escalation.roles.length > 0) && (
+          <EscalationPanel ticketId={ticket.id} esc={escalation} closed={closed} canRemove={perms.edit} />
+        )}
 
         {perms.edit && <Participants ticketId={ticket.id} ids={ticket.extraDiscordIds} />}
 
@@ -533,6 +543,92 @@ function TicketEvents({ ticketId, events, canPlan }: { ticketId: string; events:
           })}
         </ul>
       )}
+    </Panel>
+  );
+}
+
+/** Betreff mit Stift zum Umbenennen (für die Ticket-Kopfzeile) */
+export function TicketTitle({ ticketId, subject, canEdit }: { ticketId: string; subject: string; canEdit: boolean }) {
+  const [editing, setEditing] = useState(false);
+  const [v, setV] = useState(subject);
+  const { run, pending } = useAction();
+  if (!editing) {
+    return (
+      <span className="group inline-flex min-w-0 items-center gap-2">
+        <h1 className="text-xl font-semibold tracking-tight sm:text-2xl">{subject}</h1>
+        {canEdit && (
+          <button type="button" onClick={() => { setV(subject); setEditing(true); }} className="rounded-md p-1.5 text-muted-foreground hover:bg-white/5 hover:text-foreground" aria-label="Ticket umbenennen" title="Ticket umbenennen">
+            <Pencil className="size-4" />
+          </button>
+        )}
+      </span>
+    );
+  }
+  const save = () => run(() => renameTicketAction({ ticketId, subject: v }), { onSuccess: () => setEditing(false) });
+  return (
+    <form className="flex min-w-[min(100%,28rem)] flex-1 items-center gap-2" onSubmit={(e) => { e.preventDefault(); save(); }}>
+      <Input value={v} onChange={(e) => setV(e.target.value)} maxLength={200} autoFocus aria-label="Neuer Betreff" className="h-9 text-base"
+        onKeyDown={(e) => { if (e.key === "Escape") setEditing(false); }} />
+      <Button type="submit" size="sm" disabled={pending || v.trim().length < 3}>{pending ? <Loader2 className="animate-spin" /> : <Check />} Speichern</Button>
+      <Button type="button" size="sm" variant="ghost" onClick={() => setEditing(false)}>Abbrechen</Button>
+    </form>
+  );
+}
+
+function EscalationPanel({ ticketId, esc, closed, canRemove }: { ticketId: string; esc: TicketEscalation; closed: boolean; canRemove: boolean }) {
+  const { run, pending } = useAction();
+  const [note, setNote] = useState("");
+  const next = esc.levels.map((l, i) => ({ ...l, level: i + 1 })).filter((l) => l.level > esc.level);
+  const current = esc.level > 0 ? esc.levels[esc.level - 1]?.name ?? `Stufe ${esc.level}` : null;
+  return (
+    <Panel title="Eskalation & Zugriff" description="An höhere Teammitglieder weitergeben – deren Rollen bekommen Zugriff auf den Ticketkanal.">
+      <div className="space-y-3 text-sm">
+        <div className="flex items-center justify-between gap-2">
+          <span className="text-muted-foreground">Aktuelle Stufe</span>
+          {current ? <Pill tone="warning" dot>Stufe {esc.level} · {current}</Pill> : <Pill>nicht eskaliert</Pill>}
+        </div>
+
+        {!closed && next.length > 0 && (
+          <div className="space-y-2 rounded-xl border bg-white/[0.02] p-2.5">
+            <Input value={note} onChange={(e) => setNote(e.target.value)} maxLength={300} placeholder="Grund (optional, erscheint im Ticket)" className="h-8" />
+            <div className="flex flex-wrap gap-1.5">
+              {next.map((l) => (
+                <Button key={l.level} size="sm" variant="secondary" disabled={pending} onClick={() => run(() => escalateTicket({ ticketId, level: l.level, note: note.trim() || undefined }), { onSuccess: () => setNote("") })}>
+                  <ArrowUpCircle /> {l.name}
+                </Button>
+              ))}
+            </div>
+          </div>
+        )}
+        {!closed && esc.levels.length > 0 && next.length === 0 && <p className="text-xs text-muted-foreground">Höchste Stufe erreicht.</p>}
+
+        {esc.roles.length > 0 && (
+          <div className="space-y-1.5 border-t pt-3">
+            <p className="text-xs text-muted-foreground">Rollen mit zusätzlichem Zugriff</p>
+            {esc.roles.map((r) => (
+              <div key={r.id} className="flex items-center justify-between gap-2">
+                <span className="inline-flex min-w-0 items-center gap-2">
+                  <span className="size-2.5 shrink-0 rounded-full" style={{ background: r.color && r.color !== "#000000" ? r.color : "#99aab5" }} />
+                  <span className="truncate">@{r.name}</span>
+                </span>
+                {canRemove && (
+                  <ConfirmButton size="icon-sm" variant="ghost" title={`Zugriff für @${r.name} entfernen?`} description="Die Rolle sieht den Ticketkanal danach nicht mehr (Support-Rollen mit Grundzugriff behalten ihn)." confirmLabel="Entfernen" pending={pending}
+                    onConfirm={() => run(() => removeTicketRole({ ticketId, roleId: r.id }))}>
+                    <UserMinus />
+                  </ConfirmButton>
+                )}
+              </div>
+            ))}
+          </div>
+        )}
+
+        {canRemove && esc.level > 0 && (
+          <ConfirmButton variant="ghost" size="sm" className="w-full" title="Eskalation zurücknehmen?" description="Das Ticket geht auf Stufe 0 zurück, die Rollen aller Eskalationsstufen verlieren den Zugriff auf den Kanal." confirmLabel="Zurücknehmen" pending={pending}
+            onConfirm={() => run(() => resetEscalation({ ticketId }))}>
+            <ShieldMinus /> Eskalation zurücknehmen
+          </ConfirmButton>
+        )}
+      </div>
     </Panel>
   );
 }

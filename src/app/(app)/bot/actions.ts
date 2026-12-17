@@ -1,6 +1,7 @@
 "use server";
 
 import { z } from "zod";
+import { escalationSchema } from "@/lib/ticket-escalation";
 import type { Prisma } from "@/generated/prisma/client";
 import { ActionError, secureAction } from "@/lib/auth/action";
 import { actorOf } from "@/lib/auth/dal";
@@ -134,6 +135,7 @@ export const savePanelDesign = secureAction(
     supportOutsideText: z.string().trim().max(400),
     ticketCreatorCanClose: z.boolean(),
     ticketAutoArchiveMinutes: z.coerce.number().int().min(0).max(1440),
+    ticketEscalation: escalationSchema.default([]),
     publish: z.boolean().default(false),
   }),
   async ({ publish, ...input }, user) => {
