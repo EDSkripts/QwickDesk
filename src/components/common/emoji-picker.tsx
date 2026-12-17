@@ -13,7 +13,7 @@ const readRecent = (): string[] => {
 };
 
 /** Emoji-Knopf mit Auswahl: Suche (deutsch), zuletzt benutzt, Kategorien. */
-export function EmojiPicker({ onPick, className }: { onPick: (emoji: string) => void; className?: string }) {
+export function EmojiPicker({ onPick, className, compact = false }: { onPick: (emoji: string) => void; className?: string; compact?: boolean }) {
   const [open, setOpen] = useState(false);
   const [q, setQ] = useState("");
   const [tab, setTab] = useState(EMOJI_GROUPS[0].key);
@@ -40,9 +40,15 @@ export function EmojiPicker({ onPick, className }: { onPick: (emoji: string) => 
 
   return (
     <Popover open={open} onOpenChange={(o) => { setOpen(o); if (o) { setRecent(readRecent()); setQ(""); } }}>
-      <PopoverTrigger className={cn("inline-flex items-center gap-1.5 text-xs text-muted-foreground outline-none hover:text-foreground focus-visible:text-foreground", className)}>
-        <Smile className="size-3.5" /> Emoji
-      </PopoverTrigger>
+      {compact ? (
+        <PopoverTrigger aria-label="Emoji einfügen" title="Emoji einfügen" className={cn("grid size-9 shrink-0 place-items-center rounded-full text-muted-foreground outline-none hover:bg-white/[0.06] hover:text-foreground focus-visible:bg-white/[0.06]", className)}>
+          <Smile className="size-5" />
+        </PopoverTrigger>
+      ) : (
+        <PopoverTrigger className={cn("inline-flex items-center gap-1.5 text-xs text-muted-foreground outline-none hover:text-foreground focus-visible:text-foreground", className)}>
+          <Smile className="size-3.5" /> Emoji
+        </PopoverTrigger>
+      )}
       <PopoverContent align="start" className="w-[19rem] p-2">
         <Input autoFocus value={q} onChange={(e) => setQ(e.target.value)} placeholder="Suchen, z. B. danke, haken, party …" aria-label="Emoji suchen" className="mb-2 h-8" />
         {results ? (

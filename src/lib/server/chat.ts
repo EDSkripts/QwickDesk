@@ -57,3 +57,23 @@ export async function unreadByChannel(userId: string) {
 export async function chatUnreadTotal(userId: string) {
   return Object.values(await unreadByChannel(userId)).reduce((a, b) => a + b, 0);
 }
+
+export type ChatLast = { body: string; author: string | null; mine: boolean; createdAt: string; deleted: boolean };
+
+/** Letzte Nachricht pro sichtbarem Kanal – für die Chatliste (Vorschau + Uhrzeit). */
+export async function lastByChannel(userId: string) {
+  const channels = await db.chatChannel.findMany({ where: visibleChannels(userId), select: { id: true } });
+  const rows = await Promise.all(channels.map((c) => db.chatMessage.findFirst({ where: { channelId: c.id }, orderBy: { createdAt: "desc" }, include: chatInclude })));
+  const out: Record<string, ChatLast> = {};
+  channels.forEach((c, i) => {
+    const m = rows[i];
+    if (m) out[c.id] = { body: m.deletedAt ? "" : m.body.slice(0, 140), author: m.author ? displayName(m.author) : null, mine: m.authorId === userId, createdAt: m.createdAt.toISOString(), deleted: !!m.deletedAt };
+  });
+  return out;
+}
+
+/** Bis wann mindestens eine andere Person den Kanal gelesen hat (für die Lesehäkchen). */
+export async function readUpTo(channelId: string, userId: string) {
+  const r = await db.chatRead.findFirst({ where: { channelId, userId: { not: userId } }, orderBy: { lastReadAt: "desc" }, select: { lastReadAt: true } });
+  return r?.lastReadAt.toISOString() ?? null;
+}

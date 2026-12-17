@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { getCurrentUser } from "@/lib/auth/dal";
 import { can } from "@/lib/permissions";
 import { db } from "@/lib/server/db";
-import { changesSince, findVisibleChannel, recentMessages, unreadByChannel } from "@/lib/server/chat";
+import { changesSince, findVisibleChannel, lastByChannel, readUpTo, recentMessages, unreadByChannel } from "@/lib/server/chat";
 
 export const dynamic = "force-dynamic";
 
@@ -31,5 +31,6 @@ export async function GET(req: Request) {
   if (url.searchParams.get("read") === "1") {
     await db.chatRead.upsert({ where: { userId_channelId: { userId: user.id, channelId: channel.id } }, create: { userId: user.id, channelId: channel.id, lastReadAt: now }, update: { lastReadAt: now } });
   }
-  return NextResponse.json({ messages, unread: await unreadByChannel(user.id), now: now.toISOString() }, { headers: { "Cache-Control": "no-store" } });
+  const [unread, last, readTo] = await Promise.all([unreadByChannel(user.id), lastByChannel(user.id), readUpTo(channel.id, user.id)]);
+  return NextResponse.json({ messages, unread, last, readUpTo: readTo, now: now.toISOString() }, { headers: { "Cache-Control": "no-store" } });
 }
