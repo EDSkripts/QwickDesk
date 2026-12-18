@@ -5,7 +5,9 @@ import { safeEqual } from "@/lib/server/crypto";
 import { recordEvent } from "@/lib/server/events";
 import { createSession, requestMeta } from "@/lib/auth/session";
 import { getCurrentUser } from "@/lib/auth/dal";
-import { OAUTH_STATE_COOKIE, fetchDiscordUser, oauthConfig } from "@/lib/auth/discord-oauth";
+import { OAUTH_STATE_COOKIE, fetchDiscordUser, oauthConfig, signupEnabled } from "@/lib/auth/discord-oauth";
+import { saveUserGuilds, serverAdminRoleId } from "@/lib/server/guilds";
+import { randomToken } from "@/lib/server/crypto";
 
 export async function GET(req: NextRequest) {
   const cfg = oauthConfig();
@@ -21,7 +23,7 @@ export async function GET(req: NextRequest) {
   if (!expected || !state || !safeEqual(expected, state)) return to(mode === "link" ? "/profile" : "/login?error=oauth_state");
   if (!code) return to(mode === "link" ? "/profile" : "/login?error=oauth_failed");
 
-  let discord: { id: string; name: string };
+  let discord: Awaited<ReturnType<typeof fetchDiscordUser>>;
   try {
     discord = await fetchDiscordUser(code);
   } catch (e) {
@@ -36,11 +38,24 @@ export async function GET(req: NextRequest) {
     const taken = await db.user.findFirst({ where: { discordId: discord.id, id: { not: user.id } }, select: { id: true } });
     if (taken) return to("/profile?discord=taken");
     await db.user.update({ where: { id: user.id }, data: { discordId: discord.id, discordName: discord.name } });
+    if (discord.guilds) await saveUserGuilds(user.id, discord.guilds);
     await recordEvent({ type: "discord_linked", category: "security", module: "Anmeldung", actor: { id: user.id, label: user.displayName }, source: "WEB", summary: `${user.displayName} hat ein Discord-Konto verknüpft`, audit: { action: "discord_link", entityType: "User", entityId: user.id, targetUserId: user.id, ip: meta.ip } });
     return to("/profile?discord=linked");
   }
 
-  const user = await db.user.findUnique({ where: { discordId: discord.id } });
+  let user = await db.user.findUnique({ where: { discordId: discord.id } });
+  let isNew = false;
+  if (!user && signupEnabled()) {
+    // Öffentlicher Betrieb: Konto automatisch anlegen (ohne Passwort, ohne Team-Rechte)
+    const base = discord.username.toLowerCase().replace(/[^a-z0-9_.]/g, "").slice(0, 24) || "nutzer";
+    let username = base;
+    for (let i = 0; await db.user.findUnique({ where: { username }, select: { id: true } }); i++) username = `${base}${i + 2}`;
+    user = await db.user.create({
+      data: { username, email: `${discord.id}.${randomToken(4)}@discord.invalid`, discordId: discord.id, discordName: discord.name, roleId: await serverAdminRoleId() },
+    });
+    isNew = true;
+    await recordEvent({ type: "user_signup", category: "security", module: "Anmeldung", actor: { id: user.id, label: discord.name }, source: "WEB", report: false, summary: `Neues Konto über Discord: ${discord.name}`, audit: { action: "create", entityType: "User", entityId: user.id, ip: meta.ip } });
+  }
   if (!user) {
     await recordEvent({ type: "oauth_unlinked", category: "security", module: "Anmeldung", actor: { label: discord.name }, source: "WEB", severity: "WARNING", report: false, summary: "Discord-Anmeldung ohne verknüpftes Konto", audit: { action: "login_failed", ip: meta.ip } });
     return to("/login?error=oauth_unlinked");
@@ -49,6 +64,8 @@ export async function GET(req: NextRequest) {
 
   await createSession(user.id, false);
   await db.user.update({ where: { id: user.id }, data: { lastLoginAt: new Date(), failedLogins: 0, discordName: discord.name } });
+  if (discord.guilds) await saveUserGuilds(user.id, discord.guilds);
   await recordEvent({ type: "login", category: "security", module: "Anmeldung", actor: { id: user.id, label: user.username }, source: "WEB", report: false, summary: `${user.username} hat sich per Discord angemeldet`, audit: { action: "login", entityType: "User", entityId: user.id, ip: meta.ip } });
-  return to("/dashboard");
+  const hasDashboard = await db.rolePermission.findFirst({ where: { roleId: user.roleId, permissionKey: "dashboard.view" }, select: { roleId: true } });
+  return to(isNew || !hasDashboard ? "/servers" : "/dashboard");
 }

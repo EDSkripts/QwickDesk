@@ -17,6 +17,6 @@ export async function GET(req: NextRequest) {
     httpOnly: true, sameSite: "lax", secure: cfg.appUrl.startsWith("https://"), path: "/api/auth/discord", maxAge: 600,
   });
   const url = new URL("https://discord.com/oauth2/authorize");
-  url.search = new URLSearchParams({ client_id: cfg.clientId, response_type: "code", redirect_uri: cfg.redirectUri, scope: "identify", state, prompt: "none" }).toString();
+  url.search = new URLSearchParams({ client_id: cfg.clientId, response_type: "code", redirect_uri: cfg.redirectUri, scope: "identify guilds", state, prompt: "none" }).toString();
   return NextResponse.redirect(url);
 }

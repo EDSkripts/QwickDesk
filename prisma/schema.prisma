@@ -228,6 +228,7 @@ model User {
   auditLogsTarget       AuditLog[]           @relation("AuditTarget")
   ownedTaskProjects     TaskProject[]        @relation("TaskProjectOwner")
   taskProjects          TaskProjectMember[]  @relation("TaskProjectMembers")
+  guilds                UserGuild[]
 
   @@index([roleId])
   @@index([status])
@@ -1443,4 +1444,54 @@ model TaskColumn {
   tasks     Task[]
 
   @@index([projectId, sortOrder])
+}
+
+// ───────────────────────── Mehr-Server-Betrieb ─────────────────────────
+
+/// Discord-Server, auf denen der Master Bot ist (vom Bot gepflegt: Beitritt, Austritt, Name, Icon).
+model Guild {
+  id          String    @id @db.VarChar(20)
+  name        String    @db.Text
+  iconHash    String?   @db.VarChar(64)
+  ownerId     String?   @db.VarChar(20)
+  memberCount Int       @default(0)
+  joinedAt    DateTime  @default(now())
+  /// gesetzt, wenn der Bot den Server verlassen hat (Daten bleiben erhalten)
+  leftAt      DateTime?
+  updatedAt   DateTime  @updatedAt
+
+  @@index([leftAt])
+}
+
+/// Server, die ein Nutzer laut seiner Discord-Anmeldung verwalten darf. Wird bei jeder Discord-Anmeldung neu geschrieben.
+model UserGuild {
+  userId    String
+  guildId   String   @db.VarChar(20)
+  name      String   @db.Text
+  iconHash  String?  @db.VarChar(64)
+  isOwner   Boolean  @default(false)
+  canManage Boolean  @default(false)
+  updatedAt DateTime @updatedAt
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([userId, guildId])
+  @@index([guildId])
+}
+
+/// Eigener Bot eines Servers: eigenes Discord-Konto mit eigenem Namen und Logo statt des Master Bots.
+model CustomBot {
+  guildId       String   @id @db.VarChar(20)
+  applicationId String   @db.VarChar(20)
+  botUserId     String   @db.VarChar(20)
+  name          String   @db.Text
+  avatarHash    String?  @db.VarChar(64)
+  /// Token verschlüsselt (APP_ENCRYPTION_KEY) – wird nie wieder angezeigt
+  tokenEnc      String   @db.Text
+  enabled       Boolean  @default(true)
+  /// PENDING = gespeichert, ONLINE = läuft, ERROR = Anmeldung fehlgeschlagen
+  status        String   @default("PENDING") @db.VarChar(16)
+  lastError     String?  @db.Text
+  createdById   String?
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
 }

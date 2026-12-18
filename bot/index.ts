@@ -28,6 +28,7 @@ import * as serverLog from "./modules/server-log";
 import * as honeypot from "./modules/honeypot";
 import * as restrictedChannels from "./modules/restricted-channels";
 import * as ai from "./modules/ai";
+import * as guildRegistry from "./guild-registry";
 
 /**
  * NEXORA Discord-Bot
@@ -164,6 +165,10 @@ client.on(Events.GuildRoleCreate, logged("Rolle erstellt", serverLog.onRoleCreat
 client.on(Events.GuildRoleUpdate, logged("Rolle geändert", serverLog.onRoleUpdate));
 client.on(Events.GuildRoleDelete, logged("Rolle gelöscht", serverLog.onRoleDelete));
 client.on(Events.GuildUpdate, logged("Server geändert", serverLog.onGuildUpdate));
+// Server-Liste (Mehr-Server-Betrieb)
+client.on(Events.GuildCreate, logged("Server beigetreten", (g) => guildRegistry.upsertGuild(g)));
+client.on(Events.GuildDelete, logged("Server verlassen", (g) => guildRegistry.markLeft(g.id)));
+client.on(Events.GuildUpdate, logged("Server-Liste", (_o, n) => guildRegistry.upsertGuild(n)));
 client.on(Events.GuildEmojiCreate, logged("Emoji", (e) => serverLog.onEmoji("create", e)));
 client.on(Events.GuildEmojiDelete, logged("Emoji", (e) => serverLog.onEmoji("delete", e)));
 client.on(Events.GuildEmojiUpdate, logged("Emoji", (o, n) => serverLog.onEmoji("update", n, o)));
@@ -233,6 +238,7 @@ client.once(Events.ClientReady, async (c) => {
     await waitingRoom.resume().catch((e) => recordError("bot", e, "Warteraum fortsetzen"));
   }
   await refreshGuildCache().catch((e) => recordError("bot", e, "Server-Cache laden"));
+  await guildRegistry.syncAll(c).catch((e) => recordError("bot", e, "Server-Liste abgleichen"));
   await honeypot.ensureWarning().catch((e) => recordError("bot", e, "Honeypot-Warnung"));
   onModulesReloaded(() => void honeypot.ensureWarning().catch((e) => recordError("bot", e, "Honeypot-Warnung")));
   await recordEvent({ type: "bot_started", category: "bot", module: "Discord-Bot", actor: SYSTEM_ACTOR, source: "SYSTEM", severity: "SUCCESS", summary: `Bot gestartet als ${c.user.tag}` });

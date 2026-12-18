@@ -5,7 +5,7 @@ export type NavSection = { title: string; items: NavItem[] };
 
 /** Sidebar-Struktur. Einträge werden serverseitig nach Berechtigungen gefiltert. */
 export const NAVIGATION: NavSection[] = [
-  { title: "Dashboard", items: [{ label: "Übersicht", href: "/dashboard", icon: "LayoutDashboard", perm: "dashboard.view" }] },
+  { title: "Dashboard", items: [{ label: "Übersicht", href: "/dashboard", icon: "LayoutDashboard", perm: "dashboard.view" }, { label: "Meine Server", href: "/servers", icon: "Server" }] },
   {
     title: "Team",
     items: [
