@@ -1,0 +1,15 @@
+{
+  "node": {
+    "60564f68d4fbf522b3b00e49396e11d71745fa9072": {
+      "workers": {
+        "app/(auth)/reset-password/page": {
+          "moduleId": 663445,
+          "async": true
+        }
+      },
+      "exportedName": "resetPasswordAction",
+      "filename": "src/app/(auth)/actions.ts"
+    }
+  },
+  "edge": {}
+}

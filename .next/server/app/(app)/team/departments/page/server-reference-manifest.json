@@ -1,0 +1,55 @@
+{
+  "node": {
+    "00cba86067810893a34771c361d9ab055d94c3baa4": {
+      "workers": {
+        "app/(app)/team/departments/page": {
+          "moduleId": 954572,
+          "async": true
+        }
+      },
+      "exportedName": "logoutAction",
+      "filename": "src/app/(auth)/actions.ts"
+    },
+    "7fa469db70a93696967e45a4a64e61094a5426b19f": {
+      "workers": {
+        "app/(app)/team/departments/page": {
+          "moduleId": 954572,
+          "async": true
+        }
+      },
+      "exportedName": "markAllNotificationsRead",
+      "filename": "src/app/(app)/notifications/actions.ts"
+    },
+    "7fe5b68ffba9e6e95712254580dd1d0178487448fa": {
+      "workers": {
+        "app/(app)/team/departments/page": {
+          "moduleId": 954572,
+          "async": true
+        }
+      },
+      "exportedName": "markNotificationRead",
+      "filename": "src/app/(app)/notifications/actions.ts"
+    },
+    "7fd0e3e52528ef6a82011ef8cabf364fba0712f2bf": {
+      "workers": {
+        "app/(app)/team/departments/page": {
+          "moduleId": 954572,
+          "async": true
+        }
+      },
+      "exportedName": "deleteDepartment",
+      "filename": "src/app/(app)/team/departments/actions.ts"
+    },
+    "7fe7d14d56972d78ebe31b35db71339cd12e42bb14": {
+      "workers": {
+        "app/(app)/team/departments/page": {
+          "moduleId": 954572,
+          "async": true
+        }
+      },
+      "exportedName": "saveDepartment",
+      "filename": "src/app/(app)/team/departments/actions.ts"
+    }
+  },
+  "edge": {}
+}

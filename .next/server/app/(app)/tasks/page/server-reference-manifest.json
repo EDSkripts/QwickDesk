@@ -1,0 +1,145 @@
+{
+  "node": {
+    "00cba86067810893a34771c361d9ab055d94c3baa4": {
+      "workers": {
+        "app/(app)/tasks/page": {
+          "moduleId": 23658,
+          "async": true
+        }
+      },
+      "exportedName": "logoutAction",
+      "filename": "src/app/(auth)/actions.ts"
+    },
+    "7fa469db70a93696967e45a4a64e61094a5426b19f": {
+      "workers": {
+        "app/(app)/tasks/page": {
+          "moduleId": 23658,
+          "async": true
+        }
+      },
+      "exportedName": "markAllNotificationsRead",
+      "filename": "src/app/(app)/notifications/actions.ts"
+    },
+    "7fe5b68ffba9e6e95712254580dd1d0178487448fa": {
+      "workers": {
+        "app/(app)/tasks/page": {
+          "moduleId": 23658,
+          "async": true
+        }
+      },
+      "exportedName": "markNotificationRead",
+      "filename": "src/app/(app)/notifications/actions.ts"
+    },
+    "7f9d808ce4e8688e5e4be8ef42a88d5c9ec8545cc3": {
+      "workers": {
+        "app/(app)/tasks/page": {
+          "moduleId": 23658,
+          "async": true
+        }
+      },
+      "exportedName": "addTaskComment",
+      "filename": "src/app/(app)/tasks/actions.ts"
+    },
+    "7ff74d1454f05b1bd24790767d77d26e40a7574e79": {
+      "workers": {
+        "app/(app)/tasks/page": {
+          "moduleId": 23658,
+          "async": true
+        }
+      },
+      "exportedName": "deleteColumn",
+      "filename": "src/app/(app)/tasks/actions.ts"
+    },
+    "7f78e4334ecbed84f7dd20b74cb6cbb4b9dfb6480c": {
+      "workers": {
+        "app/(app)/tasks/page": {
+          "moduleId": 23658,
+          "async": true
+        }
+      },
+      "exportedName": "deleteTask",
+      "filename": "src/app/(app)/tasks/actions.ts"
+    },
+    "7fb894fdb76ed0b59da1872d6d9e04777266066cb1": {
+      "workers": {
+        "app/(app)/tasks/page": {
+          "moduleId": 23658,
+          "async": true
+        }
+      },
+      "exportedName": "deleteTaskAttachment",
+      "filename": "src/app/(app)/tasks/actions.ts"
+    },
+    "7fff760e7497ea37abae757a8f24de250bcd4fa6b4": {
+      "workers": {
+        "app/(app)/tasks/page": {
+          "moduleId": 23658,
+          "async": true
+        }
+      },
+      "exportedName": "deleteTaskComment",
+      "filename": "src/app/(app)/tasks/actions.ts"
+    },
+    "7f9a3c2cdc1287d04fc992348fb4a72c828bf40a7b": {
+      "workers": {
+        "app/(app)/tasks/page": {
+          "moduleId": 23658,
+          "async": true
+        }
+      },
+      "exportedName": "moveColumn",
+      "filename": "src/app/(app)/tasks/actions.ts"
+    },
+    "7f5eda359671d140e8c944586f8a312f0cf5a2e060": {
+      "workers": {
+        "app/(app)/tasks/page": {
+          "moduleId": 23658,
+          "async": true
+        }
+      },
+      "exportedName": "moveTask",
+      "filename": "src/app/(app)/tasks/actions.ts"
+    },
+    "7f7affeaa58625b8bb67908d99233bb4323791251b": {
+      "workers": {
+        "app/(app)/tasks/page": {
+          "moduleId": 23658,
+          "async": true
+        }
+      },
+      "exportedName": "saveColumn",
+      "filename": "src/app/(app)/tasks/actions.ts"
+    },
+    "7f0ea750bcdfcb2c311611ae97ff5d1dc7810337c9": {
+      "workers": {
+        "app/(app)/tasks/page": {
+          "moduleId": 23658,
+          "async": true
+        }
+      },
+      "exportedName": "saveTask",
+      "filename": "src/app/(app)/tasks/actions.ts"
+    },
+    "7fde1c6a9e666d6ce1e3a2c5f7c32e93234c772f33": {
+      "workers": {
+        "app/(app)/tasks/page": {
+          "moduleId": 23658,
+          "async": true
+        }
+      },
+      "exportedName": "deleteProject",
+      "filename": "src/app/(app)/tasks/actions.ts"
+    },
+    "7f740b51fdc11c2a6f5fee8d1e3848f6507dadd5fd": {
+      "workers": {
+        "app/(app)/tasks/page": {
+          "moduleId": 23658,
+          "async": true
+        }
+      },
+      "exportedName": "saveProject",
+      "filename": "src/app/(app)/tasks/actions.ts"
+    }
+  },
+  "edge": {}
+}

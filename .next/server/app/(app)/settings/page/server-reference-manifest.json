@@ -1,0 +1,95 @@
+{
+  "node": {
+    "00cba86067810893a34771c361d9ab055d94c3baa4": {
+      "workers": {
+        "app/(app)/settings/page": {
+          "moduleId": 720571,
+          "async": true
+        }
+      },
+      "exportedName": "logoutAction",
+      "filename": "src/app/(auth)/actions.ts"
+    },
+    "7fa469db70a93696967e45a4a64e61094a5426b19f": {
+      "workers": {
+        "app/(app)/settings/page": {
+          "moduleId": 720571,
+          "async": true
+        }
+      },
+      "exportedName": "markAllNotificationsRead",
+      "filename": "src/app/(app)/notifications/actions.ts"
+    },
+    "7fe5b68ffba9e6e95712254580dd1d0178487448fa": {
+      "workers": {
+        "app/(app)/settings/page": {
+          "moduleId": 720571,
+          "async": true
+        }
+      },
+      "exportedName": "markNotificationRead",
+      "filename": "src/app/(app)/notifications/actions.ts"
+    },
+    "7f21d2dcd2f0e9344c2cf635e2fc52103c86b48a19": {
+      "workers": {
+        "app/(app)/settings/page": {
+          "moduleId": 720571,
+          "async": true
+        }
+      },
+      "exportedName": "retryReports",
+      "filename": "src/app/(app)/settings/actions.ts"
+    },
+    "7fdf3faae4f543372567ffc1944641c5cf6d7fb3c9": {
+      "workers": {
+        "app/(app)/settings/page": {
+          "moduleId": 720571,
+          "async": true
+        }
+      },
+      "exportedName": "saveGeneral",
+      "filename": "src/app/(app)/settings/actions.ts"
+    },
+    "7fa334d9eed1757b6ad80b6da2dbdbfe28d034b891": {
+      "workers": {
+        "app/(app)/settings/page": {
+          "moduleId": 720571,
+          "async": true
+        }
+      },
+      "exportedName": "savePrivacy",
+      "filename": "src/app/(app)/settings/actions.ts"
+    },
+    "7f271d9b7a6a5f7d6080a434fc5823b2967f2ddd12": {
+      "workers": {
+        "app/(app)/settings/page": {
+          "moduleId": 720571,
+          "async": true
+        }
+      },
+      "exportedName": "saveReportCategories",
+      "filename": "src/app/(app)/settings/actions.ts"
+    },
+    "7f98439a8d3f5739e2c25d7fa25ea807c824be451c": {
+      "workers": {
+        "app/(app)/settings/page": {
+          "moduleId": 720571,
+          "async": true
+        }
+      },
+      "exportedName": "saveSecurity",
+      "filename": "src/app/(app)/settings/actions.ts"
+    },
+    "7fb54b3cf18c0e9455618fe50772715fb547df2d4a": {
+      "workers": {
+        "app/(app)/settings/page": {
+          "moduleId": 720571,
+          "async": true
+        }
+      },
+      "exportedName": "sendTestReport",
+      "filename": "src/app/(app)/settings/actions.ts"
+    }
+  },
+  "edge": {}
+}

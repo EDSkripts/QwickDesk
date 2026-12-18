@@ -1,0 +1,3 @@
+module.exports=[397998,a=>{"use strict";a.s(["register",0,async function(){{let{installDnsResilience:b}=await a.A(973931);b();let{startPushDispatcher:c}=await a.A(436528);c()}}])},973931,a=>{a.v(b=>Promise.all(["server/chunks/[root-of-the-server]__1u927cslvviu6._.js"].map(b=>a.l(b))).then(()=>b(93959)))},436528,a=>{a.v(b=>Promise.all(["server/chunks/[externals]__13hqva2_9qwmy._.js","server/chunks/_0nwrmq70x8jwc._.js"].map(b=>a.l(b))).then(()=>b(279694)))}];
+
+//# sourceMappingURL=src_0s9c7s-gxvfzg._.js.map

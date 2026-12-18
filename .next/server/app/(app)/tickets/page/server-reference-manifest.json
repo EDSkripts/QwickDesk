@@ -1,0 +1,205 @@
+{
+  "node": {
+    "00cba86067810893a34771c361d9ab055d94c3baa4": {
+      "workers": {
+        "app/(app)/tickets/page": {
+          "moduleId": 169928,
+          "async": true
+        }
+      },
+      "exportedName": "logoutAction",
+      "filename": "src/app/(auth)/actions.ts"
+    },
+    "7fa469db70a93696967e45a4a64e61094a5426b19f": {
+      "workers": {
+        "app/(app)/tickets/page": {
+          "moduleId": 169928,
+          "async": true
+        }
+      },
+      "exportedName": "markAllNotificationsRead",
+      "filename": "src/app/(app)/notifications/actions.ts"
+    },
+    "7fe5b68ffba9e6e95712254580dd1d0178487448fa": {
+      "workers": {
+        "app/(app)/tickets/page": {
+          "moduleId": 169928,
+          "async": true
+        }
+      },
+      "exportedName": "markNotificationRead",
+      "filename": "src/app/(app)/notifications/actions.ts"
+    },
+    "7f19dd67adf5398b28a7f4a0eac5b013a95a598a45": {
+      "workers": {
+        "app/(app)/tickets/page": {
+          "moduleId": 169928,
+          "async": true
+        }
+      },
+      "exportedName": "addNote",
+      "filename": "src/app/(app)/tickets/actions.ts"
+    },
+    "7fd8b04bbcddc9cb23a3f428a12abc09fd0ff86f6c": {
+      "workers": {
+        "app/(app)/tickets/page": {
+          "moduleId": 169928,
+          "async": true
+        }
+      },
+      "exportedName": "assignTicketAction",
+      "filename": "src/app/(app)/tickets/actions.ts"
+    },
+    "7ffae09b00b6c6270a7245c223d77f7d3646181ae8": {
+      "workers": {
+        "app/(app)/tickets/page": {
+          "moduleId": 169928,
+          "async": true
+        }
+      },
+      "exportedName": "claimTicket",
+      "filename": "src/app/(app)/tickets/actions.ts"
+    },
+    "7f51c47b18afeaf3bed34edd99d68ba9b3beae22d6": {
+      "workers": {
+        "app/(app)/tickets/page": {
+          "moduleId": 169928,
+          "async": true
+        }
+      },
+      "exportedName": "createTicketAction",
+      "filename": "src/app/(app)/tickets/actions.ts"
+    },
+    "7f41c856a1d8179ff58e93a99df6cf18a289bd23db": {
+      "workers": {
+        "app/(app)/tickets/page": {
+          "moduleId": 169928,
+          "async": true
+        }
+      },
+      "exportedName": "deleteNote",
+      "filename": "src/app/(app)/tickets/actions.ts"
+    },
+    "7fae670c1299140ea9490c0bd051e9af2258a4379b": {
+      "workers": {
+        "app/(app)/tickets/page": {
+          "moduleId": 169928,
+          "async": true
+        }
+      },
+      "exportedName": "deleteTicket",
+      "filename": "src/app/(app)/tickets/actions.ts"
+    },
+    "7f3041eb03b59d77d39733ebcde3c8a0ca61a59626": {
+      "workers": {
+        "app/(app)/tickets/page": {
+          "moduleId": 169928,
+          "async": true
+        }
+      },
+      "exportedName": "discardDraftAttachment",
+      "filename": "src/app/(app)/tickets/actions.ts"
+    },
+    "7fbebf0ef24b8df28cbb2e92c65d2d2532c0ea0f52": {
+      "workers": {
+        "app/(app)/tickets/page": {
+          "moduleId": 169928,
+          "async": true
+        }
+      },
+      "exportedName": "manageParticipant",
+      "filename": "src/app/(app)/tickets/actions.ts"
+    },
+    "7f3f9226468cffb11c5776fd2b885f519ee85153ef": {
+      "workers": {
+        "app/(app)/tickets/page": {
+          "moduleId": 169928,
+          "async": true
+        }
+      },
+      "exportedName": "replyTicket",
+      "filename": "src/app/(app)/tickets/actions.ts"
+    },
+    "7fdf9834adac45f397dc91454f729d64489524cbed": {
+      "workers": {
+        "app/(app)/tickets/page": {
+          "moduleId": 169928,
+          "async": true
+        }
+      },
+      "exportedName": "requestTranscript",
+      "filename": "src/app/(app)/tickets/actions.ts"
+    },
+    "7fb06ebb90045438c62c24aa2ca063c03040426c2e": {
+      "workers": {
+        "app/(app)/tickets/page": {
+          "moduleId": 169928,
+          "async": true
+        }
+      },
+      "exportedName": "setStatusAction",
+      "filename": "src/app/(app)/tickets/actions.ts"
+    },
+    "7fd4c89bd06b836cdeeede0c98d54d1421a698b987": {
+      "workers": {
+        "app/(app)/tickets/page": {
+          "moduleId": 169928,
+          "async": true
+        }
+      },
+      "exportedName": "setTebexId",
+      "filename": "src/app/(app)/tickets/actions.ts"
+    },
+    "7f3a6674ef661904fe3bca4ac85b3a17ba3b27ae4c": {
+      "workers": {
+        "app/(app)/tickets/page": {
+          "moduleId": 169928,
+          "async": true
+        }
+      },
+      "exportedName": "updateTicketMetaAction",
+      "filename": "src/app/(app)/tickets/actions.ts"
+    },
+    "7f6b41fd0052afeff37ad11610ad7fad703285c924": {
+      "workers": {
+        "app/(app)/tickets/page": {
+          "moduleId": 169928,
+          "async": true
+        }
+      },
+      "exportedName": "renameTicketAction",
+      "filename": "src/app/(app)/tickets/actions.ts"
+    },
+    "7f74cabcd6fb9c0685bca33ffcb5503e4a23b089e1": {
+      "workers": {
+        "app/(app)/tickets/page": {
+          "moduleId": 169928,
+          "async": true
+        }
+      },
+      "exportedName": "escalateTicket",
+      "filename": "src/app/(app)/tickets/actions.ts"
+    },
+    "7f84939125abcb91cc9b6bd186ad38315d35a90a41": {
+      "workers": {
+        "app/(app)/tickets/page": {
+          "moduleId": 169928,
+          "async": true
+        }
+      },
+      "exportedName": "resetEscalation",
+      "filename": "src/app/(app)/tickets/actions.ts"
+    },
+    "7f32fbca7cb09e0544468f591cba01ebd1b87959e1": {
+      "workers": {
+        "app/(app)/tickets/page": {
+          "moduleId": 169928,
+          "async": true
+        }
+      },
+      "exportedName": "removeTicketRole",
+      "filename": "src/app/(app)/tickets/actions.ts"
+    }
+  },
+  "edge": {}
+}

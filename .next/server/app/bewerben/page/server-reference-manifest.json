@@ -1,0 +1,15 @@
+{
+  "node": {
+    "60607c9282fc6f5de2c71302762166797a52d18a58": {
+      "workers": {
+        "app/bewerben/page": {
+          "moduleId": 464798,
+          "async": true
+        }
+      },
+      "exportedName": "statusAction",
+      "filename": "src/app/bewerben/actions.ts"
+    }
+  },
+  "edge": {}
+}

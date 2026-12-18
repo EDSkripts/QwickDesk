@@ -1,0 +1,10 @@
+var R=require("../../../../chunks/[turbopack]_runtime.js")("server/app/api/auth/discord/route.js")
+R.c("server/chunks/[root-of-the-server]__03a8dj-5yz8wa._.js")
+R.c("server/chunks/_1jcp-pi-ydr4d._.js")
+R.c("server/chunks/[root-of-the-server]__01s83axs_pv_f._.js")
+R.c("server/chunks/_02f6_tkph52rq._.js")
+R.c("server/chunks/node_modules_next_0nsc7yfhpt8kn._.js")
+R.c("server/chunks/[root-of-the-server]__0yiqbn45b2-r2._.js")
+R.c("server/chunks/_next-internal_server_app_api_auth_discord_route_actions_mjs_1bc5f2_357rvu._.js")
+R.m(260528)
+module.exports=R.m(260528).exports

@@ -1,0 +1,34 @@
+1:"$Sreact.fragment"
+2:"/_next/static/chunks/10qtny6i4v1dc.js"
+3:"/_next/static/chunks/1zwvhewyz4tc-.js"
+4:"/_next/static/chunks/2y1wmmada1y-w.js"
+5:"/_next/static/chunks/2a2-k04-6h_ke.js"
+6:"/_next/static/chunks/00hzu_cvmlzq9.js"
+7:I[746798,["$2","$3","$4","$5","$6"],"TooltipProvider"]
+8:I[339756,["$2","$3","$4","$5","$6"],"default"]
+9:I[837457,["$2","$3","$4","$5","$6"],"default"]
+a:I[713354,["$2","$3","$4","$5","$6"],"Toaster"]
+b:I[885593,["$2","$3","$4","$5","$6"],"PwaRegister"]
+12:I[897367,["$2","$3","$4","$5","$6"],"OutletBoundary"]
+13:"$Sreact.suspense"
+16:"ViewportBoundary"
+17:I[897367,["$2","$3","$4","$5","$6"],"$16"]
+18:"MetadataBoundary"
+19:I[897367,["$2","$3","$4","$5","$6"],"$18"]
+1a:I[27201,["$2","$3","$4","$5","$6"],"IconMark"]
+:HL["/_next/static/chunks/3jh0o4ih2tw3y.css","style"]
+:HL["/_next/static/chunks/1gf6go2cf0bqw.css","style"]
+d:X
+10:X
+10:C
+11:[["children",{"s":"__PAGE__","h":160,"d":{"r":["$","$1","c",{"children":[[["$","title",null,{"children":"404: This page could not be found."}],["$","div",null,{"style":"$0:t:t:d:r:props:children:1:props:children:props:children:0:props:children:props:notFound:0:1:props:style","children":["$","div",null,{"children":[["$","style",null,{"dangerouslySetInnerHTML":{"__html":"body{color:#000;background:#fff;margin:0}.next-error-h1{border-right:1px solid rgba(0,0,0,.3)}@media (prefers-color-scheme:dark){body{color:#fff;background:#000}.next-error-h1{border-right:1px solid rgba(255,255,255,.3)}}"}}],["$","h1",null,{"className":"next-error-h1","style":"$0:t:t:d:r:props:children:1:props:children:props:children:0:props:children:props:notFound:0:1:props:children:props:children:1:props:style","children":404}],["$","div",null,{"style":"$0:t:t:d:r:props:children:1:props:children:props:children:0:props:children:props:notFound:0:1:props:children:props:children:2:props:style","children":["$","h2",null,{"style":"$0:t:t:d:r:props:children:1:props:children:props:children:0:props:children:props:notFound:0:1:props:children:props:children:2:props:children:props:style","children":"This page could not be found."}]}]]}]}]],null,["$","$L12",null,{"children":["$","$13",null,{"name":"Next.MetadataOutlet","children":"$@14"}]}]]}],"p":"$@15","v":null,"s":"$d"}}]]
+e:[["children",{"s":"/_not-found","h":96,"d":{"r":["$","$1","c",{"children":[null,["$","$L8",null,{"parallelRouterKey":"children","template":["$","$L9",null,{}]}]]}],"p":"$@f","v":"$10","s":"$d"},"c":"$Q11"}]]
+0:{"t":{"t":{"s":"","h":80,"d":{"r":["$","$1","c",{"children":[[["$","link","0",{"rel":"stylesheet","href":"/_next/static/chunks/3jh0o4ih2tw3y.css","precedence":"next"}],["$","link","1",{"rel":"stylesheet","href":"/_next/static/chunks/1gf6go2cf0bqw.css","precedence":"next"}],["$","script","script-0",{"src":"/_next/static/chunks/10qtny6i4v1dc.js","async":true}],["$","script","script-1",{"src":"/_next/static/chunks/1zwvhewyz4tc-.js","async":true}],["$","script","script-2",{"src":"/_next/static/chunks/2y1wmmada1y-w.js","async":true}],["$","script","script-3",{"src":"/_next/static/chunks/2a2-k04-6h_ke.js","async":true}],["$","script","script-4",{"src":"/_next/static/chunks/00hzu_cvmlzq9.js","async":true}]],["$","html",null,{"lang":"de","className":"dark T19VSG_variable _8Li5zG_variable LXpBCa_variable pDmdCa_variable h-full antialiased","children":["$","body",null,{"className":"min-h-full","children":[["$","$L7",null,{"delayDuration":250,"children":["$","$L8",null,{"parallelRouterKey":"children","template":["$","$L9",null,{}],"notFound":[[["$","title",null,{"children":"404: This page could not be found."}],["$","div",null,{"style":{"fontFamily":"system-ui,\"Segoe UI\",Roboto,Helvetica,Arial,sans-serif,\"Apple Color Emoji\",\"Segoe UI Emoji\"","height":"100vh","textAlign":"center","display":"flex","flexDirection":"column","alignItems":"center","justifyContent":"center"},"children":["$","div",null,{"children":[["$","style",null,{"dangerouslySetInnerHTML":{"__html":"body{color:#000;background:#fff;margin:0}.next-error-h1{border-right:1px solid rgba(0,0,0,.3)}@media (prefers-color-scheme:dark){body{color:#fff;background:#000}.next-error-h1{border-right:1px solid rgba(255,255,255,.3)}}"}}],["$","h1",null,{"className":"next-error-h1","style":{"display":"inline-block","margin":"0 20px 0 0","padding":"0 23px 0 0","fontSize":24,"fontWeight":500,"verticalAlign":"top","lineHeight":"49px"},"children":404}],["$","div",null,{"style":{"display":"inline-block"},"children":["$","h2",null,{"style":{"fontSize":14,"fontWeight":400,"lineHeight":"49px","margin":0},"children":"This page could not be found."}]}]]}]}]],[]]}]}],["$","$La",null,{"position":"bottom-right"}],["$","$Lb",null,{}]]}]}]]}],"p":"$@c","v":null,"s":"$d"},"c":"$Qe"},"h":{"r":["$","$1","h",{"children":[["$","meta",null,{"name":"robots","content":"noindex"}],["$","$L17",null,{"children":[["$","meta","0",{"charSet":"utf-8"}],["$","meta","1",{"name":"viewport","content":"width=device-width, initial-scale=1, viewport-fit=cover"}],["$","meta","2",{"name":"theme-color","content":"#000000"}],["$","meta","3",{"name":"color-scheme","content":"dark"}]]}],["$","$L19",null,{"children":[["$","div",null,{"hidden":true,"children":["$","$13",null,{"name":"Next.Metadata","children":[["$","title","0",{"children":"Maavim Modding Team"}],["$","meta","1",{"name":"description","content":"Maavim Modding Team – internes Team-Management"}],["$","meta","2",{"name":"application-name","content":"Maavim Team"}],["$","link","3",{"rel":"manifest","href":"/manifest.webmanifest"}],["$","meta","4",{"name":"robots","content":"noindex, nofollow"}],["$","meta","5",{"name":"mobile-web-app-capable","content":"yes"}],["$","meta","6",{"name":"apple-mobile-web-app-title","content":"Maavim Team"}],["$","meta","7",{"name":"apple-mobile-web-app-status-bar-style","content":"black-translucent"}],["$","link","8",{"rel":"icon","href":"/icon.png?icon.21laidgxe3pl9.png","sizes":"256x256","type":"image/png"}],["$","link","9",{"rel":"apple-touch-icon","href":"/apple-icon.png?apple-icon.0hnckanhqg-l1.png","sizes":"180x180","type":"image/png"}],["$","$L1a","10",{}]]}]}],null]}],["$","meta",null,{"name":"next-size-adjust","content":""}]]}],"p":"$@1b","v":null,"s":"$d"}},"u":"$@1c","b":"NX5dtEs0RjfWp0Dzkn5hz"}
+14:null
+d:300
+1c:true
+d:C
+f:"$undefined"
+c:"$undefined"
+1b:"$undefined"
+15:"$undefined"

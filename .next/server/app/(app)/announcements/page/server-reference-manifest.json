@@ -1,0 +1,65 @@
+{
+  "node": {
+    "00cba86067810893a34771c361d9ab055d94c3baa4": {
+      "workers": {
+        "app/(app)/announcements/page": {
+          "moduleId": 794500,
+          "async": true
+        }
+      },
+      "exportedName": "logoutAction",
+      "filename": "src/app/(auth)/actions.ts"
+    },
+    "7fa469db70a93696967e45a4a64e61094a5426b19f": {
+      "workers": {
+        "app/(app)/announcements/page": {
+          "moduleId": 794500,
+          "async": true
+        }
+      },
+      "exportedName": "markAllNotificationsRead",
+      "filename": "src/app/(app)/notifications/actions.ts"
+    },
+    "7fe5b68ffba9e6e95712254580dd1d0178487448fa": {
+      "workers": {
+        "app/(app)/announcements/page": {
+          "moduleId": 794500,
+          "async": true
+        }
+      },
+      "exportedName": "markNotificationRead",
+      "filename": "src/app/(app)/notifications/actions.ts"
+    },
+    "7f8dddf85f653f3e5c29c022f2b4a35e99261ba46c": {
+      "workers": {
+        "app/(app)/announcements/page": {
+          "moduleId": 794500,
+          "async": true
+        }
+      },
+      "exportedName": "deleteAnnouncement",
+      "filename": "src/app/(app)/announcements/actions.ts"
+    },
+    "7fec92ef8751f92241b3dd714d0a9eefedda761c3b": {
+      "workers": {
+        "app/(app)/announcements/page": {
+          "moduleId": 794500,
+          "async": true
+        }
+      },
+      "exportedName": "markAnnouncementRead",
+      "filename": "src/app/(app)/announcements/actions.ts"
+    },
+    "7f79083e5e4d60c6bc0a2e46b4d2813ed7c9009d18": {
+      "workers": {
+        "app/(app)/announcements/page": {
+          "moduleId": 794500,
+          "async": true
+        }
+      },
+      "exportedName": "saveAnnouncement",
+      "filename": "src/app/(app)/announcements/actions.ts"
+    }
+  },
+  "edge": {}
+}

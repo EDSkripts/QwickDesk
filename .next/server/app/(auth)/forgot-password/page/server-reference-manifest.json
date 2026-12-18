@@ -1,0 +1,15 @@
+{
+  "node": {
+    "600ae8e14bbec4cebc8c46577e421cdc19c1e40744": {
+      "workers": {
+        "app/(auth)/forgot-password/page": {
+          "moduleId": 800894,
+          "async": true
+        }
+      },
+      "exportedName": "forgotPasswordAction",
+      "filename": "src/app/(auth)/actions.ts"
+    }
+  },
+  "edge": {}
+}

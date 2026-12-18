@@ -1,0 +1,65 @@
+{
+  "node": {
+    "00cba86067810893a34771c361d9ab055d94c3baa4": {
+      "workers": {
+        "app/(app)/team/roles/page": {
+          "moduleId": 18405,
+          "async": true
+        }
+      },
+      "exportedName": "logoutAction",
+      "filename": "src/app/(auth)/actions.ts"
+    },
+    "7fa469db70a93696967e45a4a64e61094a5426b19f": {
+      "workers": {
+        "app/(app)/team/roles/page": {
+          "moduleId": 18405,
+          "async": true
+        }
+      },
+      "exportedName": "markAllNotificationsRead",
+      "filename": "src/app/(app)/notifications/actions.ts"
+    },
+    "7fe5b68ffba9e6e95712254580dd1d0178487448fa": {
+      "workers": {
+        "app/(app)/team/roles/page": {
+          "moduleId": 18405,
+          "async": true
+        }
+      },
+      "exportedName": "markNotificationRead",
+      "filename": "src/app/(app)/notifications/actions.ts"
+    },
+    "7f790e32a2cafa9d7589735accd9258066ba97cf33": {
+      "workers": {
+        "app/(app)/team/roles/page": {
+          "moduleId": 18405,
+          "async": true
+        }
+      },
+      "exportedName": "deleteRole",
+      "filename": "src/app/(app)/team/roles/actions.ts"
+    },
+    "7f06e235f0d83eeab32b99c3382fe9b3d347fb5879": {
+      "workers": {
+        "app/(app)/team/roles/page": {
+          "moduleId": 18405,
+          "async": true
+        }
+      },
+      "exportedName": "saveRole",
+      "filename": "src/app/(app)/team/roles/actions.ts"
+    },
+    "7fe51b7e191705a335935614a8b3f1479809fd64ab": {
+      "workers": {
+        "app/(app)/team/roles/page": {
+          "moduleId": 18405,
+          "async": true
+        }
+      },
+      "exportedName": "setRolePermissions",
+      "filename": "src/app/(app)/team/roles/actions.ts"
+    }
+  },
+  "edge": {}
+}

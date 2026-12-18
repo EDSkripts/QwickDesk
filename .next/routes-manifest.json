@@ -1,0 +1,604 @@
+{
+  "version": 3,
+  "pages404": true,
+  "appType": "app",
+  "caseSensitive": false,
+  "basePath": "",
+  "redirects": [
+    {
+      "source": "/:path+/",
+      "destination": "/:path+",
+      "internal": true,
+      "priority": true,
+      "statusCode": 308,
+      "regex": "^(?:/((?:[^/]+?)(?:/(?:[^/]+?))*))/$"
+    }
+  ],
+  "headers": [],
+  "onMatchHeaders": [],
+  "rewrites": {
+    "beforeFiles": [],
+    "afterFiles": [],
+    "fallback": []
+  },
+  "dynamicRoutes": [
+    {
+      "page": "/api/app-downloads/[platform]",
+      "regex": "^/api/app\\-downloads/([^/]+?)(?:/)?$",
+      "routeKeys": {
+        "nxtPplatform": "nxtPplatform"
+      },
+      "namedRegex": "^/api/app\\-downloads/(?<nxtPplatform>[^/]+?)(?:/)?$"
+    },
+    {
+      "page": "/api/avatars/[userId]",
+      "regex": "^/api/avatars/([^/]+?)(?:/)?$",
+      "routeKeys": {
+        "nxtPuserId": "nxtPuserId"
+      },
+      "namedRegex": "^/api/avatars/(?<nxtPuserId>[^/]+?)(?:/)?$"
+    },
+    {
+      "page": "/api/bot/assets/[id]",
+      "regex": "^/api/bot/assets/([^/]+?)(?:/)?$",
+      "routeKeys": {
+        "nxtPid": "nxtPid"
+      },
+      "namedRegex": "^/api/bot/assets/(?<nxtPid>[^/]+?)(?:/)?$"
+    },
+    {
+      "page": "/api/files/[id]",
+      "regex": "^/api/files/([^/]+?)(?:/)?$",
+      "routeKeys": {
+        "nxtPid": "nxtPid"
+      },
+      "namedRegex": "^/api/files/(?<nxtPid>[^/]+?)(?:/)?$"
+    },
+    {
+      "page": "/api/tickets/[id]/transcript",
+      "regex": "^/api/tickets/([^/]+?)/transcript(?:/)?$",
+      "routeKeys": {
+        "nxtPid": "nxtPid"
+      },
+      "namedRegex": "^/api/tickets/(?<nxtPid>[^/]+?)/transcript(?:/)?$"
+    },
+    {
+      "page": "/applications/[number]",
+      "regex": "^/applications/([^/]+?)(?:/)?$",
+      "routeKeys": {
+        "nxtPnumber": "nxtPnumber"
+      },
+      "namedRegex": "^/applications/(?<nxtPnumber>[^/]+?)(?:/)?$"
+    },
+    {
+      "page": "/documents/[id]",
+      "regex": "^/documents/([^/]+?)(?:/)?$",
+      "routeKeys": {
+        "nxtPid": "nxtPid"
+      },
+      "namedRegex": "^/documents/(?<nxtPid>[^/]+?)(?:/)?$"
+    },
+    {
+      "page": "/team/[id]",
+      "regex": "^/team/([^/]+?)(?:/)?$",
+      "routeKeys": {
+        "nxtPid": "nxtPid"
+      },
+      "namedRegex": "^/team/(?<nxtPid>[^/]+?)(?:/)?$"
+    },
+    {
+      "page": "/tickets/[number]",
+      "regex": "^/tickets/([^/]+?)(?:/)?$",
+      "routeKeys": {
+        "nxtPnumber": "nxtPnumber"
+      },
+      "namedRegex": "^/tickets/(?<nxtPnumber>[^/]+?)(?:/)?$"
+    }
+  ],
+  "staticRoutes": [
+    {
+      "page": "/",
+      "regex": "^/(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/(?:/)?$"
+    },
+    {
+      "page": "/_global-error",
+      "regex": "^/_global\\-error(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/_global\\-error(?:/)?$"
+    },
+    {
+      "page": "/_not-found",
+      "regex": "^/_not\\-found(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/_not\\-found(?:/)?$"
+    },
+    {
+      "page": "/analytics",
+      "regex": "^/analytics(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/analytics(?:/)?$"
+    },
+    {
+      "page": "/announcements",
+      "regex": "^/announcements(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/announcements(?:/)?$"
+    },
+    {
+      "page": "/api/app-downloads/upload",
+      "regex": "^/api/app\\-downloads/upload(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/api/app\\-downloads/upload(?:/)?$"
+    },
+    {
+      "page": "/api/auth/discord",
+      "regex": "^/api/auth/discord(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/api/auth/discord(?:/)?$"
+    },
+    {
+      "page": "/api/auth/discord/callback",
+      "regex": "^/api/auth/discord/callback(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/api/auth/discord/callback(?:/)?$"
+    },
+    {
+      "page": "/api/bot/assets",
+      "regex": "^/api/bot/assets(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/api/bot/assets(?:/)?$"
+    },
+    {
+      "page": "/api/chat",
+      "regex": "^/api/chat(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/api/chat(?:/)?$"
+    },
+    {
+      "page": "/api/health",
+      "regex": "^/api/health(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/api/health(?:/)?$"
+    },
+    {
+      "page": "/api/live",
+      "regex": "^/api/live(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/api/live(?:/)?$"
+    },
+    {
+      "page": "/api/notifications/recent",
+      "regex": "^/api/notifications/recent(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/api/notifications/recent(?:/)?$"
+    },
+    {
+      "page": "/api/profile/avatar",
+      "regex": "^/api/profile/avatar(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/api/profile/avatar(?:/)?$"
+    },
+    {
+      "page": "/api/public/apply",
+      "regex": "^/api/public/apply(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/api/public/apply(?:/)?$"
+    },
+    {
+      "page": "/api/public/apply/status",
+      "regex": "^/api/public/apply/status(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/api/public/apply/status(?:/)?$"
+    },
+    {
+      "page": "/api/push",
+      "regex": "^/api/push(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/api/push(?:/)?$"
+    },
+    {
+      "page": "/api/social/tiktok",
+      "regex": "^/api/social/tiktok(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/api/social/tiktok(?:/)?$"
+    },
+    {
+      "page": "/api/social/tiktok/callback",
+      "regex": "^/api/social/tiktok/callback(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/api/social/tiktok/callback(?:/)?$"
+    },
+    {
+      "page": "/api/uploads",
+      "regex": "^/api/uploads(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/api/uploads(?:/)?$"
+    },
+    {
+      "page": "/apple-icon.png",
+      "regex": "^/apple\\-icon\\.png(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/apple\\-icon\\.png(?:/)?$"
+    },
+    {
+      "page": "/applications",
+      "regex": "^/applications(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/applications(?:/)?$"
+    },
+    {
+      "page": "/applications/form",
+      "regex": "^/applications/form(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/applications/form(?:/)?$"
+    },
+    {
+      "page": "/audit",
+      "regex": "^/audit(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/audit(?:/)?$"
+    },
+    {
+      "page": "/bewerben",
+      "regex": "^/bewerben(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/bewerben(?:/)?$"
+    },
+    {
+      "page": "/bot",
+      "regex": "^/bot(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/bot(?:/)?$"
+    },
+    {
+      "page": "/bot/ai",
+      "regex": "^/bot/ai(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/bot/ai(?:/)?$"
+    },
+    {
+      "page": "/bot/anti-raid",
+      "regex": "^/bot/anti\\-raid(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/bot/anti\\-raid(?:/)?$"
+    },
+    {
+      "page": "/bot/automations",
+      "regex": "^/bot/automations(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/bot/automations(?:/)?$"
+    },
+    {
+      "page": "/bot/captcha",
+      "regex": "^/bot/captcha(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/bot/captcha(?:/)?$"
+    },
+    {
+      "page": "/bot/commands",
+      "regex": "^/bot/commands(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/bot/commands(?:/)?$"
+    },
+    {
+      "page": "/bot/embeds",
+      "regex": "^/bot/embeds(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/bot/embeds(?:/)?$"
+    },
+    {
+      "page": "/bot/general",
+      "regex": "^/bot/general(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/bot/general(?:/)?$"
+    },
+    {
+      "page": "/bot/honeypot",
+      "regex": "^/bot/honeypot(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/bot/honeypot(?:/)?$"
+    },
+    {
+      "page": "/bot/invites",
+      "regex": "^/bot/invites(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/bot/invites(?:/)?$"
+    },
+    {
+      "page": "/bot/moderation",
+      "regex": "^/bot/moderation(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/bot/moderation(?:/)?$"
+    },
+    {
+      "page": "/bot/polls",
+      "regex": "^/bot/polls(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/bot/polls(?:/)?$"
+    },
+    {
+      "page": "/bot/reaction-roles",
+      "regex": "^/bot/reaction\\-roles(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/bot/reaction\\-roles(?:/)?$"
+    },
+    {
+      "page": "/bot/restricted-channels",
+      "regex": "^/bot/restricted\\-channels(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/bot/restricted\\-channels(?:/)?$"
+    },
+    {
+      "page": "/bot/reviews",
+      "regex": "^/bot/reviews(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/bot/reviews(?:/)?$"
+    },
+    {
+      "page": "/bot/roles",
+      "regex": "^/bot/roles(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/bot/roles(?:/)?$"
+    },
+    {
+      "page": "/bot/server-log",
+      "regex": "^/bot/server\\-log(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/bot/server\\-log(?:/)?$"
+    },
+    {
+      "page": "/bot/social",
+      "regex": "^/bot/social(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/bot/social(?:/)?$"
+    },
+    {
+      "page": "/bot/stats",
+      "regex": "^/bot/stats(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/bot/stats(?:/)?$"
+    },
+    {
+      "page": "/bot/suggestions",
+      "regex": "^/bot/suggestions(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/bot/suggestions(?:/)?$"
+    },
+    {
+      "page": "/bot/temp-channels",
+      "regex": "^/bot/temp\\-channels(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/bot/temp\\-channels(?:/)?$"
+    },
+    {
+      "page": "/bot/tickets",
+      "regex": "^/bot/tickets(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/bot/tickets(?:/)?$"
+    },
+    {
+      "page": "/bot/waiting-room",
+      "regex": "^/bot/waiting\\-room(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/bot/waiting\\-room(?:/)?$"
+    },
+    {
+      "page": "/bot/welcome",
+      "regex": "^/bot/welcome(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/bot/welcome(?:/)?$"
+    },
+    {
+      "page": "/calendar",
+      "regex": "^/calendar(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/calendar(?:/)?$"
+    },
+    {
+      "page": "/chat",
+      "regex": "^/chat(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/chat(?:/)?$"
+    },
+    {
+      "page": "/community/reviews",
+      "regex": "^/community/reviews(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/community/reviews(?:/)?$"
+    },
+    {
+      "page": "/community/suggestions",
+      "regex": "^/community/suggestions(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/community/suggestions(?:/)?$"
+    },
+    {
+      "page": "/dashboard",
+      "regex": "^/dashboard(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/dashboard(?:/)?$"
+    },
+    {
+      "page": "/discord",
+      "regex": "^/discord(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/discord(?:/)?$"
+    },
+    {
+      "page": "/discord/logs",
+      "regex": "^/discord/logs(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/discord/logs(?:/)?$"
+    },
+    {
+      "page": "/discord/panel",
+      "regex": "^/discord/panel(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/discord/panel(?:/)?$"
+    },
+    {
+      "page": "/discord/roles",
+      "regex": "^/discord/roles(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/discord/roles(?:/)?$"
+    },
+    {
+      "page": "/discord/settings",
+      "regex": "^/discord/settings(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/discord/settings(?:/)?$"
+    },
+    {
+      "page": "/documents",
+      "regex": "^/documents(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/documents(?:/)?$"
+    },
+    {
+      "page": "/downloads",
+      "regex": "^/downloads(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/downloads(?:/)?$"
+    },
+    {
+      "page": "/forbidden",
+      "regex": "^/forbidden(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/forbidden(?:/)?$"
+    },
+    {
+      "page": "/forgot-password",
+      "regex": "^/forgot\\-password(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/forgot\\-password(?:/)?$"
+    },
+    {
+      "page": "/icon.png",
+      "regex": "^/icon\\.png(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/icon\\.png(?:/)?$"
+    },
+    {
+      "page": "/install",
+      "regex": "^/install(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/install(?:/)?$"
+    },
+    {
+      "page": "/login",
+      "regex": "^/login(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/login(?:/)?$"
+    },
+    {
+      "page": "/manifest.webmanifest",
+      "regex": "^/manifest\\.webmanifest(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/manifest\\.webmanifest(?:/)?$"
+    },
+    {
+      "page": "/messages",
+      "regex": "^/messages(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/messages(?:/)?$"
+    },
+    {
+      "page": "/moderation",
+      "regex": "^/moderation(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/moderation(?:/)?$"
+    },
+    {
+      "page": "/music",
+      "regex": "^/music(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/music(?:/)?$"
+    },
+    {
+      "page": "/notifications",
+      "regex": "^/notifications(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/notifications(?:/)?$"
+    },
+    {
+      "page": "/profile",
+      "regex": "^/profile(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/profile(?:/)?$"
+    },
+    {
+      "page": "/reset-password",
+      "regex": "^/reset\\-password(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/reset\\-password(?:/)?$"
+    },
+    {
+      "page": "/settings",
+      "regex": "^/settings(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/settings(?:/)?$"
+    },
+    {
+      "page": "/tasks",
+      "regex": "^/tasks(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/tasks(?:/)?$"
+    },
+    {
+      "page": "/team",
+      "regex": "^/team(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/team(?:/)?$"
+    },
+    {
+      "page": "/team/absences",
+      "regex": "^/team/absences(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/team/absences(?:/)?$"
+    },
+    {
+      "page": "/team/departments",
+      "regex": "^/team/departments(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/team/departments(?:/)?$"
+    },
+    {
+      "page": "/team/roles",
+      "regex": "^/team/roles(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/team/roles(?:/)?$"
+    },
+    {
+      "page": "/tickets",
+      "regex": "^/tickets(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/tickets(?:/)?$"
+    },
+    {
+      "page": "/tickets/templates",
+      "regex": "^/tickets/templates(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/tickets/templates(?:/)?$"
+    }
+  ],
+  "dataRoutes": [],
+  "rsc": {
+    "header": "rsc",
+    "varyHeader": "rsc, next-router-state-tree, next-router-prefetch, next-router-segment-prefetch",
+    "prefetchHeader": "next-router-prefetch",
+    "didPostponeHeader": "x-nextjs-postponed",
+    "contentTypeHeader": "text/x-component",
+    "suffix": ".rsc",
+    "prefetchSegmentHeader": "next-router-segment-prefetch",
+    "prefetchSegmentSuffix": ".segment.rsc",
+    "prefetchSegmentDirSuffix": ".segments",
+    "clientParamParsing": false,
+    "dynamicRSCPrerender": false
+  },
+  "rewriteHeaders": {
+    "pathHeader": "x-nextjs-rewritten-path",
+    "queryHeader": "x-nextjs-rewritten-query"
+  }
+}
