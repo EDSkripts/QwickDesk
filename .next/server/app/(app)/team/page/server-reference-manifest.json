@@ -1,49 +1,59 @@
 {
   "node": {
-    "00989f8a3ea346c3d71a28c4c593460b1cce4510ed": {
+    "0039afae5ea273a544376d306359a63b4f18016bef": {
       "workers": {
         "app/(app)/team/page": {
-          "moduleId": 917565,
+          "moduleId": 595736,
           "async": true
         }
       },
       "exportedName": "logoutAction",
       "filename": "src/app/(auth)/actions.ts"
     },
-    "7fad5a28eab75a4e18dd771b4b1173e5e18b661592": {
+    "7fa74f4d118cdaecbb889ad387e3b486626d56429e": {
       "workers": {
         "app/(app)/team/page": {
-          "moduleId": 917565,
+          "moduleId": 595736,
           "async": true
         }
       },
       "exportedName": "markAllNotificationsRead",
       "filename": "src/app/(app)/notifications/actions.ts"
     },
-    "7f471927395dbab9abd5d643165f5c8cb77c1e6a50": {
+    "7ffae4f2e0097831dd607a9499cb151c9252922c2c": {
       "workers": {
         "app/(app)/team/page": {
-          "moduleId": 917565,
+          "moduleId": 595736,
           "async": true
         }
       },
       "exportedName": "markNotificationRead",
       "filename": "src/app/(app)/notifications/actions.ts"
     },
-    "7f94eb911f1baa7a225ff2d52adf562128143cb6e7": {
+    "7fbbd9dfd9769f5c1701d845494a2dacf926b29e23": {
       "workers": {
         "app/(app)/team/page": {
-          "moduleId": 917565,
+          "moduleId": 595736,
+          "async": true
+        }
+      },
+      "exportedName": "leaveServer",
+      "filename": "src/app/(app)/servers/actions.ts"
+    },
+    "7fb40a924a636dc8d59a82473b4653bb540b5ab4da": {
+      "workers": {
+        "app/(app)/team/page": {
+          "moduleId": 595736,
           "async": true
         }
       },
       "exportedName": "createMember",
       "filename": "src/app/(app)/team/actions.ts"
     },
-    "7f887012efac0f756c12c8e50cff0639bcc066be0e": {
+    "7f744ce63b6a5527bf089e0abf9b06187d7d7a50cf": {
       "workers": {
         "app/(app)/team/page": {
-          "moduleId": 917565,
+          "moduleId": 595736,
           "async": true
         }
       },

@@ -1,59 +1,69 @@
 {
   "node": {
-    "00989f8a3ea346c3d71a28c4c593460b1cce4510ed": {
+    "0039afae5ea273a544376d306359a63b4f18016bef": {
       "workers": {
         "app/(app)/team/absences/page": {
-          "moduleId": 527942,
+          "moduleId": 609792,
           "async": true
         }
       },
       "exportedName": "logoutAction",
       "filename": "src/app/(auth)/actions.ts"
     },
-    "7fad5a28eab75a4e18dd771b4b1173e5e18b661592": {
+    "7fa74f4d118cdaecbb889ad387e3b486626d56429e": {
       "workers": {
         "app/(app)/team/absences/page": {
-          "moduleId": 527942,
+          "moduleId": 609792,
           "async": true
         }
       },
       "exportedName": "markAllNotificationsRead",
       "filename": "src/app/(app)/notifications/actions.ts"
     },
-    "7f471927395dbab9abd5d643165f5c8cb77c1e6a50": {
+    "7ffae4f2e0097831dd607a9499cb151c9252922c2c": {
       "workers": {
         "app/(app)/team/absences/page": {
-          "moduleId": 527942,
+          "moduleId": 609792,
           "async": true
         }
       },
       "exportedName": "markNotificationRead",
       "filename": "src/app/(app)/notifications/actions.ts"
     },
-    "7f93f9fc7667a8fd455f7526a1b3d5a99bb6c21080": {
+    "7fbbd9dfd9769f5c1701d845494a2dacf926b29e23": {
       "workers": {
         "app/(app)/team/absences/page": {
-          "moduleId": 527942,
+          "moduleId": 609792,
+          "async": true
+        }
+      },
+      "exportedName": "leaveServer",
+      "filename": "src/app/(app)/servers/actions.ts"
+    },
+    "7f7cc59cee4f56f8cfd9cb527f972a9364bc5226f8": {
+      "workers": {
+        "app/(app)/team/absences/page": {
+          "moduleId": 609792,
           "async": true
         }
       },
       "exportedName": "cancelAbsence",
       "filename": "src/app/(app)/team/absences/actions.ts"
     },
-    "7fcbcb5e2162c66a7444a80e67474b514ac427a336": {
+    "7fb21f70ac4b2523f40ab1a89d733a65451c9961eb": {
       "workers": {
         "app/(app)/team/absences/page": {
-          "moduleId": 527942,
+          "moduleId": 609792,
           "async": true
         }
       },
       "exportedName": "requestAbsence",
       "filename": "src/app/(app)/team/absences/actions.ts"
     },
-    "7f4912f2b0e13f4b810149c6d07327cd866c35445c": {
+    "7f2c108a6e67ec24a31b657c7ba64e38b1c5649a33": {
       "workers": {
         "app/(app)/team/absences/page": {
-          "moduleId": 527942,
+          "moduleId": 609792,
           "async": true
         }
       },

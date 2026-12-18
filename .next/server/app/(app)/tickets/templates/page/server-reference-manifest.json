@@ -1,49 +1,59 @@
 {
   "node": {
-    "00989f8a3ea346c3d71a28c4c593460b1cce4510ed": {
+    "0039afae5ea273a544376d306359a63b4f18016bef": {
       "workers": {
         "app/(app)/tickets/templates/page": {
-          "moduleId": 89086,
+          "moduleId": 112478,
           "async": true
         }
       },
       "exportedName": "logoutAction",
       "filename": "src/app/(auth)/actions.ts"
     },
-    "7fad5a28eab75a4e18dd771b4b1173e5e18b661592": {
+    "7fa74f4d118cdaecbb889ad387e3b486626d56429e": {
       "workers": {
         "app/(app)/tickets/templates/page": {
-          "moduleId": 89086,
+          "moduleId": 112478,
           "async": true
         }
       },
       "exportedName": "markAllNotificationsRead",
       "filename": "src/app/(app)/notifications/actions.ts"
     },
-    "7f471927395dbab9abd5d643165f5c8cb77c1e6a50": {
+    "7ffae4f2e0097831dd607a9499cb151c9252922c2c": {
       "workers": {
         "app/(app)/tickets/templates/page": {
-          "moduleId": 89086,
+          "moduleId": 112478,
           "async": true
         }
       },
       "exportedName": "markNotificationRead",
       "filename": "src/app/(app)/notifications/actions.ts"
     },
-    "7fb1704a3ccc09a9fbb172846e50806493928025d1": {
+    "7fbbd9dfd9769f5c1701d845494a2dacf926b29e23": {
       "workers": {
         "app/(app)/tickets/templates/page": {
-          "moduleId": 89086,
+          "moduleId": 112478,
+          "async": true
+        }
+      },
+      "exportedName": "leaveServer",
+      "filename": "src/app/(app)/servers/actions.ts"
+    },
+    "7f3864172b685d4315f5d77ac8affadcb90d4ca7c1": {
+      "workers": {
+        "app/(app)/tickets/templates/page": {
+          "moduleId": 112478,
           "async": true
         }
       },
       "exportedName": "deleteTemplate",
       "filename": "src/app/(app)/tickets/actions.ts"
     },
-    "7f1418aa442e0d1b1443fcd0115a8204e9ad740e0c": {
+    "7fcbae98347c20e3c1256653bb3714eb460fd54e13": {
       "workers": {
         "app/(app)/tickets/templates/page": {
-          "moduleId": 89086,
+          "moduleId": 112478,
           "async": true
         }
       },

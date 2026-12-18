@@ -1,49 +1,59 @@
 {
   "node": {
-    "00989f8a3ea346c3d71a28c4c593460b1cce4510ed": {
+    "0039afae5ea273a544376d306359a63b4f18016bef": {
       "workers": {
         "app/(app)/team/departments/page": {
-          "moduleId": 954572,
+          "moduleId": 998995,
           "async": true
         }
       },
       "exportedName": "logoutAction",
       "filename": "src/app/(auth)/actions.ts"
     },
-    "7fad5a28eab75a4e18dd771b4b1173e5e18b661592": {
+    "7fa74f4d118cdaecbb889ad387e3b486626d56429e": {
       "workers": {
         "app/(app)/team/departments/page": {
-          "moduleId": 954572,
+          "moduleId": 998995,
           "async": true
         }
       },
       "exportedName": "markAllNotificationsRead",
       "filename": "src/app/(app)/notifications/actions.ts"
     },
-    "7f471927395dbab9abd5d643165f5c8cb77c1e6a50": {
+    "7ffae4f2e0097831dd607a9499cb151c9252922c2c": {
       "workers": {
         "app/(app)/team/departments/page": {
-          "moduleId": 954572,
+          "moduleId": 998995,
           "async": true
         }
       },
       "exportedName": "markNotificationRead",
       "filename": "src/app/(app)/notifications/actions.ts"
     },
-    "7f7c56b23a2236852862623bb84fe213137ac4fd53": {
+    "7fbbd9dfd9769f5c1701d845494a2dacf926b29e23": {
       "workers": {
         "app/(app)/team/departments/page": {
-          "moduleId": 954572,
+          "moduleId": 998995,
+          "async": true
+        }
+      },
+      "exportedName": "leaveServer",
+      "filename": "src/app/(app)/servers/actions.ts"
+    },
+    "7f71cf9115c95c098c05895b1df752be8c8ffaf7c3": {
+      "workers": {
+        "app/(app)/team/departments/page": {
+          "moduleId": 998995,
           "async": true
         }
       },
       "exportedName": "deleteDepartment",
       "filename": "src/app/(app)/team/departments/actions.ts"
     },
-    "7ff270098682fd28a81ed7d2721d029ee1d324659f": {
+    "7fa5cbbf48dd9f27ddb12884bc9e071f0b26c238b6": {
       "workers": {
         "app/(app)/team/departments/page": {
-          "moduleId": 954572,
+          "moduleId": 998995,
           "async": true
         }
       },
