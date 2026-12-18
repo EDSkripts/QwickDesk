@@ -1,4 +1,7 @@
-# Maavim Modding Team – Team-Dashboard (Projektname: NEXORA)
+# Master Bot (Arbeitsname)
+
+> Team-Dashboard + Discord-Bot. Ursprünglich entwickelt als **NEXORA** für das Maavim Modding Team. **Gesamtes Projektwissen: [docs/WISSEN.md](docs/WISSEN.md).**
+
 
 Team-Management-Plattform mit Web-Dashboard und Discord-Bot: Team, Rollen & Rechte, Kalender, Kanban-Aufgaben, Tickets (bidirektional mit Discord synchronisiert), Bewerbungen, Ankündigungen, interne Nachrichten, Dokumente, Analytics, Audit-Log und automatische Discord-Reports.
 
@@ -40,6 +43,7 @@ npm run typecheck && npm run lint && npm test && npm run build
 
 ## Dokumentation
 
+- [Gesamtwissen / Projektgedächtnis](docs/WISSEN.md)
 - [Installation](docs/INSTALLATION.md)
 - [Konfiguration](docs/CONFIGURATION.md)
 - [Deployment](docs/DEPLOYMENT.md)
