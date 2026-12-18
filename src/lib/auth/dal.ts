@@ -1,7 +1,8 @@
 import "server-only";
 import { cache } from "react";
 import { redirect } from "next/navigation";
-import { db } from "@/lib/server/db";
+import { mainDb, markRequestTenant, requestedTenant, setTenantVerifier } from "@/lib/server/db";
+import { ensureMirrorUser } from "@/lib/server/tenants";
 import { sha256 } from "@/lib/server/crypto";
 import { can, canAny, type AccessContext, type PermissionKey } from "@/lib/permissions";
 import { readSessionToken } from "./session";
@@ -24,30 +25,50 @@ export type CurrentUser = {
   /** Persönlicher Farbverlauf (roh, mit parseTheme lesen) */
   theme: unknown;
   sessionId: string;
+  /** Gewählter Discord-Server (eigene Datenbank) oder null = Hauptserver */
+  tenant: { guildId: string; name: string; iconHash: string | null } | null;
   access: AccessContext;
   role: { id: string; name: string; color: string; position: number };
 };
 
 export const getCurrentUser = cache(async (): Promise<CurrentUser | null> => {
   const token = await readSessionToken();
-  if (!token) return null;
-  const session = await db.session.findUnique({
+  if (!token) return unauthenticated();
+  // Sitzungen und Konten liegen immer in der Hauptdatenbank
+  const session = await mainDb.session.findUnique({
     where: { id: sha256(token) },
     include: {
       user: { include: { role: { include: { permissions: { select: { permissionKey: true } } } } } },
     },
   });
-  if (!session || session.revokedAt || session.expiresAt < new Date()) return null;
+  if (!session || session.revokedAt || session.expiresAt < new Date()) return unauthenticated();
   const u = session.user;
-  if (u.status !== "ACTIVE" || !u.loginEnabled) return null;
+  if (u.status !== "ACTIVE" || !u.loginEnabled) return unauthenticated();
 
   // Aktivität gedrosselt aktualisieren (max. alle 5 Minuten)
   if (Date.now() - session.lastSeenAt.getTime() > 5 * 60_000) {
-    await db.$transaction([
-      db.session.update({ where: { id: session.id }, data: { lastSeenAt: new Date() } }),
-      db.user.update({ where: { id: u.id }, data: { lastActiveAt: new Date() } }),
+    await mainDb.$transaction([
+      mainDb.session.update({ where: { id: session.id }, data: { lastSeenAt: new Date() } }),
+      mainDb.user.update({ where: { id: u.id }, data: { lastActiveAt: new Date() } }),
     ]);
   }
+
+  // Server-Auswahl prüfen: nur wer den Server laut Discord verwalten darf und dessen Datenbank eingerichtet ist
+  let tenant: CurrentUser["tenant"] = null;
+  let role = u.role;
+  const wanted = requestedTenant();
+  if (wanted) {
+    const [access, guild] = await Promise.all([
+      mainDb.userGuild.findFirst({ where: { userId: u.id, guildId: wanted, canManage: true } }),
+      mainDb.guild.findFirst({ where: { id: wanted, tenantReadyAt: { not: null } }, select: { name: true, iconHash: true } }),
+    ]);
+    if (access && guild) {
+      tenant = { guildId: wanted, name: guild.name, iconHash: guild.iconHash };
+      role = (await ensureMirrorUser(wanted, u)).role;
+    }
+  }
+  // Ab hier greift „db“ auf die Datenbank des geprüften Servers zu (oder die Hauptdatenbank)
+  markRequestTenant(tenant?.guildId ?? null);
 
   return {
     id: u.id,
@@ -60,15 +81,25 @@ export const getCurrentUser = cache(async (): Promise<CurrentUser | null> => {
     discordId: u.discordId,
     theme: u.theme,
     sessionId: session.id,
-    role: { id: u.role.id, name: u.role.name, color: u.role.color, position: u.role.position },
+    tenant,
+    role: { id: role.id, name: role.name, color: role.color, position: role.position },
     access: {
-      roleId: u.role.id,
-      roleName: u.role.name,
-      rolePosition: u.role.position,
-      permissions: new Set(u.role.permissions.map((p) => p.permissionKey)),
+      roleId: role.id,
+      roleName: role.name,
+      rolePosition: role.position,
+      permissions: new Set(role.permissions.map((p) => p.permissionKey)),
     },
   };
 });
+
+/** Nicht angemeldet: kein Server-Kontext, nur Hauptdatenbank. */
+function unauthenticated() {
+  markRequestTenant(null);
+  return null;
+}
+
+// Datenzugriffe, die vor der Prüfung starten, warten auf getCurrentUser (pro Anfrage nur einmal ausgeführt)
+setTenantVerifier(() => getCurrentUser());
 
 export async function requireUser(): Promise<CurrentUser> {
   const user = await getCurrentUser();

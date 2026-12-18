@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { ArrowLeft, ArrowRight, Briefcase, CheckCircle2 } from "lucide-react";
 import { Logo } from "@/components/brand/logo";
-import { db } from "@/lib/server/db";
+import { db, markRequestTenant } from "@/lib/server/db";
 import { questionsFor } from "@/lib/services/applications";
 import { getSetting } from "@/lib/server/settings";
 import { ApplyForm } from "./apply-form";
@@ -14,6 +14,7 @@ export const dynamic = "force-dynamic";
 
 /** Öffentlicher Bewerbungsbereich – zeigt nur aktive Positionen und deren Fragen, keine internen Daten. */
 export default async function ApplyPage({ searchParams }: { searchParams: Promise<{ position?: string; nr?: string }> }) {
+  markRequestTenant(null); // öffentlich: immer Hauptdatenbank
   const { position: key, nr } = await searchParams;
   const positions = await db.applicationPosition.findMany({ where: { active: true }, orderBy: [{ position: "asc" }, { name: "asc" }] });
   const selected = key ? positions.find((p) => p.key === key) : undefined;

@@ -3,10 +3,12 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowLeft } from "lucide-react";
 import { requireUser } from "@/lib/auth/dal";
-import { db } from "@/lib/server/db";
+import { mainDb as db } from "@/lib/server/db";
 import { botAvatarUrl, guildIconUrl, inviteUrl, managedGuild } from "@/lib/server/guilds";
 import { Pill } from "@/components/common/page";
 import { CustomBotPanel } from "./custom-bot";
+import { ManageButton } from "../manage-button";
+import { RetrySetup } from "./retry-setup";
 
 export const metadata: Metadata = { title: "Server-Einstellungen" };
 
@@ -16,7 +18,7 @@ export default async function ServerSettingsPage({ params }: PageProps<"/servers
   const g = await managedGuild(user.id, guildId);
   if (!g) notFound();
   const [present, bot] = await Promise.all([
-    db.guild.findFirst({ where: { id: guildId, leftAt: null }, select: { memberCount: true } }),
+    db.guild.findUnique({ where: { id: guildId }, select: { memberCount: true, leftAt: true, tenantRequestedAt: true, tenantReadyAt: true, tenantError: true } }),
     db.customBot.findUnique({ where: { guildId } }),
   ]);
   const clientId = process.env.DISCORD_CLIENT_ID;
@@ -34,8 +36,19 @@ export default async function ServerSettingsPage({ params }: PageProps<"/servers
         </div>
       </div>
       <div className="mb-6 flex flex-wrap gap-2">
-        {present ? <Pill tone="success" dot>Master Bot ist auf dem Server · {present.memberCount} Mitglieder</Pill> : <Pill>Master Bot ist nicht auf dem Server</Pill>}
+        {present && !present.leftAt ? <Pill tone="success" dot>Master Bot ist auf dem Server · {present.memberCount} Mitglieder</Pill> : <Pill>Master Bot ist nicht auf dem Server</Pill>}
+        {present?.tenantReadyAt ? <Pill tone="success">Eigene Datenbank bereit</Pill> : present?.tenantRequestedAt && !present.tenantError ? <Pill tone="warning" dot>Datenbank wird eingerichtet</Pill> : null}
       </div>
+      {present?.tenantError && (
+        <div className="mb-6 rounded-xl border border-destructive/40 bg-destructive/10 p-4 text-sm">
+          <p className="font-medium text-destructive">Einrichtung fehlgeschlagen</p>
+          <p className="mt-1 break-words text-xs text-muted-foreground">{present.tenantError.slice(0, 400)}</p>
+          <RetrySetup guildId={guildId} />
+        </div>
+      )}
+      {((present && !present.leftAt) || bot) && (
+        <div className="mb-6"><ManageButton guildId={guildId} size="default" label="Diesen Server verwalten" /></div>
+      )}
 
       <CustomBotPanel
         guildId={guildId}

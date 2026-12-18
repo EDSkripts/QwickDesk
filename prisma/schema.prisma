@@ -1458,6 +1458,10 @@ model Guild {
   joinedAt    DateTime  @default(now())
   /// gesetzt, wenn der Bot den Server verlassen hat (Daten bleiben erhalten)
   leftAt      DateTime?
+  /// Eigene Datenbank (mb_<id>): angefordert im Dashboard, eingerichtet vom Server-Dienst
+  tenantRequestedAt DateTime?
+  tenantReadyAt     DateTime?
+  tenantError       String?   @db.Text
   updatedAt   DateTime  @updatedAt
 
   @@index([leftAt])

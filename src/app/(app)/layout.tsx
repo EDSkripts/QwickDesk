@@ -8,6 +8,8 @@ import { LiveRefresh } from "@/components/shell/live-refresh";
 import { OfflineBanner } from "@/components/shell/offline-banner";
 import { NotificationAlerts } from "@/components/shell/notification-alerts";
 import { parseTheme, themeVars } from "@/lib/theme";
+import { ServerBar } from "@/components/shell/server-bar";
+import { guildIconUrl } from "@/lib/discord-guilds";
 
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
   const user = await requireUser();
@@ -45,6 +47,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
           badges={badges}
           notifications={notifications.map((n) => ({ id: n.id, title: n.title, body: n.body, link: n.link, readAt: n.readAt?.toISOString() ?? null, createdAt: n.createdAt.toISOString() }))}
         />
+        {user.tenant && <ServerBar tenant={{ guildId: user.tenant.guildId, name: user.tenant.name, icon: guildIconUrl(user.tenant.guildId, user.tenant.iconHash, 64) }} />}
         <main className="mx-auto w-full max-w-[1400px] flex-1 px-4 py-7 sm:px-6 lg:px-8 lg:py-10">{children}</main>
       </div>
       <LiveRefresh intervalMs={30_000} realtime />

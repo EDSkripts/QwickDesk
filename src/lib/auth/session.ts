@@ -1,6 +1,6 @@
 import "server-only";
 import { cookies, headers } from "next/headers";
-import { db } from "@/lib/server/db";
+import { mainDb as db } from "@/lib/server/db";
 import { randomToken, sha256 } from "@/lib/server/crypto";
 import { getSetting } from "@/lib/server/settings";
 

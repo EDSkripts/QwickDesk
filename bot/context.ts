@@ -26,6 +26,8 @@ export function guildId() {
 /** Token: im Dashboard verschlüsselt gespeichert hat Vorrang, sonst DISCORD_BOT_TOKEN. */
 export async function resolveToken() {
   const s = await reloadSettings();
+  // Mehr-Server-Betrieb: der Server-Dienst übergibt den Token (Master Bot oder eigener Bot des Servers)
+  if (process.env.TENANT_BOT_TOKEN) return process.env.TENANT_BOT_TOKEN;
   if (s?.botTokenEnc) {
     try {
       return decryptSecret(s.botTokenEnc);

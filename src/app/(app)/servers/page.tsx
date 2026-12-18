@@ -2,9 +2,10 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { ExternalLink, Settings2 } from "lucide-react";
 import { requireUser } from "@/lib/auth/dal";
-import { db } from "@/lib/server/db";
+import { mainDb as db } from "@/lib/server/db";
 import { guildIconUrl, inviteUrl } from "@/lib/server/guilds";
 import { PageHeader, Pill } from "@/components/common/page";
+import { ManageButton } from "./manage-button";
 import { Button } from "@/components/ui/button";
 
 export const metadata: Metadata = { title: "Meine Server" };
@@ -64,7 +65,8 @@ export default async function ServersPage() {
                   </div>
                 </div>
                 <div className="flex shrink-0 flex-col gap-1.5">
-                  <Button asChild size="sm"><Link href={`/servers/${g.guildId}`}><Settings2 /> Einstellungen</Link></Button>
+                  {(on || own) && <ManageButton guildId={g.guildId} />}
+                  <Button asChild size="sm" variant="outline"><Link href={`/servers/${g.guildId}`}><Settings2 /> Einstellungen</Link></Button>
                   {!on && clientId && !own && (
                     <Button asChild size="sm" variant="outline"><a href={inviteUrl(clientId, g.guildId)} target="_blank" rel="noreferrer"><ExternalLink /> Einladen</a></Button>
                   )}

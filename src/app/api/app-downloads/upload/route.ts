@@ -1,3 +1,4 @@
+import { markRequestTenant } from "@/lib/server/db";
 import { NextResponse, type NextRequest } from "next/server";
 import { getCurrentUser, hasPerm } from "@/lib/auth/dal";
 import { rateLimit } from "@/lib/server/rate-limit";
@@ -13,6 +14,7 @@ import { AppUploadError, appendChunk, CHUNK_BYTES, finishUpload, isPlatform, new
  * Body:   rohe Bytes des Teils
  */
 export async function POST(req: NextRequest) {
+  markRequestTenant(null); // öffentlich: immer Hauptdatenbank
   // CSRF: nur aus dem eigenen Dashboard
   const origin = req.headers.get("origin");
   const host = req.headers.get("x-forwarded-host") ?? req.headers.get("host");

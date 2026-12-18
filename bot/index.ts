@@ -45,6 +45,24 @@ const client = new Client({
 });
 ctx.client = client;
 
+/**
+ * Mehr-Server-Betrieb: Mehrere Prozesse können denselben Token nutzen (Master Bot). Jeder Prozess
+ * verarbeitet nur Ereignisse SEINES Servers – alles andere wird verworfen, damit sich nichts vermischt.
+ * Die Server-Liste (Beitritt/Austritt) sieht nur der Hauptprozess.
+ */
+{
+  const rawEmit = client.emit.bind(client) as (event: string, ...args: unknown[]) => boolean;
+  const listEvents = new Set<string>([Events.GuildCreate, Events.GuildDelete, Events.GuildUpdate]);
+  (client as unknown as { emit: typeof rawEmit }).emit = (event, ...args) => {
+    const own = guildId();
+    if (own && !(guildRegistry.isRegistry && listEvents.has(event))) {
+      const gid = guildRegistry.guildOf(args[0]) ?? guildRegistry.guildOf(args[1]);
+      if (gid && gid !== own) return false;
+    }
+    return rawEmit(event, ...args);
+  };
+}
+
 const COMMANDS: Record<string, (i: import("discord.js").ChatInputCommandInteraction) => Promise<unknown>> = {
   ticket: async (i) => {
     const p = await tickets.buildPanel();

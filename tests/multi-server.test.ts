@@ -29,3 +29,25 @@ describe("Mehr-Server-Betrieb", () => {
     expect(guildIconUrl("1", "abc")).toContain(".png");
   });
 });
+
+describe("Datenbank-Weiche pro Server", async () => {
+  const { currentTenant, tenantDbName, withTenant, isGuildId } = await import("@/lib/server/db");
+
+  it("nur gültige Server-IDs werden zu Datenbanknamen", () => {
+    expect(tenantDbName("123456789012345678")).toBe("mb_123456789012345678");
+    expect(() => tenantDbName("1; DROP DATABASE x")).toThrow();
+    expect(() => tenantDbName("abc")).toThrow();
+    expect(isGuildId("123456789012345678")).toBe(true);
+    expect(isGuildId("12")).toBe(false);
+  });
+
+  it("ohne Auswahl: Hauptdatenbank; mit withTenant: nur innerhalb des Blocks", async () => {
+    expect(currentTenant()).toBeNull();
+    const inside = await withTenant("123456789012345678", async () => {
+      await new Promise((r) => setTimeout(r, 5));
+      return currentTenant();
+    });
+    expect(inside).toBe("123456789012345678");
+    expect(currentTenant()).toBeNull();
+  });
+});

@@ -1,8 +1,9 @@
 "use server";
 
+import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { z } from "zod";
-import { db } from "@/lib/server/db";
+import { mainDb as db, markRequestTenant, TENANT_COOKIE } from "@/lib/server/db";
 import { randomToken, sha256 } from "@/lib/server/crypto";
 import { burnPasswordCheck, hashPassword, passwordPolicyError, verifyPassword } from "@/lib/server/password";
 import { rateLimit } from "@/lib/server/rate-limit";
@@ -23,6 +24,9 @@ const loginSchema = z.object({
 });
 
 export async function loginAction(_prev: FormState, formData: FormData): Promise<FormState> {
+  // Anmeldung läuft immer auf der Hauptdatenbank; die Server-Auswahl wird zurückgesetzt
+  markRequestTenant(null);
+  (await cookies()).delete(TENANT_COOKIE);
   const parsed = loginSchema.safeParse({
     identifier: formData.get("identifier"),
     password: formData.get("password"),
@@ -104,6 +108,9 @@ export async function loginAction(_prev: FormState, formData: FormData): Promise
 }
 
 export async function logoutAction() {
+  // Anmeldung läuft immer auf der Hauptdatenbank; die Server-Auswahl wird zurückgesetzt
+  markRequestTenant(null);
+  (await cookies()).delete(TENANT_COOKIE);
   const user = await getCurrentUser();
   await destroyCurrentSession();
   if (user) {
@@ -122,6 +129,9 @@ export async function logoutAction() {
 }
 
 export async function forgotPasswordAction(_prev: FormState, formData: FormData): Promise<FormState> {
+  // Anmeldung läuft immer auf der Hauptdatenbank; die Server-Auswahl wird zurückgesetzt
+  markRequestTenant(null);
+  (await cookies()).delete(TENANT_COOKIE);
   const email = z.string().trim().toLowerCase().email().safeParse(formData.get("email"));
   const neutral = { success: "Falls ein Konto mit dieser E-Mail existiert, wurde ein Link zum Zurücksetzen versendet." };
   if (!email.success) return { error: "Bitte eine gültige E-Mail-Adresse eingeben." };
@@ -162,6 +172,9 @@ export async function forgotPasswordAction(_prev: FormState, formData: FormData)
 }
 
 export async function resetPasswordAction(_prev: FormState, formData: FormData): Promise<FormState> {
+  // Anmeldung läuft immer auf der Hauptdatenbank; die Server-Auswahl wird zurückgesetzt
+  markRequestTenant(null);
+  (await cookies()).delete(TENANT_COOKIE);
   const token = String(formData.get("token") ?? "");
   const password = String(formData.get("password") ?? "");
   const confirm = String(formData.get("confirm") ?? "");

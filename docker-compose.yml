@@ -73,6 +73,12 @@ services:
     <<: *app
     command: ["npm", "run", "music"]
 
+  # Mehr-Server-Betrieb: richtet Server-Datenbanken ein und startet Bot + Worker pro Server.
+  # Der Datenbank-Benutzer braucht dafür CREATE-Rechte auf mb_% (siehe docs/MEHR_SERVER.md).
+  tenants:
+    <<: *app
+    command: ["npm", "run", "tenants"]
+
 volumes:
   dbdata:
   uploads:

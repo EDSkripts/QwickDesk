@@ -1,5 +1,6 @@
 "use server";
 
+import { markRequestTenant } from "@/lib/server/db";
 import { requestMeta } from "@/lib/auth/session";
 import { lookupApplicationStatus } from "@/lib/services/public-apply";
 
@@ -9,6 +10,7 @@ export type StatusState =
 
 /** Bewerbungsstand abfragen – nur mit Nummer UND passendem Discord-Namen, damit niemand fremde Bewerbungen durchprobieren kann. */
 export async function statusAction(_prev: StatusState, formData: FormData): Promise<StatusState> {
+  markRequestTenant(null); // öffentlich: immer Hauptdatenbank
   const values = { number: String(formData.get("number") ?? "").slice(0, 20), discord: String(formData.get("discord") ?? "").slice(0, 40) };
   const { ip } = await requestMeta();
   const r = await lookupApplicationStatus(values, ip);

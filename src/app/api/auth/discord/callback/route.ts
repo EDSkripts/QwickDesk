@@ -1,6 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { cookies } from "next/headers";
-import { db } from "@/lib/server/db";
+import { mainDb as db, markRequestTenant, TENANT_COOKIE } from "@/lib/server/db";
 import { safeEqual } from "@/lib/server/crypto";
 import { recordEvent } from "@/lib/server/events";
 import { createSession, requestMeta } from "@/lib/auth/session";
@@ -15,6 +15,9 @@ export async function GET(req: NextRequest) {
   if (!cfg) return to("/login?error=oauth_failed");
 
   const jar = await cookies();
+  // Discord-Anmeldung/-Verknüpfung immer auf der Hauptdatenbank; Server-Auswahl zurücksetzen
+  markRequestTenant(null);
+  jar.delete(TENANT_COOKIE);
   const stored = jar.get(OAUTH_STATE_COOKIE)?.value ?? "";
   jar.delete({ name: OAUTH_STATE_COOKIE, path: "/api/auth/discord" });
   const [expected, mode] = stored.split(".");

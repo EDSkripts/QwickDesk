@@ -1,5 +1,5 @@
 import "server-only";
-import { db } from "@/lib/server/db";
+import { mainDb as db } from "@/lib/server/db";
 import type { DiscordGuildAccess } from "@/lib/auth/discord-oauth";
 
 /** Rolle für Konten, die über die Discord-Anmeldung entstehen: keine Team-Rechte, nur eigene Server. */

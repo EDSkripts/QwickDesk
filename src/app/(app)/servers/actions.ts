@@ -1,9 +1,10 @@
 "use server";
 
+import { cookies } from "next/headers";
 import { z } from "zod";
 import { ActionError, secureAction } from "@/lib/auth/action";
 import { actorOf } from "@/lib/auth/dal";
-import { db } from "@/lib/server/db";
+import { mainDb as db, TENANT_COOKIE } from "@/lib/server/db";
 import { recordEvent } from "@/lib/server/events";
 import { decryptSecret, encryptSecret } from "@/lib/server/crypto";
 import { managedGuild } from "@/lib/server/guilds";
@@ -106,4 +107,43 @@ export const removeCustomBot = secureAction(null, z.object({ guildId: guildIdSch
     summary: `Eigener Bot für Server ${guildId} entfernt`, audit: { action: "delete", entityType: "CustomBot", entityId: guildId },
   });
   return { ok: true, message: "Eigener Bot entfernt – der Server nutzt wieder den Master Bot." };
+});
+
+/**
+ * Server verwalten: eigene Datenbank anfordern (richtet der Server-Dienst ein) und den Server im Dashboard wählen.
+ * Gibt zurück, ob die Datenbank schon bereit ist – sonst zeigt die Seite „wird eingerichtet“.
+ */
+export const enterServer = secureAction(null, z.object({ guildId: guildIdSchema }), async ({ guildId }, user) => {
+  const g = await requireManaged(user.id, guildId);
+  const [guild, own] = await Promise.all([
+    db.guild.findUnique({ where: { id: guildId } }),
+    db.customBot.findUnique({ where: { guildId }, select: { guildId: true } }),
+  ]);
+  const botPresent = !!guild && !guild.leftAt;
+  if (!botPresent && !own) throw new ActionError("Lade zuerst den Master Bot ein oder hinterlege einen eigenen Bot.");
+  // Server-Eintrag sicherstellen (bei eigenem Bot ist der Master Bot evtl. nicht auf dem Server)
+  const row = guild ?? (await db.guild.create({ data: { id: guildId, name: g.name, iconHash: g.iconHash, leftAt: new Date() } }));
+  if (!row.tenantReadyAt && !row.tenantRequestedAt) {
+    await db.guild.update({ where: { id: guildId }, data: { tenantRequestedAt: new Date(), tenantError: null } });
+    await recordEvent({
+      type: "tenant_requested", category: "bot", module: "Server", actor: actorOf(user), source: "WEB",
+      summary: `Eigene Datenbank für „${g.name}“ angefordert`, audit: { action: "create", entityType: "Guild", entityId: guildId },
+    });
+  }
+  if (!row.tenantReadyAt) return { ok: true, data: { ready: false } };
+  (await cookies()).set(TENANT_COOKIE, guildId, { httpOnly: true, sameSite: "lax", secure: (process.env.APP_URL ?? "").startsWith("https://"), path: "/" });
+  return { ok: true, data: { ready: true } };
+});
+
+/** Zurück zum Hauptserver (eigene Server-Auswahl aufheben). */
+export const leaveServer = secureAction(null, z.object({}), async () => {
+  (await cookies()).delete(TENANT_COOKIE);
+  return { ok: true };
+});
+
+/** Fehlgeschlagene Einrichtung erneut anfordern. */
+export const retryServerSetup = secureAction(null, z.object({ guildId: guildIdSchema }), async ({ guildId }, user) => {
+  await requireManaged(user.id, guildId);
+  await db.guild.updateMany({ where: { id: guildId, tenantReadyAt: null }, data: { tenantRequestedAt: new Date(), tenantError: null } });
+  return { ok: true, message: "Einrichtung wird erneut versucht." };
 });

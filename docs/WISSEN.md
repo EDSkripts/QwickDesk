@@ -55,6 +55,10 @@ Ein **Web-Dashboard (Next.js)** plus **Discord-Bot (discord.js)** für ein Disco
   für das Logo. **Kein Orange.** Akzent = persönlicher Farbverlauf (CSS-Variablen `--accent-from/-to/-angle/-fg`,
   Klassen `mv-accent`, `mv-accent-text`, `mv-accent-glow`).
 
+## 2a. Mehr-Server-Betrieb
+
+Eine Datenbank pro Discord-Server, Weiche in `src/lib/server/db.ts`, Server-Dienst `npm run tenants`. Details: [MEHR_SERVER.md](MEHR_SERVER.md).
+
 ## 3. Datenmodell – wichtige Stellen
 
 - `Ticket`: `subject` (umbenennbar), `extraDiscordIds` / `extraRoleIds` (zusätzlicher Kanalzugriff),

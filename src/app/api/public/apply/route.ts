@@ -1,3 +1,4 @@
+import { markRequestTenant } from "@/lib/server/db";
 import { clientIp, json, preflight, readJson } from "@/lib/server/public-cors";
 import { publicPositions, submitPublicApplication } from "@/lib/services/public-apply";
 import { answersFromForm } from "@/lib/public-application";
@@ -8,6 +9,7 @@ export const OPTIONS = (req: Request) => preflight(req);
 
 /** Offene Positionen mit Kriterien und Fragen */
 export async function GET(req: Request) {
+  markRequestTenant(null); // öffentlich: immer Hauptdatenbank
   return json(req, await publicPositions());
 }
 
@@ -16,6 +18,7 @@ export async function GET(req: Request) {
  * Gleiche Feldnamen wie im Formular: positionId, discordId, consent, requirements, website, q_<FrageId>.
  */
 export async function POST(req: Request) {
+  markRequestTenant(null); // öffentlich: immer Hauptdatenbank
   const type = req.headers.get("content-type") ?? "";
   const ip = clientIp(req);
 

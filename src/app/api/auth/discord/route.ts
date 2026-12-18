@@ -1,3 +1,4 @@
+import { markRequestTenant } from "@/lib/server/db";
 import { NextResponse, type NextRequest } from "next/server";
 import { cookies } from "next/headers";
 import { randomToken } from "@/lib/server/crypto";
@@ -6,6 +7,7 @@ import { OAUTH_STATE_COOKIE, oauthConfig } from "@/lib/auth/discord-oauth";
 
 /** Startet Discord-OAuth2 (Login oder Konto-Verknüpfung) mit CSRF-geschütztem state-Parameter. */
 export async function GET(req: NextRequest) {
+  markRequestTenant(null); // öffentlich: immer Hauptdatenbank
   const cfg = oauthConfig();
   if (!cfg) return NextResponse.redirect(new URL("/login?error=oauth_failed", req.url));
   const ip = (req.headers.get("x-forwarded-for")?.split(",")[0] ?? "unknown").trim();
