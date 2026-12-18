@@ -1,6 +1,6 @@
 {
   "node": {
-    "00b174ad109805c8886ec2f8c367d92b22043ad944": {
+    "00d868d75f721216ea1af99ed4138edf30e5b0b18f": {
       "workers": {
         "app/(app)/profile/page": {
           "moduleId": 813783,
@@ -10,7 +10,7 @@
       "exportedName": "logoutAction",
       "filename": "src/app/(auth)/actions.ts"
     },
-    "7fbd4401f1b46be1615cfeceb2ebb73fc949f00644": {
+    "7f4ce29c9efe85ad3e3366b8cba1a336799885be9e": {
       "workers": {
         "app/(app)/profile/page": {
           "moduleId": 813783,
@@ -20,7 +20,7 @@
       "exportedName": "markAllNotificationsRead",
       "filename": "src/app/(app)/notifications/actions.ts"
     },
-    "7fe2baee08775aa0aaf0dd594e990a8ed22843f90e": {
+    "7f8e447deb9ec7ce15d8ff9b6c5d5e199b86cafa1f": {
       "workers": {
         "app/(app)/profile/page": {
           "moduleId": 813783,
@@ -30,7 +30,7 @@
       "exportedName": "markNotificationRead",
       "filename": "src/app/(app)/notifications/actions.ts"
     },
-    "7f7826a1f620a594b38f9aaff014eea37cf5ab4452": {
+    "7fe1afad701c9fa70342634977b083f4775b53e071": {
       "workers": {
         "app/(app)/profile/page": {
           "moduleId": 813783,
@@ -40,7 +40,7 @@
       "exportedName": "saveTheme",
       "filename": "src/app/(app)/profile/actions.ts"
     },
-    "7f7c72e5cddd9600f30aec769799d1dd9c978b1be4": {
+    "7f3775bfbd8feae7d5a1e0d7d30a5eb83bd5cffe58": {
       "workers": {
         "app/(app)/profile/page": {
           "moduleId": 813783,
@@ -50,7 +50,7 @@
       "exportedName": "changePassword",
       "filename": "src/app/(app)/profile/actions.ts"
     },
-    "7fbeb370e3615c9adeeb2285a4d5315b1bcd321bc0": {
+    "7f2dc4fd90b1494a9b76829177e2fe763462f792f5": {
       "workers": {
         "app/(app)/profile/page": {
           "moduleId": 813783,
@@ -60,7 +60,7 @@
       "exportedName": "removeAvatar",
       "filename": "src/app/(app)/profile/actions.ts"
     },
-    "7fa033056e36b6511f08969e19830f6204cd038335": {
+    "7fbb7c99dae839ff5151f37b89dc7e4885298fcf4b": {
       "workers": {
         "app/(app)/profile/page": {
           "moduleId": 813783,
@@ -70,7 +70,7 @@
       "exportedName": "revokeOtherSessions",
       "filename": "src/app/(app)/profile/actions.ts"
     },
-    "7fc815632d68ac3442e16d3cd019bcde503c3f56ed": {
+    "7fbbfc57d77897c5cdeaa8e8a315a2b9e421030805": {
       "workers": {
         "app/(app)/profile/page": {
           "moduleId": 813783,
@@ -80,7 +80,7 @@
       "exportedName": "revokeSession",
       "filename": "src/app/(app)/profile/actions.ts"
     },
-    "7ff9b9afb2bb238d34fab19b1a484e9c51661d4299": {
+    "7f3bbec1be793bb1aaa6a4c141ad2f1b85d2afc56a": {
       "workers": {
         "app/(app)/profile/page": {
           "moduleId": 813783,
@@ -90,7 +90,7 @@
       "exportedName": "unlinkDiscord",
       "filename": "src/app/(app)/profile/actions.ts"
     },
-    "7f0e3421d9a01e38baf450c01a6b77f6683d206fbf": {
+    "7f36233790d0b194f1928a12b0f2957a0db2bf14c6": {
       "workers": {
         "app/(app)/profile/page": {
           "moduleId": 813783,

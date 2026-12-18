@@ -1,6 +1,6 @@
 {
   "node": {
-    "00b174ad109805c8886ec2f8c367d92b22043ad944": {
+    "00d868d75f721216ea1af99ed4138edf30e5b0b18f": {
       "workers": {
         "app/(app)/bot/restricted-channels/page": {
           "moduleId": 542874,
@@ -10,7 +10,7 @@
       "exportedName": "logoutAction",
       "filename": "src/app/(auth)/actions.ts"
     },
-    "7fbd4401f1b46be1615cfeceb2ebb73fc949f00644": {
+    "7f4ce29c9efe85ad3e3366b8cba1a336799885be9e": {
       "workers": {
         "app/(app)/bot/restricted-channels/page": {
           "moduleId": 542874,
@@ -20,7 +20,7 @@
       "exportedName": "markAllNotificationsRead",
       "filename": "src/app/(app)/notifications/actions.ts"
     },
-    "7fe2baee08775aa0aaf0dd594e990a8ed22843f90e": {
+    "7f8e447deb9ec7ce15d8ff9b6c5d5e199b86cafa1f": {
       "workers": {
         "app/(app)/bot/restricted-channels/page": {
           "moduleId": 542874,
@@ -30,7 +30,7 @@
       "exportedName": "markNotificationRead",
       "filename": "src/app/(app)/notifications/actions.ts"
     },
-    "7f9240ff4f5bf63761435a0f70416ccb630374f8cb": {
+    "7f28263cf27d6268047f764b4ee12bb26f6c314165": {
       "workers": {
         "app/(app)/bot/restricted-channels/page": {
           "moduleId": 542874,
@@ -40,7 +40,7 @@
       "exportedName": "deleteAsset",
       "filename": "src/app/(app)/bot/actions.ts"
     },
-    "7fee0e452b03979fab84e919352977423d24d9e81c": {
+    "7fd3b04702d86f476bdcd3baf0114067b238e31be1": {
       "workers": {
         "app/(app)/bot/restricted-channels/page": {
           "moduleId": 542874,
@@ -50,7 +50,7 @@
       "exportedName": "publishModule",
       "filename": "src/app/(app)/bot/actions.ts"
     },
-    "7fdf713ca053ad91d9f08e9042922e29246e8280b7": {
+    "7ff2dd3608ce92a815dd26944b2cf74e2a80ab6299": {
       "workers": {
         "app/(app)/bot/restricted-channels/page": {
           "moduleId": 542874,
@@ -60,7 +60,7 @@
       "exportedName": "saveModuleConfig",
       "filename": "src/app/(app)/bot/actions.ts"
     },
-    "7f950a712ef1a255e0c52d9eda0241b813940dc339": {
+    "7f01fb000f7b6de2abf60c6b1da22816ec4ef35fad": {
       "workers": {
         "app/(app)/bot/restricted-channels/page": {
           "moduleId": 542874,
@@ -70,7 +70,7 @@
       "exportedName": "syncGuildNow",
       "filename": "src/app/(app)/bot/actions.ts"
     },
-    "7ff3755a86c07b3fc166841ea3c71ee6c8e03769cb": {
+    "7f42a590b3ae7ac91f0c751ac94d3db22532c3a7a2": {
       "workers": {
         "app/(app)/bot/restricted-channels/page": {
           "moduleId": 542874,
