@@ -79,6 +79,14 @@
       "namedRegex": "^/documents/(?<nxtPid>[^/]+?)(?:/)?$"
     },
     {
+      "page": "/servers/[guildId]",
+      "regex": "^/servers/([^/]+?)(?:/)?$",
+      "routeKeys": {
+        "nxtPguildId": "nxtPguildId"
+      },
+      "namedRegex": "^/servers/(?<nxtPguildId>[^/]+?)(?:/)?$"
+    },
+    {
       "page": "/team/[id]",
       "regex": "^/team/([^/]+?)(?:/)?$",
       "routeKeys": {
@@ -533,6 +541,12 @@
       "regex": "^/reset\\-password(?:/)?$",
       "routeKeys": {},
       "namedRegex": "^/reset\\-password(?:/)?$"
+    },
+    {
+      "page": "/servers",
+      "regex": "^/servers(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/servers(?:/)?$"
     },
     {
       "page": "/settings",

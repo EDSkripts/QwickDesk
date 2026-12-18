@@ -7,9 +7,9 @@ globalThis.__BUILD_MANIFEST = {
     "static/chunks/0cz1d0mv5g_q7.js"
   ],
   "lowPriorityFiles": [
-    "static/MsUaJe7_PJ_ryl87WEP9B/_buildManifest.js",
-    "static/MsUaJe7_PJ_ryl87WEP9B/_ssgManifest.js",
-    "static/MsUaJe7_PJ_ryl87WEP9B/_clientMiddlewareManifest.js"
+    "static/GJhrIgjGPFD84CmkLw0GS/_buildManifest.js",
+    "static/GJhrIgjGPFD84CmkLw0GS/_ssgManifest.js",
+    "static/GJhrIgjGPFD84CmkLw0GS/_clientMiddlewareManifest.js"
   ],
   "rootMainFiles": [
     "static/chunks/3ndclqw6qlaou.js",
@@ -571,6 +571,28 @@ globalThis.__BUILD_MANIFEST = {
       ]
     },
     "/(app)/profile/page": {
+      "otherChunks": [
+        "static/chunks/3ndclqw6qlaou.js",
+        "static/chunks/30dzi4b_nm4kh.js",
+        "static/chunks/06_1oshicwhdb.js",
+        "static/chunks/2rlrwy9d30y3c.js"
+      ],
+      "runtimeModuleIds": [
+        494553
+      ]
+    },
+    "/(app)/servers/page": {
+      "otherChunks": [
+        "static/chunks/3ndclqw6qlaou.js",
+        "static/chunks/30dzi4b_nm4kh.js",
+        "static/chunks/06_1oshicwhdb.js",
+        "static/chunks/2rlrwy9d30y3c.js"
+      ],
+      "runtimeModuleIds": [
+        494553
+      ]
+    },
+    "/(app)/servers/[guildId]/page": {
       "otherChunks": [
         "static/chunks/3ndclqw6qlaou.js",
         "static/chunks/30dzi4b_nm4kh.js",

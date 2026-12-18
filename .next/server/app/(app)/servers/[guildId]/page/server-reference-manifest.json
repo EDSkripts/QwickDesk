@@ -1,0 +1,65 @@
+{
+  "node": {
+    "00989f8a3ea346c3d71a28c4c593460b1cce4510ed": {
+      "workers": {
+        "app/(app)/servers/[guildId]/page": {
+          "moduleId": 515737,
+          "async": true
+        }
+      },
+      "exportedName": "logoutAction",
+      "filename": "src/app/(auth)/actions.ts"
+    },
+    "7fad5a28eab75a4e18dd771b4b1173e5e18b661592": {
+      "workers": {
+        "app/(app)/servers/[guildId]/page": {
+          "moduleId": 515737,
+          "async": true
+        }
+      },
+      "exportedName": "markAllNotificationsRead",
+      "filename": "src/app/(app)/notifications/actions.ts"
+    },
+    "7f471927395dbab9abd5d643165f5c8cb77c1e6a50": {
+      "workers": {
+        "app/(app)/servers/[guildId]/page": {
+          "moduleId": 515737,
+          "async": true
+        }
+      },
+      "exportedName": "markNotificationRead",
+      "filename": "src/app/(app)/notifications/actions.ts"
+    },
+    "7f50f00ce28d497f86a5a5cb4cc6b634b5bf86e0b5": {
+      "workers": {
+        "app/(app)/servers/[guildId]/page": {
+          "moduleId": 515737,
+          "async": true
+        }
+      },
+      "exportedName": "removeCustomBot",
+      "filename": "src/app/(app)/servers/actions.ts"
+    },
+    "7f17bf664c5418a0b0ca83421d5f17be852cc89fca": {
+      "workers": {
+        "app/(app)/servers/[guildId]/page": {
+          "moduleId": 515737,
+          "async": true
+        }
+      },
+      "exportedName": "saveCustomBot",
+      "filename": "src/app/(app)/servers/actions.ts"
+    },
+    "7f977cf89a2f957b8ecfe7d463644f61d28425f75a": {
+      "workers": {
+        "app/(app)/servers/[guildId]/page": {
+          "moduleId": 515737,
+          "async": true
+        }
+      },
+      "exportedName": "updateCustomBotProfile",
+      "filename": "src/app/(app)/servers/actions.ts"
+    }
+  },
+  "edge": {}
+}

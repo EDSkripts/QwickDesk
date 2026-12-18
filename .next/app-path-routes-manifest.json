@@ -47,6 +47,8 @@
   "/(app)/music/page": "/music",
   "/(app)/notifications/page": "/notifications",
   "/(app)/profile/page": "/profile",
+  "/(app)/servers/[guildId]/page": "/servers/[guildId]",
+  "/(app)/servers/page": "/servers",
   "/(app)/settings/page": "/settings",
   "/(app)/tasks/page": "/tasks",
   "/(app)/team/[id]/page": "/team/[id]",

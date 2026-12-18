@@ -28,7 +28,7 @@ R.c("server/chunks/ssr/node_modules_next_dist_compiled_@edge-runtime_cookies_ind
 R.c("server/chunks/ssr/src_app_(app)_bot_0equewj1e9zbt._.js")
 R.c("server/chunks/ssr/src_lib_18i16w3hmmqdi._.js")
 R.c("server/chunks/ssr/_1nmwkfa3b5-7x._.js")
-R.c("server/chunks/ssr/[root-of-the-server]__0fbp2bhrbmo8z._.js")
+R.c("server/chunks/ssr/[root-of-the-server]__1ehszbvqe40zu._.js")
 R.c("server/chunks/ssr/_0vh0zmt0cx57a._.js")
 R.c("server/chunks/ssr/node_modules_@anthropic-ai_sdk_1rxuqjt26_il7._.js")
 R.c("server/chunks/ssr/node_modules_@opentelemetry_api_build_esm_0kv8jn8854t7-._.js")

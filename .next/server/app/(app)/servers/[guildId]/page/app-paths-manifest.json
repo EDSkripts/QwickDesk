@@ -1,0 +1,3 @@
+{
+  "/(app)/servers/[guildId]/page": "app/(app)/servers/[guildId]/page.js"
+}

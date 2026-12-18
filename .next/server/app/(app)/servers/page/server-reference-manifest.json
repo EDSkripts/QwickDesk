@@ -1,0 +1,35 @@
+{
+  "node": {
+    "00989f8a3ea346c3d71a28c4c593460b1cce4510ed": {
+      "workers": {
+        "app/(app)/servers/page": {
+          "moduleId": 987719,
+          "async": true
+        }
+      },
+      "exportedName": "logoutAction",
+      "filename": "src/app/(auth)/actions.ts"
+    },
+    "7fad5a28eab75a4e18dd771b4b1173e5e18b661592": {
+      "workers": {
+        "app/(app)/servers/page": {
+          "moduleId": 987719,
+          "async": true
+        }
+      },
+      "exportedName": "markAllNotificationsRead",
+      "filename": "src/app/(app)/notifications/actions.ts"
+    },
+    "7f471927395dbab9abd5d643165f5c8cb77c1e6a50": {
+      "workers": {
+        "app/(app)/servers/page": {
+          "moduleId": 987719,
+          "async": true
+        }
+      },
+      "exportedName": "markNotificationRead",
+      "filename": "src/app/(app)/notifications/actions.ts"
+    }
+  },
+  "edge": {}
+}
