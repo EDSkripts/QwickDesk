@@ -1,6 +1,6 @@
 {
   "node": {
-    "00cba86067810893a34771c361d9ab055d94c3baa4": {
+    "00b174ad109805c8886ec2f8c367d92b22043ad944": {
       "workers": {
         "app/(app)/tasks/page": {
           "moduleId": 23658,
@@ -10,7 +10,7 @@
       "exportedName": "logoutAction",
       "filename": "src/app/(auth)/actions.ts"
     },
-    "7fa469db70a93696967e45a4a64e61094a5426b19f": {
+    "7fbd4401f1b46be1615cfeceb2ebb73fc949f00644": {
       "workers": {
         "app/(app)/tasks/page": {
           "moduleId": 23658,
@@ -20,7 +20,7 @@
       "exportedName": "markAllNotificationsRead",
       "filename": "src/app/(app)/notifications/actions.ts"
     },
-    "7fe5b68ffba9e6e95712254580dd1d0178487448fa": {
+    "7fe2baee08775aa0aaf0dd594e990a8ed22843f90e": {
       "workers": {
         "app/(app)/tasks/page": {
           "moduleId": 23658,
@@ -30,7 +30,7 @@
       "exportedName": "markNotificationRead",
       "filename": "src/app/(app)/notifications/actions.ts"
     },
-    "7f9d808ce4e8688e5e4be8ef42a88d5c9ec8545cc3": {
+    "7fefc11ec62599399f9dcad3a30225daeea27ed173": {
       "workers": {
         "app/(app)/tasks/page": {
           "moduleId": 23658,
@@ -40,7 +40,7 @@
       "exportedName": "addTaskComment",
       "filename": "src/app/(app)/tasks/actions.ts"
     },
-    "7ff74d1454f05b1bd24790767d77d26e40a7574e79": {
+    "7fb231bd5bee813fed09f01258ed87d48e4b42c10f": {
       "workers": {
         "app/(app)/tasks/page": {
           "moduleId": 23658,
@@ -50,7 +50,7 @@
       "exportedName": "deleteColumn",
       "filename": "src/app/(app)/tasks/actions.ts"
     },
-    "7f78e4334ecbed84f7dd20b74cb6cbb4b9dfb6480c": {
+    "7fe155f0493a716bef0401da386403939eadee0ff9": {
       "workers": {
         "app/(app)/tasks/page": {
           "moduleId": 23658,
@@ -60,7 +60,7 @@
       "exportedName": "deleteTask",
       "filename": "src/app/(app)/tasks/actions.ts"
     },
-    "7fb894fdb76ed0b59da1872d6d9e04777266066cb1": {
+    "7f1010b0011554016d75a3c7ba6c113eb28a468a7a": {
       "workers": {
         "app/(app)/tasks/page": {
           "moduleId": 23658,
@@ -70,7 +70,7 @@
       "exportedName": "deleteTaskAttachment",
       "filename": "src/app/(app)/tasks/actions.ts"
     },
-    "7fff760e7497ea37abae757a8f24de250bcd4fa6b4": {
+    "7fbf0d6ca6202a64fde56d7d674ebc1b56da60ca8a": {
       "workers": {
         "app/(app)/tasks/page": {
           "moduleId": 23658,
@@ -80,7 +80,7 @@
       "exportedName": "deleteTaskComment",
       "filename": "src/app/(app)/tasks/actions.ts"
     },
-    "7f9a3c2cdc1287d04fc992348fb4a72c828bf40a7b": {
+    "7ff987ff97cf9bbaf37bb713f83a3337ade5f85bee": {
       "workers": {
         "app/(app)/tasks/page": {
           "moduleId": 23658,
@@ -90,7 +90,7 @@
       "exportedName": "moveColumn",
       "filename": "src/app/(app)/tasks/actions.ts"
     },
-    "7f5eda359671d140e8c944586f8a312f0cf5a2e060": {
+    "7f4a97558f3c8a20a8e86e1a0f3b093ef5c8011c34": {
       "workers": {
         "app/(app)/tasks/page": {
           "moduleId": 23658,
@@ -100,7 +100,7 @@
       "exportedName": "moveTask",
       "filename": "src/app/(app)/tasks/actions.ts"
     },
-    "7f7affeaa58625b8bb67908d99233bb4323791251b": {
+    "7f1020899c993a66b8d004416f969abcd34843c280": {
       "workers": {
         "app/(app)/tasks/page": {
           "moduleId": 23658,
@@ -110,7 +110,7 @@
       "exportedName": "saveColumn",
       "filename": "src/app/(app)/tasks/actions.ts"
     },
-    "7f0ea750bcdfcb2c311611ae97ff5d1dc7810337c9": {
+    "7f7597a0edbc8eefead2cb2605005aa4779a7cf98e": {
       "workers": {
         "app/(app)/tasks/page": {
           "moduleId": 23658,
@@ -120,7 +120,7 @@
       "exportedName": "saveTask",
       "filename": "src/app/(app)/tasks/actions.ts"
     },
-    "7fde1c6a9e666d6ce1e3a2c5f7c32e93234c772f33": {
+    "7fdebb88b4f8f173d5aabaa7c8c0600bc75bf42186": {
       "workers": {
         "app/(app)/tasks/page": {
           "moduleId": 23658,
@@ -130,7 +130,7 @@
       "exportedName": "deleteProject",
       "filename": "src/app/(app)/tasks/actions.ts"
     },
-    "7f740b51fdc11c2a6f5fee8d1e3848f6507dadd5fd": {
+    "7f5da259b8535c30c10ea4fc8ad8cf4c96ed7b0dc8": {
       "workers": {
         "app/(app)/tasks/page": {
           "moduleId": 23658,
