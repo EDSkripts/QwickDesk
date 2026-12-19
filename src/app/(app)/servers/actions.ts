@@ -8,6 +8,7 @@ import { mainDb as db, TENANT_COOKIE } from "@/lib/server/db";
 import { recordEvent } from "@/lib/server/events";
 import { decryptSecret, encryptSecret } from "@/lib/server/crypto";
 import { managedGuild } from "@/lib/server/guilds";
+import { getFeatures, isPlatformAdmin, setFeature } from "@/lib/server/features";
 
 const API = "https://discord.com/api/v10";
 const TOKEN_RE = /^[\w-]{20,}\.[\w-]{4,}\.[\w-]{20,}$/;
@@ -33,6 +34,24 @@ async function discordBot<T>(token: string, path: string, init?: RequestInit): P
   return (await res.json()) as T;
 }
 
+/** „Eigener Bot“ ist noch in Arbeit: nur nutzbar, wenn freigeschaltet – oder für den Plattform-Admin (zum Testen). */
+async function requireCustomBotAccess(userId: string) {
+  if ((await getFeatures()).customBot || (await isPlatformAdmin(userId))) return;
+  throw new ActionError("„Eigener Bot“ ist noch in Arbeit und noch nicht freigeschaltet.");
+}
+
+/** Funktion „Eigener Bot“ für alle freischalten oder sperren – nur Plattform-Admin. */
+export const setCustomBotFeature = secureAction(null, z.object({ enabled: z.boolean() }), async ({ enabled }, user) => {
+  if (!(await isPlatformAdmin(user.id))) throw new ActionError("Nur der Plattform-Admin kann diese Funktion freischalten.");
+  await setFeature("customBot", enabled, user.id);
+  await recordEvent({
+    type: "feature_changed", category: "settings", module: "Eigener Bot", actor: actorOf(user), source: "WEB",
+    summary: `Funktion „Eigener Bot“ ${enabled ? "freigeschaltet" : "gesperrt (In Arbeit)"}`,
+    audit: { action: "update", entityType: "Setting", entityId: "features", newValue: { customBot: enabled } },
+  }, db);
+  return { ok: true, message: enabled ? "„Eigener Bot“ ist für alle freigeschaltet." : "„Eigener Bot“ ist wieder gesperrt." };
+});
+
 async function requireManaged(userId: string, guildId: string) {
   const g = await managedGuild(userId, guildId);
   if (!g) throw new ActionError("Du darfst diesen Server nicht verwalten (laut deiner letzten Discord-Anmeldung).");
@@ -41,6 +60,7 @@ async function requireManaged(userId: string, guildId: string) {
 
 /** Eigenen Bot für einen Server hinterlegen: Token prüfen, Name/Logo übernehmen, verschlüsselt speichern. */
 export const saveCustomBot = secureAction(null, z.object({ guildId: guildIdSchema, token: z.string().trim().min(1).max(200) }), async ({ guildId, token }, user) => {
+  await requireCustomBotAccess(user.id);
   await requireManaged(user.id, guildId);
   if (!TOKEN_RE.test(token)) throw new ActionError("Das sieht nicht nach einem gültigen Bot-Token aus.");
 
@@ -79,6 +99,7 @@ export const updateCustomBotProfile = secureAction(
     avatar: z.string().max(1_950_000, "Bild zu groß (max. 1,4 MB)").regex(AVATAR_RE, "Bitte ein Bild (PNG, JPG, GIF, WebP) wählen").optional(),
   }),
   async ({ guildId, username, avatar }, user) => {
+    await requireCustomBotAccess(user.id);
     await requireManaged(user.id, guildId);
     const bot = await db.customBot.findUnique({ where: { guildId } });
     if (!bot) throw new ActionError("Für diesen Server ist kein eigener Bot hinterlegt.");
@@ -98,7 +119,7 @@ export const updateCustomBotProfile = secureAction(
   },
 );
 
-/** Eigenen Bot entfernen – der Server nutzt danach wieder den Master Bot. */
+/** Eigenen Bot entfernen – der Server nutzt danach wieder den QwickDesk-Bot. */
 export const removeCustomBot = secureAction(null, z.object({ guildId: guildIdSchema }), async ({ guildId }, user) => {
   await requireManaged(user.id, guildId);
   await db.customBot.deleteMany({ where: { guildId } });
@@ -106,7 +127,7 @@ export const removeCustomBot = secureAction(null, z.object({ guildId: guildIdSch
     type: "custom_bot_removed", category: "bot", module: "Eigener Bot", actor: actorOf(user), source: "WEB",
     summary: `Eigener Bot für Server ${guildId} entfernt`, audit: { action: "delete", entityType: "CustomBot", entityId: guildId },
   });
-  return { ok: true, message: "Eigener Bot entfernt – der Server nutzt wieder den Master Bot." };
+  return { ok: true, message: "Eigener Bot entfernt – der Server nutzt wieder den QwickDesk-Bot." };
 });
 
 /**
@@ -120,8 +141,8 @@ export const enterServer = secureAction(null, z.object({ guildId: guildIdSchema 
     db.customBot.findUnique({ where: { guildId }, select: { guildId: true } }),
   ]);
   const botPresent = !!guild && !guild.leftAt;
-  if (!botPresent && !own) throw new ActionError("Lade zuerst den Master Bot ein oder hinterlege einen eigenen Bot.");
-  // Server-Eintrag sicherstellen (bei eigenem Bot ist der Master Bot evtl. nicht auf dem Server)
+  if (!botPresent && !own) throw new ActionError("Lade zuerst den QwickDesk-Bot ein oder hinterlege einen eigenen Bot.");
+  // Server-Eintrag sicherstellen (bei eigenem Bot ist der QwickDesk-Bot evtl. nicht auf dem Server)
   const row = guild ?? (await db.guild.create({ data: { id: guildId, name: g.name, iconHash: g.iconHash, leftAt: new Date() } }));
   if (!row.tenantReadyAt && !row.tenantRequestedAt) {
     await db.guild.update({ where: { id: guildId }, data: { tenantRequestedAt: new Date(), tenantError: null } });

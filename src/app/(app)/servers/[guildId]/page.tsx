@@ -7,6 +7,8 @@ import { mainDb as db } from "@/lib/server/db";
 import { botAvatarUrl, guildIconUrl, inviteUrl, managedGuild } from "@/lib/server/guilds";
 import { Pill } from "@/components/common/page";
 import { CustomBotPanel } from "./custom-bot";
+import { CustomBotFeatureToggle, CustomBotWip } from "./custom-bot-gate";
+import { getFeatures, isPlatformAdmin } from "@/lib/server/features";
 import { ManageButton } from "../manage-button";
 import { RetrySetup } from "./retry-setup";
 
@@ -17,10 +19,14 @@ export default async function ServerSettingsPage({ params }: PageProps<"/servers
   const user = await requireUser();
   const g = await managedGuild(user.id, guildId);
   if (!g) notFound();
-  const [present, bot] = await Promise.all([
+  const [present, bot, features, admin] = await Promise.all([
     db.guild.findUnique({ where: { id: guildId }, select: { memberCount: true, leftAt: true, tenantRequestedAt: true, tenantReadyAt: true, tenantError: true } }),
     db.customBot.findUnique({ where: { guildId } }),
+    getFeatures(),
+    isPlatformAdmin(user.id),
   ]);
+  // „Eigener Bot“ ist noch in Arbeit: sichtbar nur, wenn freigeschaltet, für den Admin oder wenn schon einer hinterlegt ist
+  const showCustomBot = features.customBot || admin || !!bot;
   const clientId = process.env.DISCORD_CLIENT_ID;
   const icon = guildIconUrl(guildId, g.iconHash, 256);
 
@@ -36,7 +42,7 @@ export default async function ServerSettingsPage({ params }: PageProps<"/servers
         </div>
       </div>
       <div className="mb-6 flex flex-wrap gap-2">
-        {present && !present.leftAt ? <Pill tone="success" dot>Master Bot ist auf dem Server · {present.memberCount} Mitglieder</Pill> : <Pill>Master Bot ist nicht auf dem Server</Pill>}
+        {present && !present.leftAt ? <Pill tone="success" dot>QwickDesk-Bot ist auf dem Server · {present.memberCount} Mitglieder</Pill> : <Pill>QwickDesk-Bot ist nicht auf dem Server</Pill>}
         {present?.tenantReadyAt ? <Pill tone="success">Eigene Datenbank bereit</Pill> : present?.tenantRequestedAt && !present.tenantError ? <Pill tone="warning" dot>Datenbank wird eingerichtet</Pill> : null}
       </div>
       {present?.tenantError && (
@@ -50,7 +56,8 @@ export default async function ServerSettingsPage({ params }: PageProps<"/servers
         <div className="mb-6"><ManageButton guildId={guildId} size="default" label="Diesen Server verwalten" /></div>
       )}
 
-      <CustomBotPanel
+      {admin && <CustomBotFeatureToggle enabled={features.customBot} />}
+      {!showCustomBot ? <CustomBotWip invite={present && !present.leftAt ? null : clientId ? inviteUrl(clientId, guildId) : null} /> : <CustomBotPanel
         guildId={guildId}
         masterInvite={clientId ? inviteUrl(clientId, guildId) : null}
         bot={bot ? {
@@ -61,7 +68,7 @@ export default async function ServerSettingsPage({ params }: PageProps<"/servers
           lastError: bot.lastError,
           invite: inviteUrl(bot.applicationId, guildId),
         } : null}
-      />
+      />}
 
       <p className="mt-6 text-xs text-muted-foreground">
         Module, Tickets und alle weiteren Einstellungen pro Server folgen im nächsten Umbauschritt.

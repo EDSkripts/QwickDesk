@@ -40,9 +40,9 @@ export function CustomBotPanel({ guildId, bot, masterInvite }: { guildId: string
   const st = bot ? STATUS[bot.status] ?? STATUS.PENDING! : null;
 
   return (
-    <Panel title="Welcher Bot läuft auf diesem Server?" description="Standard ist der Master Bot. Mit einem eigenen Bot erscheint dein Name und dein Logo in Discord.">
+    <Panel title="Welcher Bot läuft auf diesem Server?" description="Standard ist der QwickDesk-Bot. Mit einem eigenen Bot erscheint dein Name und dein Logo in Discord.">
       <div className="grid gap-2 sm:grid-cols-2">
-        {([["master", "Master Bot", "Einfach einladen, sofort startklar."], ["own", "Eigener Bot", "Eigener Name und eigenes Logo."]] as const).map(([k, t, d]) => (
+        {([["master", "QwickDesk-Bot", "Einfach einladen, sofort startklar."], ["own", "Eigener Bot", "Eigener Name und eigenes Logo."]] as const).map(([k, t, d]) => (
           <button key={k} type="button" onClick={() => setMode(k)}
             className={`rounded-xl border p-4 text-left transition ${mode === k ? "mv-accent-glow border-white/40 bg-white/[0.06]" : "border-white/10 hover:border-white/25"}`}>
             <p className="font-medium">{t}</p>
@@ -53,9 +53,9 @@ export function CustomBotPanel({ guildId, bot, masterInvite }: { guildId: string
 
       {mode === "master" && (
         <div className="mt-5 space-y-3 text-sm">
-          {bot && <p className="text-muted-foreground">Für diesen Server ist noch ein eigener Bot hinterlegt. Entferne ihn unten unter „Eigener Bot“, um wieder den Master Bot zu nutzen.</p>}
+          {bot && <p className="text-muted-foreground">Für diesen Server ist noch ein eigener Bot hinterlegt. Entferne ihn unten unter „Eigener Bot“, um wieder den QwickDesk-Bot zu nutzen.</p>}
           {masterInvite
-            ? <Button asChild><a href={masterInvite} target="_blank" rel="noreferrer"><ExternalLink /> Master Bot einladen</a></Button>
+            ? <Button asChild><a href={masterInvite} target="_blank" rel="noreferrer"><ExternalLink /> QwickDesk-Bot einladen</a></Button>
             : <p className="text-xs text-muted-foreground">Einladen-Link fehlt: DISCORD_CLIENT_ID ist nicht gesetzt.</p>}
         </div>
       )}
@@ -111,7 +111,7 @@ export function CustomBotPanel({ guildId, bot, masterInvite }: { guildId: string
             </Button>
             <div className="flex gap-2">
               <ConfirmButton title="Token ersetzen?" description="Der aktuelle Bot wird entfernt; danach kannst du einen neuen Token einfügen." variant="ghost" size="default" pending={pending} onConfirm={() => run(() => removeCustomBot({ guildId }))}>Token ersetzen</ConfirmButton>
-              <ConfirmButton title="Eigenen Bot entfernen?" description="Der Server nutzt danach wieder den Master Bot. Den Bot selbst musst du in Discord vom Server entfernen." size="default" pending={pending} onConfirm={() => run(() => removeCustomBot({ guildId }))}><Trash2 /> Entfernen</ConfirmButton>
+              <ConfirmButton title="Eigenen Bot entfernen?" description="Der Server nutzt danach wieder den QwickDesk-Bot. Den Bot selbst musst du in Discord vom Server entfernen." size="default" pending={pending} onConfirm={() => run(() => removeCustomBot({ guildId }))}><Trash2 /> Entfernen</ConfirmButton>
             </div>
           </div>
         </div>

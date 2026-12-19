@@ -170,7 +170,7 @@ function CategoryFields({ cur, channels, roles }: { cur: Cat | null; channels: C
         <label className="flex items-center gap-3 self-end rounded-lg border px-3 py-2.5 text-sm"><Switch name="blockWhenFull" defaultChecked={cur?.blockWhenFull ?? false} /> Bei Vollauslastung keine neuen Tickets</label>
       </div>
       <FormRow label="Eigene Discord-Kategorie für Ticketkanäle (optional)">
-        <ChannelSelect value={discordCategoryId} onChange={setDcat} channels={channels} kind="category" none="— Standard aus Verbindung & Kanäle —" />
+        <ChannelSelect value={discordCategoryId} onChange={setDcat} channels={channels} kind="category" none="— Standard aus Kanäle & Rollen —" />
         <input type="hidden" name="discordCategoryId" value={discordCategoryId ?? ""} />
       </FormRow>
       <FormRow label="Zusätzliche Rollen mit Zugriff">

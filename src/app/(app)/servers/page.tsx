@@ -31,7 +31,7 @@ export default async function ServersPage() {
   return (
     <div className="mx-auto max-w-5xl">
       <PageHeader
-        kicker="Master Bot"
+        kicker="QwickDesk-Bot"
         title="Meine Server"
         description="Alle Discord-Server, auf denen du „Server verwalten“ oder Administrator bist. Lade den Bot ein oder öffne die Einstellungen."
         actions={discordLinked ? <Button asChild variant="outline"><a href="/api/auth/discord?mode=link">Liste aktualisieren</a></Button> : null}

@@ -2,16 +2,16 @@
 
 import { useState } from "react";
 import { RoleDropdown } from "@/components/common/role-dropdown";
-import { RefreshCw, Trash2, Users } from "lucide-react";
+import { RefreshCw, Users } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
-import { ConfirmButton, FormRow, NativeSelect } from "@/components/common/form";
+import { FormRow, NativeSelect } from "@/components/common/form";
 import { formObject, useAction } from "@/components/common/use-action";
 import { Panel } from "@/components/common/page";
 import { retryOutbox } from "../settings/actions";
 import {
-  refreshGuildCache, removeBotToken, saveDiscordSettings, saveRoleMapping, triggerFullRoleSync,
+  refreshGuildCache, saveDiscordSettings, saveRoleMapping, triggerFullRoleSync,
 } from "./actions";
 
 export type Channel = { id: string; name: string; type: string; parentId: string | null };
@@ -76,24 +76,9 @@ export function DiscordSettingsForm({ s, channels, roles }: { s: Settings; chann
         o.supportRoleIds = fd.getAll("supportRoleIds").map(String).join(",");
         o.teamRoleIds = fd.getAll("teamRoleIds").map(String).join(",");
         o.applicationPingRoleIds = fd.getAll("applicationPingRoleIds").map(String).join(",");
-        run(() => saveDiscordSettings(o as never), { onSuccess: () => { const t = form.querySelector<HTMLInputElement>("#botToken"); if (t) t.value = ""; } });
+        run(() => saveDiscordSettings(o as never));
       }}
     >
-      <Panel title="Verbindung">
-        <div className="grid gap-4 sm:grid-cols-2">
-          <FormRow label="Server-ID (Guild)" htmlFor="guildId"><Input id="guildId" name="guildId" defaultValue={s.guildId ?? ""} inputMode="numeric" /></FormRow>
-          <FormRow label="Application-/Client-ID" htmlFor="clientId"><Input id="clientId" name="clientId" defaultValue={s.clientId ?? ""} inputMode="numeric" /></FormRow>
-          <FormRow
-            label="Bot-Token" htmlFor="botToken" className="sm:col-span-2"
-            hint={s.tokenMasked ? `Gespeichert: ${s.tokenMasked} – leer lassen, um ihn zu behalten. Wird AES-256-GCM-verschlüsselt gespeichert und nie angezeigt.` : s.envToken ? "Aktuell wird DISCORD_BOT_TOKEN aus der Umgebung verwendet." : "Noch kein Token hinterlegt."}
-          >
-            <div className="flex gap-2">
-              <Input id="botToken" name="botToken" type="password" autoComplete="off" placeholder={s.tokenMasked ?? "Token einfügen"} />
-              {s.tokenMasked && <ConfirmButton title="Gespeicherten Token entfernen?" variant="ghost" size="default" pending={pending} onConfirm={() => run(() => removeBotToken({}))}><Trash2 /></ConfirmButton>}
-            </div>
-          </FormRow>
-        </div>
-      </Panel>
       <Panel title="Kanäle" description={channels.length ? "Aus dem Server geladen" : "Bot offline oder Kanäle noch nicht geladen – IDs manuell eintragen."}>
         <div className="grid gap-4 sm:grid-cols-2">
           <ChannelField name="ticketCategoryId" label="Kategorie für Ticketkanäle" value={s.ticketCategoryId} channels={channels} kind="category" />

@@ -26,7 +26,7 @@ export const MODULE_ROUTES: Record<ModuleKey, string> = {
 
 export const CORE_ROUTES = [
   { href: "/bot", label: "Übersicht", icon: "LayoutGrid" },
-  { href: "/bot/general", label: "Verbindung & Kanäle", icon: "Cable" },
+  { href: "/bot/general", label: "Kanäle & Rollen", icon: "Cable" },
   { href: "/bot/tickets", label: "Ticket-Panel", icon: "Ticket" },
   { href: "/bot/roles", label: "Rollen-Synchronisation", icon: "RefreshCcw" },
 ] as const;

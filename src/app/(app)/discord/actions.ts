@@ -5,7 +5,6 @@ import { ActionError, secureAction } from "@/lib/auth/action";
 import { actorOf } from "@/lib/auth/dal";
 import { db } from "@/lib/server/db";
 import { recordEvent } from "@/lib/server/events";
-import { encryptSecret } from "@/lib/server/crypto";
 import { enqueueDiscord } from "@/lib/server/notify";
 
 const snowflake = z.string().trim().regex(/^\d{17,20}$/, "Ungültige Discord-ID (17–20 Ziffern)");
@@ -19,39 +18,27 @@ const CHANNEL_KEYS = ["ticketCategoryId", "ticketLogChannelId", "transcriptChann
 export const saveDiscordSettings = secureAction(
   "bot.configure",
   z.object({
-    guildId: optId, clientId: optId,
-    botToken: z.string().trim().max(200).optional(),
+    // Server-ID, Client-ID und Bot-Token werden bei der Einrichtung gesetzt – nicht mehr über dieses Formular
     ...Object.fromEntries(CHANNEL_KEYS.map((k) => [k, optId])) as Record<(typeof CHANNEL_KEYS)[number], typeof optId>,
     supportRoleIds: idList, teamRoleIds: idList, applicationPingRoleIds: idList,
     notifyTickets: bool, notifyApplications: bool, notifyEvents: bool, notifyTasks: bool, notifyAnnouncements: bool, dmApplicants: bool,
   }),
   async (input, user) => {
-    if (input.botToken && !/^[\w-]{20,}\.[\w-]{4,}\.[\w-]{20,}$/.test(input.botToken)) throw new ActionError("Das sieht nicht nach einem gültigen Bot-Token aus.");
-    const { botToken, ...rest } = input;
-    const data = {
-      ...Object.fromEntries(Object.entries(rest).map(([k, v]) => [k, v === undefined ? null : v])),
-      ...(botToken ? { botTokenEnc: encryptSecret(botToken) } : {}),
-    };
+    const rest = input;
+    const data = Object.fromEntries(Object.entries(rest).map(([k, v]) => [k, v === undefined ? null : v]));
     const before = await db.discordSettings.findUnique({ where: { id: "default" } });
     await db.discordSettings.upsert({ where: { id: "default" }, create: { id: "default", ...data }, update: data });
     const changed = Object.keys(rest).filter((k) => JSON.stringify((before as Record<string, unknown> | null)?.[k] ?? null) !== JSON.stringify((data as Record<string, unknown>)[k] ?? null));
     await recordEvent({
       type: "discord_settings_changed", category: "bot", module: "Discord", actor: actorOf(user), source: "WEB",
-      summary: `Discord-Einstellungen geändert${botToken ? " (Bot-Token erneuert)" : ""}`,
-      fields: [{ name: "Geänderte Felder", value: [...changed, ...(botToken ? ["botToken"] : [])].join(", ").slice(0, 900) || "—" }],
-      // Token wird niemals protokolliert – nur, dass er geändert wurde
-      audit: { action: "update", entityType: "DiscordSettings", newValue: { changed, tokenChanged: !!botToken } },
+      summary: "Discord-Einstellungen geändert",
+      fields: [{ name: "Geänderte Felder", value: changed.join(", ").slice(0, 900) || "—" }],
+      audit: { action: "update", entityType: "DiscordSettings", newValue: { changed } },
     });
     await enqueueDiscord("settings.reload", {}, `settings-reload:${Date.now()}`);
-    return { ok: true, message: botToken ? "Gespeichert – der Bot verwendet den neuen Token nach einem Neustart." : "Discord-Einstellungen gespeichert." };
+    return { ok: true, message: "Discord-Einstellungen gespeichert." };
   },
 );
-
-export const removeBotToken = secureAction("bot.configure", z.object({}), async (_i, user) => {
-  await db.discordSettings.update({ where: { id: "default" }, data: { botTokenEnc: null } });
-  await recordEvent({ type: "discord_token_removed", category: "security", module: "Discord", actor: actorOf(user), source: "WEB", summary: "Gespeicherter Bot-Token entfernt", audit: { action: "delete", entityType: "DiscordSettings" } });
-  return { ok: true, message: "Token entfernt – der Bot nutzt nun DISCORD_BOT_TOKEN aus der Umgebung (falls gesetzt)." };
-});
 
 export const saveTicketCategory = secureAction(
   "bot.configure",

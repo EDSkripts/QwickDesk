@@ -36,7 +36,7 @@ export default async function BotOverviewPage() {
         <Panel className="mb-5" title="Hinweis" description={bot?.lastHeartbeat ? `Letztes Lebenszeichen ${fmtRelative(bot.lastHeartbeat)}` : "Der Bot war noch nie verbunden."}>
           <p className="text-sm text-muted-foreground">
             Einstellungen werden gespeichert und greifen, sobald der Bot läuft. Token, Server-ID und Kanäle legst du unter{" "}
-            <Link href="/bot/general" className="text-brand hover:underline">Verbindung & Kanäle</Link> fest.
+            <Link href="/bot/general" className="text-brand hover:underline">Kanäle & Rollen</Link> fest.
           </p>
         </Panel>
       )}
