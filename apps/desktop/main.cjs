@@ -45,7 +45,8 @@ let unread = 0;
 // ───────────── Autostart (Windows/macOS über das System, Linux über ~/.config/autostart) ─────────────
 const LOGIN_NAME = config.appName; // gleicher Eintrag wie im Installer (HKCU\…\Run „QwickDesk“)
 const linuxAutostartFile = () => path.join(process.env.XDG_CONFIG_HOME || path.join(os.homedir(), ".config"), "autostart", "qwickdesk.desktop");
-const autostartSupported = () => app.isPackaged && !testProfile;
+// Store-Version (MSIX): Windows verwaltet den Autostart selbst (Einstellungen > Apps > Autostart), die App darf ihn nicht setzen
+const autostartSupported = () => app.isPackaged && !testProfile && !process.windowsStore;
 function getAutostart() {
   if (!autostartSupported()) return false;
   if (process.platform === "linux") return fs.existsSync(linuxAutostartFile());

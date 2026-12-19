@@ -2,7 +2,7 @@
   "name": "qwickdesk-desktop",
   "productName": "QwickDesk",
   "version": "1.0.0",
-  "description": "Desktop-App (Windows, macOS, Linux) für das QwickDesk-Dashboard",
+  "description": "QwickDesk – das Dashboard für deine Discord-Community",
   "author": "QwickDesk",
   "private": true,
   "main": "main.cjs",
@@ -11,7 +11,8 @@
     "start": "node sync.cjs && electron .",
     "dist:win": "node sync.cjs && electron-builder --win nsis --x64",
     "dist:mac": "node sync.cjs && electron-builder --mac dmg --universal",
-    "dist:linux": "node sync.cjs && electron-builder --linux AppImage --x64"
+    "dist:linux": "node sync.cjs && electron-builder --linux AppImage --x64",
+    "dist:store": "node sync.cjs && node build-store.cjs"
   },
   "devDependencies": {
     "electron": "45.7.0",
@@ -60,6 +61,21 @@
       "target": "AppImage",
       "syncDesktopName": true,
       "executableName": "qwickdesk"
+    },
+    "appx": {
+      "applicationId": "QwickDesk",
+      "displayName": "QwickDesk",
+      "backgroundColor": "#0b1120",
+      "languages": [
+        "de-DE",
+        "en-US"
+      ],
+      "addAutoLaunchExtension": true,
+      "showNameOnTiles": false,
+      "artifactName": "QwickDesk-${version}-store.${ext}"
+    },
+    "toolsets": {
+      "winCodeSign": "1.0.0"
     }
   },
   "desktopName": "qwickdesk.desktop"
