@@ -1,6 +1,6 @@
 {
   "node": {
-    "003c70c3343fcd9f20db0a5a0f6bf195327b70f502": {
+    "00b6ad047dec4a64636ee133a7c6e0702cb4c14ad7": {
       "workers": {
         "app/(app)/settings/page": {
           "moduleId": 677153,
@@ -10,7 +10,7 @@
       "exportedName": "logoutAction",
       "filename": "src/app/(auth)/actions.ts"
     },
-    "7f7a478c30db3f69e28c9db9e860f9284b9b40555b": {
+    "7fd1cb40264ef8f9d65ced34c96526a149aca18852": {
       "workers": {
         "app/(app)/settings/page": {
           "moduleId": 677153,
@@ -20,7 +20,7 @@
       "exportedName": "markAllNotificationsRead",
       "filename": "src/app/(app)/notifications/actions.ts"
     },
-    "7f59f9a32eeb20c0d259d6d984e75e219729225263": {
+    "7f86a4f27da58d9b0a1fd43da720ae59a59b0ec215": {
       "workers": {
         "app/(app)/settings/page": {
           "moduleId": 677153,
@@ -30,7 +30,7 @@
       "exportedName": "markNotificationRead",
       "filename": "src/app/(app)/notifications/actions.ts"
     },
-    "7fd1a9fe5f1850070a1e7c242bbbed37e633483984": {
+    "7fdc70f5a50f0fe4df50cba06aabae703d19de88cb": {
       "workers": {
         "app/(app)/settings/page": {
           "moduleId": 677153,
@@ -40,7 +40,7 @@
       "exportedName": "leaveServer",
       "filename": "src/app/(app)/servers/actions.ts"
     },
-    "7f7c124d6a382b203198c5130e90ea7b104d22e24a": {
+    "7ff1279aa9baff5145380d2981f957850c50f1e61c": {
       "workers": {
         "app/(app)/settings/page": {
           "moduleId": 677153,
@@ -50,7 +50,7 @@
       "exportedName": "retryReports",
       "filename": "src/app/(app)/settings/actions.ts"
     },
-    "7f628095b6f8c62a41a19a4fd8f908d236c6e22f97": {
+    "7f7393e3128a3999322d0d3d8e4de748387a469d4c": {
       "workers": {
         "app/(app)/settings/page": {
           "moduleId": 677153,
@@ -60,7 +60,7 @@
       "exportedName": "saveGeneral",
       "filename": "src/app/(app)/settings/actions.ts"
     },
-    "7fe93ca174c6d74e423aa5556034610061c4a95d07": {
+    "7f45de77caef8891ba14ee35515557314ef9868181": {
       "workers": {
         "app/(app)/settings/page": {
           "moduleId": 677153,
@@ -70,7 +70,7 @@
       "exportedName": "savePrivacy",
       "filename": "src/app/(app)/settings/actions.ts"
     },
-    "7ff1d3cf9faabcd2e86e47568259f55ae23ca75363": {
+    "7f2c0e486a83e6aac60087cf2339a0708e52f66a14": {
       "workers": {
         "app/(app)/settings/page": {
           "moduleId": 677153,
@@ -80,7 +80,7 @@
       "exportedName": "saveReportCategories",
       "filename": "src/app/(app)/settings/actions.ts"
     },
-    "7f1e1c589b4dcfca5b09ffa7df267f8cb800a407a2": {
+    "7f18b49c64ab00ae11036d4aea65964b4f05328426": {
       "workers": {
         "app/(app)/settings/page": {
           "moduleId": 677153,
@@ -90,7 +90,7 @@
       "exportedName": "saveSecurity",
       "filename": "src/app/(app)/settings/actions.ts"
     },
-    "7f3d9de84f0c0a1cb50a35e060467e2ba1f0ec1d9c": {
+    "7ffa4fed5def0044de39cc2fa53375cae74eb613f8": {
       "workers": {
         "app/(app)/settings/page": {
           "moduleId": 677153,

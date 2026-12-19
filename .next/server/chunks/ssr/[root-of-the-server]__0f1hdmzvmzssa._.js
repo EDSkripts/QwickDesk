@@ -1,3 +1,0 @@
-module.exports=[809361,a=>{"use strict";let b={src:a.i(737769).default,width:180,height:180};a.s(["default",0,b])},821646,a=>{"use strict";let b={src:a.i(525333).default,width:192,height:192};a.s(["default",0,b])},193695,(a,b,c)=>{b.exports=a.x("next/dist/shared/lib/no-fallback-error.external.js",()=>require("next/dist/shared/lib/no-fallback-error.external.js"))},737769,a=>{a.v("/_next/static/media/apple-icon.3uf5llqmp0nn5.png"+(globalThis.NEXT_CLIENT_ASSET_SUFFIX||""))},525333,a=>{a.v("/_next/static/media/icon.0xw7h9n68kp9n.png"+(globalThis.NEXT_CLIENT_ASSET_SUFFIX||""))}];
-
-//# sourceMappingURL=%5Broot-of-the-server%5D__0f1hdmzvmzssa._.js.map

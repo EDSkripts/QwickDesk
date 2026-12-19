@@ -531,6 +531,12 @@
       "namedRegex": "^/notifications(?:/)?$"
     },
     {
+      "page": "/opengraph-image.png",
+      "regex": "^/opengraph\\-image\\.png(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/opengraph\\-image\\.png(?:/)?$"
+    },
+    {
       "page": "/profile",
       "regex": "^/profile(?:/)?$",
       "routeKeys": {},
@@ -613,6 +619,12 @@
       "regex": "^/tickets/templates(?:/)?$",
       "routeKeys": {},
       "namedRegex": "^/tickets/templates(?:/)?$"
+    },
+    {
+      "page": "/twitter-image.png",
+      "regex": "^/twitter\\-image\\.png(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/twitter\\-image\\.png(?:/)?$"
     }
   ],
   "dataRoutes": [],

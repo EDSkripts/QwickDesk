@@ -1,10 +1,12 @@
 var R=require("../../../chunks/ssr/[turbopack]_runtime.js")("server/app/(auth)/forgot-password/page.js")
-R.c("server/chunks/ssr/[root-of-the-server]__0fqw8ffvlyux-._.js")
+R.c("server/chunks/ssr/[root-of-the-server]__0lmnysycshdkt._.js")
 R.c("server/chunks/ssr/node_modules_@opentelemetry_api_build_esm_0kv8jn8854t7-._.js")
-R.c("server/chunks/ssr/node_modules_next_dist_esm_build_templates_app-page_0em66z4eiem5d.js")
+R.c("server/chunks/ssr/node_modules_next_dist_esm_build_templates_app-page_21ayla57m8k2i.js")
 R.c("server/chunks/ssr/node_modules_1wdusod3fyk3s._.js")
 R.c("server/chunks/ssr/node_modules_next_dist_1tvl46c87-b1a._.js")
 R.c("server/chunks/ssr/node_modules_next_dist_16zobm33je3tu._.js")
+R.c("server/chunks/ssr/src_app_twitter-image_alt_txt_mjs_0joszsjzn0f__._.js")
+R.c("server/chunks/ssr/src_app_opengraph-image_alt_txt_mjs_0cl2bkohrdiez._.js")
 R.c("server/chunks/ssr/[root-of-the-server]__1i9r59yk4i69p._.js")
 R.c("server/chunks/ssr/[root-of-the-server]__0y5kk5x6l7-63._.js")
 R.c("server/chunks/ssr/node_modules_next_dist_client_components_builtin_not-found_1vvgosrc2w28f.js")
@@ -25,5 +27,5 @@ R.c("server/chunks/ssr/node_modules_next_dist_compiled_@edge-runtime_cookies_ind
 R.c("server/chunks/ssr/[root-of-the-server]__0l68a2tea8_hk._.js")
 R.c("server/chunks/ssr/node_modules_next_dist_1bcx5aqeryntu._.js")
 R.c("server/chunks/ssr/node_modules_next_dist_18w-41p3v7s3q._.js")
-R.m(138454)
-module.exports=R.m(138454).exports
+R.m(786271)
+module.exports=R.m(786271).exports

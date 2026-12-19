@@ -1,6 +1,6 @@
 {
   "node": {
-    "003c70c3343fcd9f20db0a5a0f6bf195327b70f502": {
+    "00b6ad047dec4a64636ee133a7c6e0702cb4c14ad7": {
       "workers": {
         "app/(app)/bot/general/page": {
           "moduleId": 813644,
@@ -10,7 +10,7 @@
       "exportedName": "logoutAction",
       "filename": "src/app/(auth)/actions.ts"
     },
-    "7f7a478c30db3f69e28c9db9e860f9284b9b40555b": {
+    "7fd1cb40264ef8f9d65ced34c96526a149aca18852": {
       "workers": {
         "app/(app)/bot/general/page": {
           "moduleId": 813644,
@@ -20,7 +20,7 @@
       "exportedName": "markAllNotificationsRead",
       "filename": "src/app/(app)/notifications/actions.ts"
     },
-    "7f59f9a32eeb20c0d259d6d984e75e219729225263": {
+    "7f86a4f27da58d9b0a1fd43da720ae59a59b0ec215": {
       "workers": {
         "app/(app)/bot/general/page": {
           "moduleId": 813644,
@@ -30,7 +30,7 @@
       "exportedName": "markNotificationRead",
       "filename": "src/app/(app)/notifications/actions.ts"
     },
-    "7fd1a9fe5f1850070a1e7c242bbbed37e633483984": {
+    "7fdc70f5a50f0fe4df50cba06aabae703d19de88cb": {
       "workers": {
         "app/(app)/bot/general/page": {
           "moduleId": 813644,
@@ -40,7 +40,7 @@
       "exportedName": "leaveServer",
       "filename": "src/app/(app)/servers/actions.ts"
     },
-    "7fdaed61d710bbd6a2471dfd0094d51fad06c0fe80": {
+    "7fb1b700f131191dfc5488937a0e189b3af240f311": {
       "workers": {
         "app/(app)/bot/general/page": {
           "moduleId": 813644,
@@ -50,7 +50,7 @@
       "exportedName": "retryOutbox",
       "filename": "src/app/(app)/settings/actions.ts"
     },
-    "7fefcd4992a890a736742a0b942edd171ccc2b2bb8": {
+    "7fcd845c14e0404babdae6b4ea1872c8546b255406": {
       "workers": {
         "app/(app)/bot/general/page": {
           "moduleId": 813644,
@@ -60,17 +60,7 @@
       "exportedName": "refreshGuildCache",
       "filename": "src/app/(app)/discord/actions.ts"
     },
-    "7ff208640fa74cf5daf45453b7673c6e86d263c55c": {
-      "workers": {
-        "app/(app)/bot/general/page": {
-          "moduleId": 813644,
-          "async": true
-        }
-      },
-      "exportedName": "removeBotToken",
-      "filename": "src/app/(app)/discord/actions.ts"
-    },
-    "7fa6245c25aae7d2026f9e98b2702ab0bc50f17204": {
+    "7fc2acecb692462c0e45b93ff823f9171ee62ed4ca": {
       "workers": {
         "app/(app)/bot/general/page": {
           "moduleId": 813644,
@@ -80,7 +70,7 @@
       "exportedName": "saveDiscordSettings",
       "filename": "src/app/(app)/discord/actions.ts"
     },
-    "7ff29b81fbc1e9ba2497e8246af731d7e7be43832f": {
+    "7fdd62e6a77db1829de60eb8a60dcb62296d76db63": {
       "workers": {
         "app/(app)/bot/general/page": {
           "moduleId": 813644,
@@ -90,7 +80,7 @@
       "exportedName": "saveRoleMapping",
       "filename": "src/app/(app)/discord/actions.ts"
     },
-    "7f0a821631dae944128515ac80a4acddd4b80c3ead": {
+    "7f3c941b95af3751229ab9629226e2cd0d97b1b235": {
       "workers": {
         "app/(app)/bot/general/page": {
           "moduleId": 813644,

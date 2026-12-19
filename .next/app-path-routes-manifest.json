@@ -92,6 +92,8 @@
   "/icon.png/route": "/icon.png",
   "/install/page": "/install",
   "/manifest.webmanifest/route": "/manifest.webmanifest",
+  "/opengraph-image.png/route": "/opengraph-image.png",
   "/page": "/",
-  "/status/page": "/status"
+  "/status/page": "/status",
+  "/twitter-image.png/route": "/twitter-image.png"
 }

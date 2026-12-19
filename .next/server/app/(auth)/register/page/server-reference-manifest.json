@@ -1,6 +1,6 @@
 {
   "node": {
-    "60fa3bdc6d95d87faa30a03c0f79baada3e861bb72": {
+    "609e73e556d2630649a2fe0dab0c28c7940c8b4402": {
       "workers": {
         "app/(auth)/register/page": {
           "moduleId": 109976,
