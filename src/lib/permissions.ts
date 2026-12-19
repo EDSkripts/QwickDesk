@@ -47,6 +47,8 @@ export const PERMISSIONS = {
   "bot.configure": { label: "Bot-Einstellungen & Module verwalten", group: "Discord" },
   "bot.moderate": { label: "Moderationsfälle ansehen & bearbeiten", group: "Discord" },
 
+  "platform.manage": { label: "QwickDesk-Team: alle Server sehen & Bereiche freischalten", group: "Plattform" },
+
   "audit.view": { label: "Audit-Log ansehen", group: "System" },
   "settings.manage": { label: "Einstellungen bearbeiten", group: "System" },
 } as const;

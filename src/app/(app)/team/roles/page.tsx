@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { requirePermission } from "@/lib/auth/dal";
-import { db } from "@/lib/server/db";
+import { currentTenant, db } from "@/lib/server/db";
 import { PageHeader } from "@/components/common/page";
 import { PERMISSIONS, OWNER_POSITION, can, type PermissionKey } from "@/lib/permissions";
 import { RolesManager } from "./roles-client";
@@ -15,7 +15,10 @@ export default async function RolesPage() {
   });
 
   const groups = new Map<string, { key: PermissionKey; label: string }[]>();
+  // Team-Rechte von QwickDesk gibt es nur in der Hauptverwaltung, nicht in den Rollen eines Servers
+  const inServer = !!currentTenant();
   for (const [key, p] of Object.entries(PERMISSIONS)) {
+    if (inServer && p.group === "Plattform") continue;
     const list = groups.get(p.group) ?? [];
     list.push({ key: key as PermissionKey, label: p.label });
     groups.set(p.group, list);

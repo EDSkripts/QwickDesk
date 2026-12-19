@@ -2,6 +2,7 @@ import { requireUser } from "@/lib/auth/dal";
 import { NAVIGATION } from "@/lib/navigation";
 import { canAny } from "@/lib/permissions";
 import { getNavBadges } from "@/lib/server/badges";
+import { isPlatformAdmin } from "@/lib/server/features";
 import { db } from "@/lib/server/db";
 import { Header } from "@/components/shell/header";
 import { LiveRefresh } from "@/components/shell/live-refresh";
@@ -14,9 +15,10 @@ import { guildIconUrl } from "@/lib/discord-guilds";
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
   const user = await requireUser();
 
+  const platform = await isPlatformAdmin(user.id);
   const sections = NAVIGATION.map((s) => ({
     ...s,
-    items: s.items.filter((i) => !i.perm || canAny(user.access, Array.isArray(i.perm) ? i.perm : [i.perm])),
+    items: s.items.filter((i) => (i.platform ? platform : !i.perm || canAny(user.access, Array.isArray(i.perm) ? i.perm : [i.perm]))),
   })).filter((s) => s.items.length > 0);
 
   const [badges, notifications] = await Promise.all([

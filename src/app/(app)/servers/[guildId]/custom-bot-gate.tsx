@@ -3,9 +3,7 @@
 import { Bot, ExternalLink, Lock } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Panel } from "@/components/common/page";
-import { Switch } from "@/components/ui/switch";
-import { useAction } from "@/components/common/use-action";
-import { setCustomBotFeature } from "../actions";
+import Link from "next/link";
 
 /** Hinweis für alle, solange „Eigener Bot“ noch in Arbeit ist. */
 export function CustomBotWip({ invite }: { invite: string | null }) {
@@ -47,31 +45,18 @@ export function CustomBotWip({ invite }: { invite: string | null }) {
   );
 }
 
-/** Nur für den Plattform-Admin: Funktion für alle freischalten oder sperren. */
-export function CustomBotFeatureToggle({ enabled }: { enabled: boolean }) {
-  const { run, pending } = useAction();
+/** Nur für das QwickDesk-Team: Hinweis, ob der Server freigeschaltet ist, mit Link zur Team-Verwaltung. */
+export function CustomBotTeamHint({ guildId, unlocked }: { guildId: string; unlocked: boolean }) {
   return (
     <div className="mb-4 flex items-center gap-3 rounded-xl border border-[#5b9cff]/30 bg-[#5b9cff]/[0.06] p-4 text-sm">
       <Lock className="size-4 shrink-0 text-[#8db8ff]" />
       <div className="min-w-0 flex-1">
-        <p className="font-medium">
-          Admin: „Eigener Bot“{" "}
-          {enabled
-            ? "ist für alle freigeschaltet"
-            : "ist noch gesperrt (In Arbeit)"}
-        </p>
+        <p className="font-medium">Team: „Eigener Bot“ ist für diesen Server {unlocked ? "freigeschaltet" : "noch gesperrt"}</p>
         <p className="text-xs text-muted-foreground">
-          {enabled
-            ? "Alle Server-Verwalter können einen eigenen Bot hinterlegen."
-            : "Nur du siehst und nutzt die Funktion zum Testen. Alle anderen sehen „In Arbeit“."}
+          {unlocked ? "Die Verwalter dieses Servers sehen und nutzen die Funktion." : "Du siehst die Funktion nur als Team-Mitglied. Die Verwalter sehen „In Arbeit“."}
         </p>
       </div>
-      <Switch
-        checked={enabled}
-        disabled={pending}
-        aria-label="Eigener Bot für alle freischalten"
-        onCheckedChange={(v) => run(() => setCustomBotFeature({ enabled: v }))}
-      />
+      <Button asChild size="sm" variant="outline"><Link href={`/platform/servers?q=${guildId}`}>In der Team-Verwaltung ändern</Link></Button>
     </div>
   );
 }

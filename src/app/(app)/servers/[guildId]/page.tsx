@@ -7,8 +7,8 @@ import { mainDb as db } from "@/lib/server/db";
 import { botAvatarUrl, guildIconUrl, inviteUrl, managedGuild } from "@/lib/server/guilds";
 import { Pill } from "@/components/common/page";
 import { CustomBotPanel } from "./custom-bot";
-import { CustomBotFeatureToggle, CustomBotWip } from "./custom-bot-gate";
-import { getFeatures, isPlatformAdmin } from "@/lib/server/features";
+import { CustomBotTeamHint, CustomBotWip } from "./custom-bot-gate";
+import { hasGuildFeature, isPlatformAdmin } from "@/lib/server/features";
 import { ManageButton } from "../manage-button";
 import { RetrySetup } from "./retry-setup";
 
@@ -19,14 +19,14 @@ export default async function ServerSettingsPage({ params }: PageProps<"/servers
   const user = await requireUser();
   const g = await managedGuild(user.id, guildId);
   if (!g) notFound();
-  const [present, bot, features, admin] = await Promise.all([
+  const [present, bot, unlocked, admin] = await Promise.all([
     db.guild.findUnique({ where: { id: guildId }, select: { memberCount: true, leftAt: true, tenantRequestedAt: true, tenantReadyAt: true, tenantError: true } }),
     db.customBot.findUnique({ where: { guildId } }),
-    getFeatures(),
+    hasGuildFeature(guildId, "customBot"),
     isPlatformAdmin(user.id),
   ]);
-  // „Eigener Bot“ ist noch in Arbeit: sichtbar nur, wenn freigeschaltet, für den Admin oder wenn schon einer hinterlegt ist
-  const showCustomBot = features.customBot || admin || !!bot;
+  // „Eigener Bot“ ist noch in Arbeit: sichtbar, wenn für diesen Server freigeschaltet, für das QwickDesk-Team oder wenn schon einer hinterlegt ist
+  const showCustomBot = unlocked || admin || !!bot;
   const clientId = process.env.DISCORD_CLIENT_ID;
   const icon = guildIconUrl(guildId, g.iconHash, 256);
 
@@ -56,7 +56,7 @@ export default async function ServerSettingsPage({ params }: PageProps<"/servers
         <div className="mb-6"><ManageButton guildId={guildId} size="default" label="Diesen Server verwalten" /></div>
       )}
 
-      {admin && <CustomBotFeatureToggle enabled={features.customBot} />}
+      {admin && <CustomBotTeamHint guildId={guildId} unlocked={unlocked} />}
       {!showCustomBot ? <CustomBotWip invite={present && !present.leftAt ? null : clientId ? inviteUrl(clientId, guildId) : null} /> : <CustomBotPanel
         guildId={guildId}
         masterInvite={clientId ? inviteUrl(clientId, guildId) : null}

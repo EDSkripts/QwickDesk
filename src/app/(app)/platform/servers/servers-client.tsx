@@ -1,0 +1,128 @@
+"use client";
+
+import { useMemo, useState } from "react";
+import Link from "next/link";
+import { Bot, Database, Search, Server, Settings2, Users } from "lucide-react";
+import { Input } from "@/components/ui/input";
+import { Switch } from "@/components/ui/switch";
+import { EmptyState, Panel, Pill, StatCard } from "@/components/common/page";
+import { useAction } from "@/components/common/use-action";
+import { fmtDate } from "@/lib/format";
+import { GUILD_FEATURES, GUILD_FEATURE_KEYS, type GuildFeatureKey, type GuildFeatures } from "@/lib/platform-features";
+import { setServerFeature } from "./actions";
+
+export type ServerRow = {
+  id: string; name: string; icon: string | null; members: number; joinedAt: string; botPresent: boolean;
+  tenant: "ready" | "pending" | "error" | "none"; owner: string | null; managers: number;
+  customBot: { name: string; status: string } | null; features: GuildFeatures;
+};
+
+const TENANT: Record<ServerRow["tenant"], { label: string; tone: "success" | "warning" | "danger" | "neutral" }> = {
+  ready: { label: "Datenbank bereit", tone: "success" },
+  pending: { label: "Wird eingerichtet", tone: "warning" },
+  error: { label: "Einrichtung fehlgeschlagen", tone: "danger" },
+  none: { label: "Noch nicht verwaltet", tone: "neutral" },
+};
+
+type Filter = "all" | "active" | "left" | "unlocked";
+const FILTERS: [Filter, string][] = [["all", "Alle"], ["active", "Bot auf dem Server"], ["left", "Bot entfernt"], ["unlocked", "Mit Freischaltung"]];
+
+export function ServersOverview({ rows, initialQuery }: { rows: ServerRow[]; initialQuery: string }) {
+  const [query, setQuery] = useState(initialQuery);
+  const [filter, setFilter] = useState<Filter>("all");
+
+  const visible = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    return rows.filter((r) => {
+      if (filter === "active" && !r.botPresent) return false;
+      if (filter === "left" && r.botPresent) return false;
+      if (filter === "unlocked" && !Object.keys(r.features).length) return false;
+      return !q || r.name.toLowerCase().includes(q) || r.id.includes(q) || (r.owner ?? "").toLowerCase().includes(q);
+    });
+  }, [rows, query, filter]);
+
+  const active = rows.filter((r) => r.botPresent).length;
+  return (
+    <div className="space-y-5">
+      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+        <StatCard label="Server gesamt" value={rows.length} icon={Server} />
+        <StatCard label="Bot auf dem Server" value={active} icon={Bot} />
+        <StatCard label="Mit eigener Datenbank" value={rows.filter((r) => r.tenant === "ready").length} icon={Database} />
+        <StatCard label="Mitglieder gesamt" value={rows.reduce((n, r) => n + r.members, 0).toLocaleString("de-DE")} icon={Users} />
+      </div>
+
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
+        <div className="relative flex-1">
+          <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
+          <Input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Server, ID oder Besitzer suchen" className="pl-9" aria-label="Server suchen" />
+        </div>
+        <div className="flex flex-wrap gap-1.5">
+          {FILTERS.map(([k, label]) => (
+            <button
+              key={k}
+              type="button"
+              onClick={() => setFilter(k)}
+              className={`rounded-full border px-3 py-1.5 text-xs transition-colors ${filter === k ? "border-white/30 bg-white/10 text-foreground" : "border-white/10 text-muted-foreground hover:text-foreground"}`}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      {visible.length === 0 ? (
+        <EmptyState icon={Server} title={rows.length ? "Kein Server gefunden" : "Noch keine Server"} description={rows.length ? "Passe die Suche oder den Filter an." : "Sobald der QwickDesk-Bot auf einen Server eingeladen wird, erscheint er hier."} />
+      ) : (
+        <div className="space-y-3">{visible.map((r) => <ServerCard key={r.id} row={r} />)}</div>
+      )}
+    </div>
+  );
+}
+
+function ServerCard({ row: r }: { row: ServerRow }) {
+  const t = TENANT[r.tenant];
+  return (
+    <Panel>
+      <div className="flex flex-col gap-4 lg:flex-row lg:items-start">
+        <div className="flex min-w-0 flex-1 items-start gap-3">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          {r.icon ? <img src={r.icon} alt="" className="size-12 shrink-0 rounded-xl" /> : <div className="grid size-12 shrink-0 place-items-center rounded-xl bg-white/[0.06] text-sm font-medium">{r.name.slice(0, 2).toUpperCase()}</div>}
+          <div className="min-w-0">
+            <p className="truncate text-[15px] font-medium">{r.name}</p>
+            <p className="mt-0.5 text-xs text-muted-foreground">
+              ID {r.id} · {r.members.toLocaleString("de-DE")} Mitglieder · seit {fmtDate(r.joinedAt)}
+            </p>
+            <p className="mt-0.5 text-xs text-muted-foreground">
+              {r.owner ? `Besitzer: ${r.owner}` : "Besitzer noch nicht angemeldet"}{r.managers ? ` · ${r.managers} ${r.managers === 1 ? "Verwalter" : "Verwalter"} im Dashboard` : ""}
+            </p>
+            <div className="mt-2 flex flex-wrap gap-1.5">
+              <Pill tone={r.botPresent ? "success" : "danger"} dot>{r.botPresent ? "Bot auf dem Server" : "Bot entfernt"}</Pill>
+              <Pill tone={t.tone}>{t.label}</Pill>
+              {r.customBot && <Pill tone={r.customBot.status === "ONLINE" ? "success" : r.customBot.status === "ERROR" ? "danger" : "warning"}>Eigener Bot: {r.customBot.name}</Pill>}
+            </div>
+          </div>
+        </div>
+
+        <div className="w-full shrink-0 space-y-2 lg:w-80">
+          <p className="flex items-center gap-1.5 text-xs font-medium text-muted-foreground"><Settings2 className="size-3.5" /> Freigeschaltete Bereiche</p>
+          {GUILD_FEATURE_KEYS.map((k) => <FeatureSwitch key={k} guildId={r.id} feature={k} enabled={!!r.features[k]} />)}
+          <Link href={`/servers/${r.id}`} className="inline-block pt-1 text-xs text-muted-foreground hover:text-foreground">Server-Seite öffnen →</Link>
+        </div>
+      </div>
+    </Panel>
+  );
+}
+
+function FeatureSwitch({ guildId, feature, enabled }: { guildId: string; feature: GuildFeatureKey; enabled: boolean }) {
+  const { run, pending } = useAction();
+  const f = GUILD_FEATURES[feature];
+  return (
+    <label className="flex items-center gap-3 rounded-lg border border-white/10 bg-white/[0.02] px-3 py-2">
+      <span className="min-w-0 flex-1">
+        <span className="block text-sm">{f.label}</span>
+        <span className="block text-xs text-muted-foreground">{f.description}</span>
+      </span>
+      <Switch checked={enabled} disabled={pending} aria-label={`${f.label} für diesen Server freischalten`} onCheckedChange={(v) => run(() => setServerFeature({ guildId, feature, enabled: v }))} />
+    </label>
+  );
+}

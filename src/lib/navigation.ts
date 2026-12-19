@@ -1,6 +1,7 @@
 import type { PermissionKey } from "./permissions";
 
-export type NavItem = { label: string; href: string; icon: string; perm?: PermissionKey | PermissionKey[]; badge?: string };
+/** platform: nur für das QwickDesk-Team (Rolle in der Hauptverwaltung mit „platform.manage“) */
+export type NavItem = { label: string; href: string; icon: string; perm?: PermissionKey | PermissionKey[]; badge?: string; platform?: boolean };
 export type NavSection = { title: string; items: NavItem[] };
 
 /** Sidebar-Struktur. Einträge werden serverseitig nach Berechtigungen gefiltert. */
@@ -76,6 +77,10 @@ export const NAVIGATION: NavSection[] = [
       { label: "Moderation", href: "/moderation", icon: "Gavel", perm: "bot.moderate" },
       { label: "Discord-Protokolle", href: "/discord/logs", icon: "ScrollText", perm: "discord.view" },
     ],
+  },
+  {
+    title: "QwickDesk-Team",
+    items: [{ label: "Alle Server", href: "/platform/servers", icon: "Globe", platform: true }],
   },
   {
     title: "System",

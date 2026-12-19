@@ -1462,6 +1462,8 @@ model Guild {
   tenantRequestedAt DateTime?
   tenantReadyAt     DateTime?
   tenantError       String?   @db.Text
+  /// Vom QwickDesk-Team freigeschaltete Bereiche, z. B. { "customBot": true }
+  features    Json?
   updatedAt   DateTime  @updatedAt
 
   @@index([leftAt])
