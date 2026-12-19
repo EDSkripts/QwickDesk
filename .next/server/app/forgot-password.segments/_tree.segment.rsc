@@ -10,4 +10,4 @@
 3:[["children",{"s":"__PAGE__","h":160}]]
 2:[["children",{"s":"forgot-password","h":96,"c":"$Q3"}]]
 1:[["children",{"s":"(auth)","h":96,"c":"$Q2"}]]
-0:{"b":"wxCGdkj48Ns90b9D7JgYB","t":{"t":{"s":"","h":80,"c":"$Q1"}}}
+0:{"b":"A1qBquwKrl6ARiimszPD4","t":{"t":{"s":"","h":80,"c":"$Q1"}}}

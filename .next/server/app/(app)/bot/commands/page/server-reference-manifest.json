@@ -1,6 +1,6 @@
 {
   "node": {
-    "00a90a8b28df43e674c4a17c7e67e833296579605d": {
+    "00b498d8251eef038821b59fd0c5fc3d8d9f407405": {
       "workers": {
         "app/(app)/bot/commands/page": {
           "moduleId": 50151,
@@ -10,7 +10,7 @@
       "exportedName": "logoutAction",
       "filename": "src/app/(auth)/actions.ts"
     },
-    "7f7328f45462751b5c1c4e35208ce94edc676aed9d": {
+    "7f1bcecca500e1c069200a42ca15c7f3ef0917aaac": {
       "workers": {
         "app/(app)/bot/commands/page": {
           "moduleId": 50151,
@@ -20,7 +20,7 @@
       "exportedName": "markAllNotificationsRead",
       "filename": "src/app/(app)/notifications/actions.ts"
     },
-    "7f2a80328a7e0045f81ef6360303d68f4e22086283": {
+    "7f213e6ebb8f6115825a9f234bfb1e6d1a4a03aa36": {
       "workers": {
         "app/(app)/bot/commands/page": {
           "moduleId": 50151,
@@ -30,7 +30,7 @@
       "exportedName": "markNotificationRead",
       "filename": "src/app/(app)/notifications/actions.ts"
     },
-    "7f56e5c46ad555e039ba08bd6fa575fcb87a70f313": {
+    "7fd1ea306c2d6beef13c2b2e554826b8dfaef3a66a": {
       "workers": {
         "app/(app)/bot/commands/page": {
           "moduleId": 50151,
@@ -40,7 +40,7 @@
       "exportedName": "leaveServer",
       "filename": "src/app/(app)/servers/actions.ts"
     },
-    "7fe141e7e5a56aef93cbdcf4f1340a93636db28b93": {
+    "7febdd101373bc080e848d6e73c2fbd017122f4ac4": {
       "workers": {
         "app/(app)/bot/commands/page": {
           "moduleId": 50151,
@@ -50,7 +50,7 @@
       "exportedName": "deleteAsset",
       "filename": "src/app/(app)/bot/actions.ts"
     },
-    "7f09a08c5f54f886ad580dd46a2ba7fdf1308b76a4": {
+    "7f8f7337c15a5ef16d14806c7060c446f52cf11cd5": {
       "workers": {
         "app/(app)/bot/commands/page": {
           "moduleId": 50151,
@@ -60,7 +60,7 @@
       "exportedName": "publishModule",
       "filename": "src/app/(app)/bot/actions.ts"
     },
-    "7fa4604ce47654010cd012020bc49471178e568166": {
+    "7ff1faf08f2809203f7ef6925e078fe5622d6a9551": {
       "workers": {
         "app/(app)/bot/commands/page": {
           "moduleId": 50151,
@@ -70,7 +70,7 @@
       "exportedName": "saveModuleConfig",
       "filename": "src/app/(app)/bot/actions.ts"
     },
-    "7fae18ae5714bc8dac2ef64369b8b6f2b66eef5a0b": {
+    "7ffd5f24ffde0ae0528030fe21e9bda10a5524629b": {
       "workers": {
         "app/(app)/bot/commands/page": {
           "moduleId": 50151,
@@ -80,7 +80,7 @@
       "exportedName": "syncGuildNow",
       "filename": "src/app/(app)/bot/actions.ts"
     },
-    "7fd5694bac327fe063b8d30a1ab1b1d80a30fe13f4": {
+    "7fe4f23f1bd739730baa44e65381624194213ef069": {
       "workers": {
         "app/(app)/bot/commands/page": {
           "moduleId": 50151,
@@ -90,7 +90,7 @@
       "exportedName": "toggleModule",
       "filename": "src/app/(app)/bot/actions.ts"
     },
-    "7f2c349ffdf70c1e73b09a38f24509f07cb4bff651": {
+    "7f7e5587fb83a3bcb6e6665d6bfe80875163d600e0": {
       "workers": {
         "app/(app)/bot/commands/page": {
           "moduleId": 50151,
@@ -100,7 +100,7 @@
       "exportedName": "deleteCustomCommand",
       "filename": "src/app/(app)/bot/commands/actions.ts"
     },
-    "7f2a6aebc0ab6f47dc2eeb1ab7e2d2e41b32681ba8": {
+    "7fa51631133b5ae8e6ec8c3af1396d6a625d5459f1": {
       "workers": {
         "app/(app)/bot/commands/page": {
           "moduleId": 50151,
