@@ -1,6 +1,6 @@
 {
   "node": {
-    "0039afae5ea273a544376d306359a63b4f18016bef": {
+    "00148a071395d299c851f7693e1c8071d98c2151f3": {
       "workers": {
         "app/(app)/announcements/page": {
           "moduleId": 933687,
@@ -10,7 +10,7 @@
       "exportedName": "logoutAction",
       "filename": "src/app/(auth)/actions.ts"
     },
-    "7fa74f4d118cdaecbb889ad387e3b486626d56429e": {
+    "7f495f16598e995c3679ab8f62178d172da5a05d63": {
       "workers": {
         "app/(app)/announcements/page": {
           "moduleId": 933687,
@@ -20,7 +20,7 @@
       "exportedName": "markAllNotificationsRead",
       "filename": "src/app/(app)/notifications/actions.ts"
     },
-    "7ffae4f2e0097831dd607a9499cb151c9252922c2c": {
+    "7f6c08c80881a7edd1f108a233b144607bb661716d": {
       "workers": {
         "app/(app)/announcements/page": {
           "moduleId": 933687,
@@ -30,7 +30,7 @@
       "exportedName": "markNotificationRead",
       "filename": "src/app/(app)/notifications/actions.ts"
     },
-    "7fbbd9dfd9769f5c1701d845494a2dacf926b29e23": {
+    "7fb35663cfdbf5973594caa35d2b5099734ab468d5": {
       "workers": {
         "app/(app)/announcements/page": {
           "moduleId": 933687,
@@ -40,7 +40,7 @@
       "exportedName": "leaveServer",
       "filename": "src/app/(app)/servers/actions.ts"
     },
-    "7f16a285af9919c9236ed217cede54cdebbccf4f0e": {
+    "7fdbbfc6278600a6ee5763cf55b45808378a1e466c": {
       "workers": {
         "app/(app)/announcements/page": {
           "moduleId": 933687,
@@ -50,7 +50,7 @@
       "exportedName": "deleteAnnouncement",
       "filename": "src/app/(app)/announcements/actions.ts"
     },
-    "7f52beba12cdfb06f26eb4e0a3e5a0cd88a513e600": {
+    "7fb135b61c71a08e5c0214b7b56901b4b1ae617641": {
       "workers": {
         "app/(app)/announcements/page": {
           "moduleId": 933687,
@@ -60,7 +60,7 @@
       "exportedName": "markAnnouncementRead",
       "filename": "src/app/(app)/announcements/actions.ts"
     },
-    "7f860f8c29f63b11a3f7d04b8985f994551b9f0478": {
+    "7fd832b772d8820fd663bc6e972b6405e544c91318": {
       "workers": {
         "app/(app)/announcements/page": {
           "moduleId": 933687,

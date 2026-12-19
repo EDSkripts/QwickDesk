@@ -1,6 +1,6 @@
 {
   "node": {
-    "0039afae5ea273a544376d306359a63b4f18016bef": {
+    "00148a071395d299c851f7693e1c8071d98c2151f3": {
       "workers": {
         "app/(app)/bot/ai/page": {
           "moduleId": 726862,
@@ -10,7 +10,7 @@
       "exportedName": "logoutAction",
       "filename": "src/app/(auth)/actions.ts"
     },
-    "7fa74f4d118cdaecbb889ad387e3b486626d56429e": {
+    "7f495f16598e995c3679ab8f62178d172da5a05d63": {
       "workers": {
         "app/(app)/bot/ai/page": {
           "moduleId": 726862,
@@ -20,7 +20,7 @@
       "exportedName": "markAllNotificationsRead",
       "filename": "src/app/(app)/notifications/actions.ts"
     },
-    "7ffae4f2e0097831dd607a9499cb151c9252922c2c": {
+    "7f6c08c80881a7edd1f108a233b144607bb661716d": {
       "workers": {
         "app/(app)/bot/ai/page": {
           "moduleId": 726862,
@@ -30,7 +30,7 @@
       "exportedName": "markNotificationRead",
       "filename": "src/app/(app)/notifications/actions.ts"
     },
-    "7fbbd9dfd9769f5c1701d845494a2dacf926b29e23": {
+    "7fb35663cfdbf5973594caa35d2b5099734ab468d5": {
       "workers": {
         "app/(app)/bot/ai/page": {
           "moduleId": 726862,
@@ -40,7 +40,7 @@
       "exportedName": "leaveServer",
       "filename": "src/app/(app)/servers/actions.ts"
     },
-    "7f9a5113af34721f40ee9b20e79c2b475f0b99eeaf": {
+    "7fdd0da64cd26445d66cd6d3fc57ef584a76bd653e": {
       "workers": {
         "app/(app)/bot/ai/page": {
           "moduleId": 726862,
@@ -50,7 +50,7 @@
       "exportedName": "deleteAsset",
       "filename": "src/app/(app)/bot/actions.ts"
     },
-    "7fbb6e79366db00ed89231dac257b72dac2c83dd75": {
+    "7f536886c471bbec0360cb1e1d42935b65b353eaea": {
       "workers": {
         "app/(app)/bot/ai/page": {
           "moduleId": 726862,
@@ -60,7 +60,7 @@
       "exportedName": "publishModule",
       "filename": "src/app/(app)/bot/actions.ts"
     },
-    "7f702061b1c9bbcf0ba6c9f10e72d2c321844fb226": {
+    "7fbc1d1ef5f36a94beae0a412433595b68fa510468": {
       "workers": {
         "app/(app)/bot/ai/page": {
           "moduleId": 726862,
@@ -70,7 +70,7 @@
       "exportedName": "saveModuleConfig",
       "filename": "src/app/(app)/bot/actions.ts"
     },
-    "7fdea45e5c3862e78d5431ebbf09fca40400d7236b": {
+    "7f162bcf358fb8c790bc73a30e26045df22427ec52": {
       "workers": {
         "app/(app)/bot/ai/page": {
           "moduleId": 726862,
@@ -80,7 +80,7 @@
       "exportedName": "syncGuildNow",
       "filename": "src/app/(app)/bot/actions.ts"
     },
-    "7f419dfaee2d7616e5317a8cf204e6d21b703ed78b": {
+    "7f11c61e6b68d7347a6ca4b9f82a778b85a4d730e8": {
       "workers": {
         "app/(app)/bot/ai/page": {
           "moduleId": 726862,
@@ -90,7 +90,7 @@
       "exportedName": "toggleModule",
       "filename": "src/app/(app)/bot/actions.ts"
     },
-    "7f4a6b8434117a94f22a3a8763fed29ed9e3a14777": {
+    "7fc527923d04352b95d4a214661c6a2977e31a3622": {
       "workers": {
         "app/(app)/bot/ai/page": {
           "moduleId": 726862,
@@ -100,7 +100,7 @@
       "exportedName": "deleteAiKey",
       "filename": "src/app/(app)/bot/ai/actions.ts"
     },
-    "7fa044c0e3845dde74d3d98a6da5e83d20c7f58349": {
+    "7f56c9227d68bae03f7c336dbed5787acf9bd33fdc": {
       "workers": {
         "app/(app)/bot/ai/page": {
           "moduleId": 726862,
@@ -110,7 +110,7 @@
       "exportedName": "deleteKnowledge",
       "filename": "src/app/(app)/bot/ai/actions.ts"
     },
-    "7fb5181630551f014cab9ef2a7ade9dffe626e471b": {
+    "7fed60e1c5651c1a19f18470f9db82e24f0b80d5fb": {
       "workers": {
         "app/(app)/bot/ai/page": {
           "moduleId": 726862,
@@ -120,7 +120,7 @@
       "exportedName": "importKnowledgeUrl",
       "filename": "src/app/(app)/bot/ai/actions.ts"
     },
-    "7f5e318748b8e769347b4677568ed61d2d95ca0495": {
+    "7fd579a827bea54cca52af312b4483e04370e97c9e": {
       "workers": {
         "app/(app)/bot/ai/page": {
           "moduleId": 726862,
@@ -130,7 +130,7 @@
       "exportedName": "refreshKnowledge",
       "filename": "src/app/(app)/bot/ai/actions.ts"
     },
-    "7f866d986f3b4c7ff99a8f3f4ba53aea317e7a078a": {
+    "7f33f5d80e990e82b6c46d07880e6f5699babf7d80": {
       "workers": {
         "app/(app)/bot/ai/page": {
           "moduleId": 726862,
@@ -140,7 +140,7 @@
       "exportedName": "saveAiKey",
       "filename": "src/app/(app)/bot/ai/actions.ts"
     },
-    "7f87c56bbadef93ac61d31824dc1930cbb850dee1c": {
+    "7f1f1e705f85876d342181f4a67526e564e186431b": {
       "workers": {
         "app/(app)/bot/ai/page": {
           "moduleId": 726862,
@@ -150,7 +150,7 @@
       "exportedName": "saveKnowledge",
       "filename": "src/app/(app)/bot/ai/actions.ts"
     },
-    "7fe42726d534c7f175ced70085d2ea57c38c2e36db": {
+    "7fad392a525a468890e70bf50851b66fa5299cb168": {
       "workers": {
         "app/(app)/bot/ai/page": {
           "moduleId": 726862,
@@ -160,7 +160,7 @@
       "exportedName": "testAi",
       "filename": "src/app/(app)/bot/ai/actions.ts"
     },
-    "7f25581114dbc0173380dc8b41f89cd8d30b6732c9": {
+    "7f07a7203125e84267706ee7582ed4fa81c8d5a52e": {
       "workers": {
         "app/(app)/bot/ai/page": {
           "moduleId": 726862,
