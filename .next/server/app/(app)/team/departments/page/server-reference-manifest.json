@@ -1,6 +1,6 @@
 {
   "node": {
-    "00148a071395d299c851f7693e1c8071d98c2151f3": {
+    "00110b99a1e20e9498d106aecec9a14921070238e8": {
       "workers": {
         "app/(app)/team/departments/page": {
           "moduleId": 998995,
@@ -10,7 +10,7 @@
       "exportedName": "logoutAction",
       "filename": "src/app/(auth)/actions.ts"
     },
-    "7f495f16598e995c3679ab8f62178d172da5a05d63": {
+    "7fd38f546d313b1e35a6d428af8a9e8448c1ba0287": {
       "workers": {
         "app/(app)/team/departments/page": {
           "moduleId": 998995,
@@ -20,7 +20,7 @@
       "exportedName": "markAllNotificationsRead",
       "filename": "src/app/(app)/notifications/actions.ts"
     },
-    "7f6c08c80881a7edd1f108a233b144607bb661716d": {
+    "7f107d39164d7b9818fac4c9a3a42ff702a000f487": {
       "workers": {
         "app/(app)/team/departments/page": {
           "moduleId": 998995,
@@ -30,7 +30,7 @@
       "exportedName": "markNotificationRead",
       "filename": "src/app/(app)/notifications/actions.ts"
     },
-    "7fb35663cfdbf5973594caa35d2b5099734ab468d5": {
+    "7fcdd68bb20fdf096c80a7b78d24a4bfcb9d25c614": {
       "workers": {
         "app/(app)/team/departments/page": {
           "moduleId": 998995,
@@ -40,7 +40,7 @@
       "exportedName": "leaveServer",
       "filename": "src/app/(app)/servers/actions.ts"
     },
-    "7fc1a6ad75700b54bbe8a304b3310d2c33aa50d876": {
+    "7f52e22a669dd17f2366d1b2d905b218dfc8907984": {
       "workers": {
         "app/(app)/team/departments/page": {
           "moduleId": 998995,
@@ -50,7 +50,7 @@
       "exportedName": "deleteDepartment",
       "filename": "src/app/(app)/team/departments/actions.ts"
     },
-    "7f08ef87e28e5c24c4fc40d2e905194746b3f73b6b": {
+    "7f1bb36f542b679f7661040c678a8e0247e0460bdf": {
       "workers": {
         "app/(app)/team/departments/page": {
           "moduleId": 998995,

@@ -1,6 +1,6 @@
 {
   "node": {
-    "6050b05abf60a4b33eca492b1671f042a5016d1991": {
+    "605c60e52bdb8f24ac341578ca8045cef433996148": {
       "workers": {
         "app/(auth)/login/page": {
           "moduleId": 218540,

@@ -61,6 +61,7 @@
   "/(app)/tickets/templates/page": "app/(app)/tickets/templates/page.js",
   "/(auth)/forgot-password/page": "app/(auth)/forgot-password/page.js",
   "/(auth)/login/page": "app/(auth)/login/page.js",
+  "/(auth)/register/page": "app/(auth)/register/page.js",
   "/(auth)/reset-password/page": "app/(auth)/reset-password/page.js",
   "/_global-error/page": "app/_global-error/page.js",
   "/_not-found/page": "app/_not-found/page.js",

@@ -1,6 +1,6 @@
 {
   "node": {
-    "60c95a058c56dfca04026a3f9d7504980e2cb5a7e8": {
+    "60426e07ce46f2f3fc09cc2836d1783073b0f36d83": {
       "workers": {
         "app/(auth)/forgot-password/page": {
           "moduleId": 800894,
