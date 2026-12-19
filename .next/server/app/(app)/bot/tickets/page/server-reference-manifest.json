@@ -1,6 +1,6 @@
 {
   "node": {
-    "00b498d8251eef038821b59fd0c5fc3d8d9f407405": {
+    "002aa82a1548ff93d667882d27cdc69674f06d58bf": {
       "workers": {
         "app/(app)/bot/tickets/page": {
           "moduleId": 332658,
@@ -10,7 +10,7 @@
       "exportedName": "logoutAction",
       "filename": "src/app/(auth)/actions.ts"
     },
-    "7f1bcecca500e1c069200a42ca15c7f3ef0917aaac": {
+    "7f5e9547bc01e5a1cda3e85281bc6094832487cd0a": {
       "workers": {
         "app/(app)/bot/tickets/page": {
           "moduleId": 332658,
@@ -20,7 +20,7 @@
       "exportedName": "markAllNotificationsRead",
       "filename": "src/app/(app)/notifications/actions.ts"
     },
-    "7f213e6ebb8f6115825a9f234bfb1e6d1a4a03aa36": {
+    "7f174d6c5b4a3b05716413572845461bbe2c708ff0": {
       "workers": {
         "app/(app)/bot/tickets/page": {
           "moduleId": 332658,
@@ -30,7 +30,7 @@
       "exportedName": "markNotificationRead",
       "filename": "src/app/(app)/notifications/actions.ts"
     },
-    "7fd1ea306c2d6beef13c2b2e554826b8dfaef3a66a": {
+    "7fbcddbcf388e2100beaaad5539fdd9772ef8bd112": {
       "workers": {
         "app/(app)/bot/tickets/page": {
           "moduleId": 332658,
@@ -40,7 +40,7 @@
       "exportedName": "leaveServer",
       "filename": "src/app/(app)/servers/actions.ts"
     },
-    "7fa53adcbe6199c364d9983b0b5f820e6c88cbf7bf": {
+    "7f17ac8ce741813b2e127cc5878d058a6f87b8bef4": {
       "workers": {
         "app/(app)/bot/tickets/page": {
           "moduleId": 332658,
@@ -50,7 +50,7 @@
       "exportedName": "deleteTicketCategory",
       "filename": "src/app/(app)/discord/actions.ts"
     },
-    "7f521bbf29fd78a6bba88861e0244422b5079659e0": {
+    "7fc4f794a10f4ae42d013c7af40022b91acfebc388": {
       "workers": {
         "app/(app)/bot/tickets/page": {
           "moduleId": 332658,
@@ -60,7 +60,7 @@
       "exportedName": "moveTicketCategory",
       "filename": "src/app/(app)/discord/actions.ts"
     },
-    "7fcb9fc92f15654b7b753552ee25b340641be25eca": {
+    "7f4d94f04351ee008c85d94a3eb374cfe933efdd97": {
       "workers": {
         "app/(app)/bot/tickets/page": {
           "moduleId": 332658,
@@ -70,7 +70,7 @@
       "exportedName": "saveTicketCategory",
       "filename": "src/app/(app)/discord/actions.ts"
     },
-    "7f67fd6f51b630c50a9951ea502690c958b9359932": {
+    "7f420cb5844e0429d9efc9d97502440b166ec360a4": {
       "workers": {
         "app/(app)/bot/tickets/page": {
           "moduleId": 332658,
@@ -80,7 +80,7 @@
       "exportedName": "savePanelDesign",
       "filename": "src/app/(app)/bot/actions.ts"
     },
-    "7febdd101373bc080e848d6e73c2fbd017122f4ac4": {
+    "7fa4fefd4a705092d075c622b7854b505f3d1b2dbf": {
       "workers": {
         "app/(app)/bot/tickets/page": {
           "moduleId": 332658,
@@ -90,7 +90,7 @@
       "exportedName": "deleteAsset",
       "filename": "src/app/(app)/bot/actions.ts"
     },
-    "7f8f7337c15a5ef16d14806c7060c446f52cf11cd5": {
+    "7fa86dcd94aeb731ed5316114006bea1400e974208": {
       "workers": {
         "app/(app)/bot/tickets/page": {
           "moduleId": 332658,
@@ -100,7 +100,7 @@
       "exportedName": "publishModule",
       "filename": "src/app/(app)/bot/actions.ts"
     },
-    "7ff1faf08f2809203f7ef6925e078fe5622d6a9551": {
+    "7fc49d379d88d689fe5dd70f86f211c6afffc3e4b3": {
       "workers": {
         "app/(app)/bot/tickets/page": {
           "moduleId": 332658,
@@ -110,7 +110,7 @@
       "exportedName": "saveModuleConfig",
       "filename": "src/app/(app)/bot/actions.ts"
     },
-    "7ffd5f24ffde0ae0528030fe21e9bda10a5524629b": {
+    "7f73928099e433b4d4e95983574c4a172dc9a9919f": {
       "workers": {
         "app/(app)/bot/tickets/page": {
           "moduleId": 332658,
@@ -120,7 +120,7 @@
       "exportedName": "syncGuildNow",
       "filename": "src/app/(app)/bot/actions.ts"
     },
-    "7fe4f23f1bd739730baa44e65381624194213ef069": {
+    "7f4db8e11ab090a2c2d53bf20643089539e55fa3d1": {
       "workers": {
         "app/(app)/bot/tickets/page": {
           "moduleId": 332658,
