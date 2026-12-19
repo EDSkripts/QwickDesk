@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { redirect } from "next/navigation";
 import { getCurrentUser } from "@/lib/auth/dal";
 import { AuthShell } from "../auth-shell";
@@ -24,6 +25,12 @@ export default async function LoginPage({ searchParams }: PageArgs) {
   return (
     <AuthShell title="Willkommen zurück" subtitle="Melde dich an, um deine Server zu verwalten.">
       <LoginForm discordEnabled={discordEnabled} initialError={err} />
+      <p className="mt-6 text-center text-sm text-muted-foreground">
+        Neu bei QwickDesk?{" "}
+        <Link href="/register" className="text-foreground underline-offset-4 hover:underline">
+          Konto erstellen
+        </Link>
+      </p>
     </AuthShell>
   );
 }

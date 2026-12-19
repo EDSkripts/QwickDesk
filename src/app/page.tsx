@@ -16,12 +16,20 @@ export default async function Landing() {
       <Backdrop />
       <header className="relative z-10 mx-auto flex w-full max-w-6xl items-center justify-between px-6 pt-6">
         <Logo />
-        <Link
-          href="/login"
-          className="rounded-full border border-white/10 px-4 py-2 text-sm text-foreground/90 transition-colors hover:border-white/30 hover:text-foreground"
-        >
-          Anmelden
-        </Link>
+        <nav className="flex items-center gap-2">
+          <Link
+            href="/login"
+            className="rounded-full px-4 py-2 text-sm text-foreground/80 transition-colors hover:text-foreground"
+          >
+            Anmelden
+          </Link>
+          <Link
+            href="/register"
+            className="rounded-full border border-white/10 px-4 py-2 text-sm text-foreground/90 transition-colors hover:border-white/30 hover:text-foreground"
+          >
+            Registrieren
+          </Link>
+        </nav>
       </header>
 
       <section className="relative z-10 mx-auto flex w-full max-w-3xl flex-1 flex-col items-center justify-center px-6 pb-24 text-center">
@@ -30,21 +38,21 @@ export default async function Landing() {
           Der All-in-One-Bot für deine Discord-Community: Tickets, Moderation, Begrüßung, Bewerbungen, Umfragen, Musik und Statistiken – alles im Web-Dashboard einstellen.
         </p>
         <div className="mt-10 flex flex-wrap items-center justify-center gap-3">
+          <Link
+            href="/register"
+            className="group inline-flex items-center gap-2 rounded-full bg-white px-6 py-3 text-sm font-medium text-black transition-transform hover:-translate-y-0.5"
+          >
+            Kostenlos registrieren
+            <ArrowRight className="size-4 transition-transform group-hover:translate-x-0.5" />
+          </Link>
           {invite && (
             <a
               href={invite}
-              className="group inline-flex items-center gap-2 rounded-full bg-white px-6 py-3 text-sm font-medium text-black transition-transform hover:-translate-y-0.5"
+              className="inline-flex items-center gap-2 rounded-full border border-white/12 px-6 py-3 text-sm font-medium text-foreground/90 transition-colors hover:border-white/30"
             >
               Bot einladen
-              <ArrowRight className="size-4 transition-transform group-hover:translate-x-0.5" />
             </a>
           )}
-          <Link
-            href="/login"
-            className="inline-flex items-center gap-2 rounded-full border border-white/12 px-6 py-3 text-sm font-medium text-foreground/90 transition-colors hover:border-white/30"
-          >
-            Zum Dashboard
-          </Link>
         </div>
       </section>
 
