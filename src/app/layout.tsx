@@ -15,7 +15,7 @@ export const metadata: Metadata = {
   title: { default: "QwickDesk", template: "%s · QwickDesk" },
   description: "QwickDesk – der All-in-One-Bot für Discord-Communities",
   // Link-Vorschau (Discord, WhatsApp, X …): Banner aus app/opengraph-image.png bzw. twitter-image.png
-  metadataBase: new URL(process.env.APP_URL?.startsWith("http") ? process.env.APP_URL : "https://qwickdesk.maavim-modding-team.de"),
+  metadataBase: new URL(process.env.APP_URL?.startsWith("http") ? process.env.APP_URL : "https://qwickdesk.de"),
   openGraph: {
     type: "website",
     siteName: "QwickDesk",
