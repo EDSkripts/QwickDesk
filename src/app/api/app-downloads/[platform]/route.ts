@@ -3,7 +3,7 @@ import { stat } from "node:fs/promises";
 import { Readable } from "node:stream";
 import { NextResponse, type NextRequest } from "next/server";
 import { getCurrentUser } from "@/lib/auth/dal";
-import { APP_PLATFORMS } from "@/lib/app-platforms";
+import { APP_PLATFORMS, isWipPlatform } from "@/lib/app-platforms";
 import { isPlatform, listReleases, releasePath } from "@/lib/server/app-downloads";
 import { installTokenUser } from "@/lib/server/install-access";
 
@@ -18,6 +18,7 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ plat
   }
   const { platform } = await params;
   if (!isPlatform(platform)) return NextResponse.json({ error: "Unbekannte Plattform" }, { status: 404 });
+  if (isWipPlatform(platform)) return NextResponse.json({ error: "Diese App ist noch in Arbeit." }, { status: 404 });
 
   const rel = (await listReleases())[platform];
   if (!rel) return NextResponse.json({ error: "Für diese Plattform ist noch keine App hochgeladen." }, { status: 404 });

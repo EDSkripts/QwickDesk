@@ -1,7 +1,7 @@
 {
-  "appId": "de.maavimmoddingteam.dashboard",
-  "appName": "Maavim Team",
-  "appUrl": "https://maavim-modding-team.de",
+  "appId": "de.qwickdesk.dashboard",
+  "appName": "QwickDesk",
+  "appUrl": "https://qwickdesk.maavim-modding-team.de",
   "startPath": "/dashboard",
-  "version": "1.2.0"
+  "version": "1.0.0"
 }

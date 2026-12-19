@@ -14,6 +14,20 @@ const wordmark = Montserrat_Alternates({ variable: "--font-wordmark", subsets: [
 export const metadata: Metadata = {
   title: { default: "QwickDesk", template: "%s · QwickDesk" },
   description: "QwickDesk – der All-in-One-Bot für Discord-Communities",
+  // Link-Vorschau (Discord, WhatsApp, X …): Banner aus app/opengraph-image.png bzw. twitter-image.png
+  metadataBase: new URL(process.env.APP_URL?.startsWith("http") ? process.env.APP_URL : "https://qwickdesk.maavim-modding-team.de"),
+  openGraph: {
+    type: "website",
+    siteName: "QwickDesk",
+    locale: "de_DE",
+    title: "QwickDesk – der Community-Bot für Discord",
+    description: "Tickets, Moderation, Begrüßung, Bewerbungen, Umfragen, Musik und Statistiken – alles in einem Dashboard.",
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "QwickDesk – der Community-Bot für Discord",
+    description: "Tickets, Moderation, Begrüßung, Bewerbungen, Umfragen, Musik und Statistiken – alles in einem Dashboard.",
+  },
   robots: { index: false, follow: false },
   applicationName: "QwickDesk",
   // iPhone/iPad: „Zum Home-Bildschirm“ startet das Dashboard als Vollbild-App

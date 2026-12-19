@@ -39,5 +39,5 @@ export const config = {
   // PWA-Dateien (Manifest, Service Worker, Offline-Seite, Symbole) sind öffentlich und enthalten keine Daten.
   // /api/app-downloads/upload läuft am Proxy vorbei, damit große App-Pakete nicht an dessen Body-Limit scheitern
   // (die Route prüft Session, Recht und Herkunft selbst).
-  matcher: ["/((?!_next/static|_next/image|brand/|app/|sw.js|offline.html|manifest.webmanifest|api/app-downloads/upload|icon.png|apple-icon.png|favicon.ico|robots.txt).*)"],
+  matcher: ["/((?!_next/static|_next/image|brand/|app/|sw.js|offline.html|manifest.webmanifest|api/app-downloads/upload|icon.png|apple-icon.png|opengraph-image|twitter-image|favicon.ico|robots.txt).*)"],
 };

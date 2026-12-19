@@ -1,9 +1,9 @@
 {
-  "name": "maavim-team-desktop",
-  "productName": "Maavim Team",
-  "version": "1.2.0",
-  "description": "Desktop-App (Windows, macOS, Linux) für das Maavim-Modding-Team-Dashboard",
-  "author": "Maavim Modding Team",
+  "name": "qwickdesk-desktop",
+  "productName": "QwickDesk",
+  "version": "1.0.0",
+  "description": "Desktop-App (Windows, macOS, Linux) für das QwickDesk-Dashboard",
+  "author": "QwickDesk",
   "private": true,
   "main": "main.cjs",
   "scripts": {
@@ -18,9 +18,9 @@
     "electron-builder": "26.18.0"
   },
   "build": {
-    "appId": "de.maavimmoddingteam.dashboard",
-    "productName": "Maavim Team",
-    "artifactName": "Maavim-Team-${version}-${os}.${ext}",
+    "appId": "de.qwickdesk.dashboard",
+    "productName": "QwickDesk",
+    "artifactName": "QwickDesk-${version}-${os}.${ext}",
     "directories": {
       "output": "dist",
       "buildResources": "build"
@@ -42,7 +42,7 @@
       "perMachine": false,
       "allowToChangeInstallationDirectory": true,
       "createDesktopShortcut": true,
-      "shortcutName": "Maavim Team",
+      "shortcutName": "QwickDesk",
       "createStartMenuShortcut": true,
       "menuCategory": false,
       "runAfterFinish": true,
@@ -59,8 +59,8 @@
       "category": "Office",
       "target": "AppImage",
       "syncDesktopName": true,
-      "executableName": "maavim-team"
+      "executableName": "qwickdesk"
     }
   },
-  "desktopName": "maavim-team.desktop"
+  "desktopName": "qwickdesk.desktop"
 }

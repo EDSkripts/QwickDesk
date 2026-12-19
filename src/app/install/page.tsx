@@ -2,7 +2,8 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { AuthShell } from "@/app/(auth)/auth-shell";
 import { Button } from "@/components/ui/button";
-import { listReleases } from "@/lib/server/app-downloads";
+import { isPlatform, listReleases } from "@/lib/server/app-downloads";
+import { isWipPlatform } from "@/lib/app-platforms";
 import { installTokenUser } from "@/lib/server/install-access";
 import { InstallClient } from "./install-client";
 
@@ -32,7 +33,9 @@ export default async function InstallPage({ searchParams }: { searchParams: Prom
 
   const releases = await listReleases();
   const available = Object.fromEntries(
-    Object.entries(releases).map(([p, r]) => [p, { version: r!.version, size: r!.size }]),
+    Object.entries(releases)
+      .filter(([p]) => isPlatform(p) && !isWipPlatform(p)) // Apps in Arbeit nicht anbieten
+      .map(([p, r]) => [p, { version: r!.version, size: r!.size }]),
   );
   return (
     <AuthShell title="QwickDesk installieren" subtitle="Das QwickDesk-Dashboard als App auf deinem Gerät.">

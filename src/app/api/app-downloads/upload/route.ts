@@ -3,7 +3,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { getCurrentUser, hasPerm } from "@/lib/auth/dal";
 import { rateLimit } from "@/lib/server/rate-limit";
 import { recordEvent } from "@/lib/server/events";
-import { APP_PLATFORMS } from "@/lib/app-platforms";
+import { APP_PLATFORMS, isWipPlatform } from "@/lib/app-platforms";
 import { AppUploadError, appendChunk, CHUNK_BYTES, finishUpload, isPlatform, newUploadId } from "@/lib/server/app-downloads";
 
 /**
@@ -37,6 +37,7 @@ export async function POST(req: NextRequest) {
     /* unten abgefangen */
   }
   if (!isPlatform(platform)) return NextResponse.json({ error: "Unbekannte Plattform" }, { status: 400 });
+  if (isWipPlatform(platform)) return NextResponse.json({ error: "Diese App ist noch in Arbeit – Upload gesperrt." }, { status: 400 });
   if (!Number.isInteger(index) || !Number.isInteger(total) || index < 0 || total < 1 || index >= total || total > 1000)
     return NextResponse.json({ error: "Ungültige Teilangaben" }, { status: 400 });
   if (!filename || !version) return NextResponse.json({ error: "Dateiname und Version sind erforderlich" }, { status: 400 });

@@ -47,10 +47,10 @@ async function checkDatabase(): Promise<Check> {
   }
 }
 
-/** Bot-Prozesse melden sich alle 30 s (BotStatus). Fehlt der Eintrag beim optionalen Musik-Bot, wird er nicht angezeigt. */
-async function checkBot(id: "bot" | "music", now: Date): Promise<Check> {
+/** Der Musik-Bot meldet sich alle 30 s (BotStatus). Ohne Eintrag wird er nicht angezeigt. */
+async function checkBot(id: "music", now: Date): Promise<Check> {
   const s = await mainDb.botStatus.findUnique({ where: { id } });
-  if (!s) return id === "music" ? null : { state: "down", message: "Bot wurde noch nicht gestartet" };
+  if (!s) return null;
   const fresh = !!s.lastHeartbeat && now.getTime() - s.lastHeartbeat.getTime() < HEARTBEAT_MAX_MS;
   if (!fresh) return { state: "down", message: s.lastError ? "Offline" : "Keine Rückmeldung" };
   if (!s.online) return { state: "down", message: "Offline" };
@@ -66,16 +66,15 @@ async function checkHeartbeat(key: string, now: Date): Promise<Check> {
 }
 
 async function runChecks(now: Date): Promise<Partial<Record<ServiceKey, Check>>> {
-  const [web, database, bot, music, tenants, discord] = await Promise.all([
+  const [web, database, music, tenants, discord] = await Promise.all([
     checkHttp(webUrl(), 3_000),
     checkDatabase(),
-    checkBot("bot", now).catch(() => ({ state: "down" as const, message: "Nicht prüfbar" })),
     checkBot("music", now).catch(() => null),
     checkHeartbeat("tenants", now).catch(() => null),
     checkHttp("https://discord.com/api/v10/gateway", 3_000, true),
   ]);
   // Der Worker misst selbst – läuft dieser Code, ist er betriebsbereit
-  return { web, database, bot, music, tenants, discord, worker: { state: "ok" } };
+  return { web, database, music, tenants, discord, worker: { state: "ok" } };
 }
 
 const COUNTER = { ok: "okCount", degraded: "degradedCount", down: "downCount" } as const;
@@ -116,7 +115,7 @@ async function openAutoIncident(key: ServiceKey, message: string | null, now: Da
   const label = serviceLabel(key);
   await mainDb.statusIncident.create({
     data: {
-      title: `${label}: Störung`, impact: key === "web" || key === "database" || key === "bot" ? "MAJOR" : "MINOR",
+      title: `${label}: Störung`, impact: key === "web" || key === "database" ? "MAJOR" : "MINOR",
       phase: "INVESTIGATING", services: [key], auto: true, startedAt: now,
       updates: { create: { phase: "INVESTIGATING", message: `Unsere Überwachung meldet, dass „${label}“ seit einigen Minuten nicht richtig funktioniert${message ? ` (${message})` : ""}. Wir prüfen das.`, createdAt: now } },
     },

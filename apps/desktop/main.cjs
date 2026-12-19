@@ -43,8 +43,8 @@ let quitting = false;
 let unread = 0;
 
 // ───────────── Autostart (Windows/macOS über das System, Linux über ~/.config/autostart) ─────────────
-const LOGIN_NAME = config.appName; // gleicher Eintrag wie im Installer (HKCU\…\Run „Maavim Team“)
-const linuxAutostartFile = () => path.join(process.env.XDG_CONFIG_HOME || path.join(os.homedir(), ".config"), "autostart", "maavim-team.desktop");
+const LOGIN_NAME = config.appName; // gleicher Eintrag wie im Installer (HKCU\…\Run „QwickDesk“)
+const linuxAutostartFile = () => path.join(process.env.XDG_CONFIG_HOME || path.join(os.homedir(), ".config"), "autostart", "qwickdesk.desktop");
 const autostartSupported = () => app.isPackaged && !testProfile;
 function getAutostart() {
   if (!autostartSupported()) return false;
@@ -72,9 +72,9 @@ async function showPinHelp() {
   const { response } = await dialog.showMessageBox(win ?? undefined, {
     type: "info",
     title: "An Start anheften",
-    message: isWin ? "„Maavim Team“ an Start oder die Taskleiste anheften" : "App anheften",
+    message: isWin ? "„QwickDesk“ an Start oder die Taskleiste anheften" : "App anheften",
     detail: isWin
-      ? "1. Startmenü öffnen und „Maavim Team“ suchen\n2. Rechtsklick auf den Eintrag\n3. „An Start anheften“ bzw. „An Taskleiste anheften“ wählen\n\nTipp: Läuft die App, geht es auch per Rechtsklick auf ihr Symbol in der Taskleiste → „An Taskleiste anheften“."
+      ? "1. Startmenü öffnen und „QwickDesk“ suchen\n2. Rechtsklick auf den Eintrag\n3. „An Start anheften“ bzw. „An Taskleiste anheften“ wählen\n\nTipp: Läuft die App, geht es auch per Rechtsklick auf ihr Symbol in der Taskleiste → „An Taskleiste anheften“."
       : process.platform === "darwin"
         ? "Rechtsklick auf das Symbol im Dock → Optionen → „Im Dock behalten“."
         : "Je nach Desktop: Rechtsklick auf das Symbol → „Zu Favoriten hinzufügen“ bzw. „An Leiste anheften“.",
@@ -123,7 +123,7 @@ const openExternal = (u) => {
 
 function createWindow() {
   // Eigene, dauerhafte Sitzung: Anmeldung bleibt nach Neustart erhalten (HttpOnly-Session-Cookie des Servers)
-  const ses = session.fromPartition("persist:maavim");
+  const ses = session.fromPartition("persist:qwickdesk");
   ses.setPermissionRequestHandler((_wc, permission, cb) => cb(permission === "clipboard-sanitized-write" || permission === "notifications"));
   ses.setUserAgent(`${ses.getUserAgent()} NexoraApp/${app.getVersion()} (Desktop)`);
 

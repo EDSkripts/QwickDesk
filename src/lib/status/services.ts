@@ -1,13 +1,12 @@
 /** Statusseite: Dienste, Zustände und reine Rechenfunktionen (ohne Datenbank, testbar). */
 
 export type ServiceState = "ok" | "degraded" | "down" | "unknown";
-export type ServiceKey = "web" | "database" | "bot" | "worker" | "tenants" | "music" | "discord";
+export type ServiceKey = "web" | "database" | "worker" | "tenants" | "music" | "discord";
 
 export type ServiceDef = { key: ServiceKey; label: string; description: string; optional?: boolean };
 
 export const SERVICES: ServiceDef[] = [
   { key: "web", label: "Web-Dashboard", description: "Webseite, Anmeldung und Einstellungen" },
-  { key: "bot", label: "Discord-Bot", description: "Befehle, Tickets, Moderation und alle Module" },
   { key: "worker", label: "Hintergrunddienst", description: "Erinnerungen, Benachrichtigungen und geplante Aufgaben" },
   { key: "tenants", label: "Server-Dienst", description: "Eigene Bots und Datenbanken pro Discord-Server" },
   { key: "database", label: "Datenbank", description: "Speicherung aller Einstellungen und Daten" },

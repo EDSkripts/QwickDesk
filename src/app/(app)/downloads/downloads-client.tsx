@@ -9,7 +9,7 @@ import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
 import { Progress } from "@/components/ui/progress";
 import { useAction } from "@/components/common/use-action";
-import { APP_PLATFORMS, type AppPlatform, type AppRelease } from "@/lib/app-platforms";
+import { APP_PLATFORMS, IOS_WIP, isWipPlatform, type AppPlatform, type AppRelease } from "@/lib/app-platforms";
 import { fmtDateTime } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { deleteAppRelease } from "./actions";
@@ -68,14 +68,14 @@ export function DownloadsClient({ releases, canManage, qr }: { releases: Release
 
   // Karte für das aktuelle Gerät zuerst; Browser-Installation entfällt, wenn schon als App geöffnet
   const cards: { key: string; recommended: boolean; node: React.ReactNode }[] = [
-    { key: "ios", recommended: device === "ios", node: <IosCard recommended={device === "ios"} /> },
+    { key: "ios", recommended: !IOS_WIP && device === "ios", node: <IosCard recommended={!IOS_WIP && device === "ios"} /> },
     ...(standalone ? [] : [{ key: "pwa", recommended: false, node: <PwaCard prompt={installPrompt} onInstalled={() => setInstallPrompt(null)} /> }]),
     ...(["android", "windows", "macos", "linux"] as AppPlatform[]).map((p) => ({
       key: p,
-      recommended: device === p,
-      node: <ReleaseCard platform={p} release={releases[p]} recommended={device === p} canManage={canManage} />,
+      recommended: !isWipPlatform(p) && device === p,
+      node: <ReleaseCard platform={p} release={releases[p]} recommended={!isWipPlatform(p) && device === p} canManage={canManage} />,
     })),
-  ].sort((a, b) => Number(b.recommended) - Number(a.recommended));
+  ].sort((a, b) => Number(b.recommended) - Number(a.recommended) || Number(isWipKey(a.key)) - Number(isWipKey(b.key)));
 
   return (
     <div className="grid gap-5">
@@ -86,7 +86,8 @@ export function DownloadsClient({ releases, canManage, qr }: { releases: Release
       )}
 
       {/* Am Computer: QR-Code für die Handy-Installation (auf dem Handy selbst überflüssig) */}
-      {device !== "android" && device !== "ios" && <QrCard qr={qr} hasAndroid={!!releases.android} />}
+      {/* Handy-Apps sind noch in Arbeit – QR-Code erst anzeigen, wenn eine davon verfügbar ist */}
+      {device !== "android" && device !== "ios" && !(isWipPlatform("android") && IOS_WIP) && <QrCard qr={qr} hasAndroid={!!releases.android} />}
 
       <div className="grid gap-5 md:grid-cols-2">
         {cards.map((c) => (
@@ -149,11 +150,11 @@ function QrCard({ qr, hasAndroid }: { qr: Qr; hasAndroid: boolean }) {
   );
 }
 
-function CardShell({ icon: Icon, title, subtitle, recommended, children, actions, footer }: {
-  icon: typeof Smartphone; title: string; subtitle: string; recommended?: boolean; children?: React.ReactNode; actions?: React.ReactNode; footer?: React.ReactNode;
+function CardShell({ icon: Icon, title, subtitle, recommended, wip, children, actions, footer }: {
+  icon: typeof Smartphone; title: string; subtitle: string; recommended?: boolean; wip?: boolean; children?: React.ReactNode; actions?: React.ReactNode; footer?: React.ReactNode;
 }) {
   return (
-    <section className={cn("nx-card flex flex-col p-5", recommended && "ring-1 ring-brand/50")}>
+    <section aria-disabled={wip || undefined} className={cn("nx-card flex flex-col p-5", recommended && "ring-1 ring-brand/50", wip && "opacity-60")}>
       <div className="flex items-start gap-3">
         <span className="grid size-10 shrink-0 place-items-center rounded-xl border bg-secondary/60">
           <Icon className="size-5" />
@@ -162,6 +163,7 @@ function CardShell({ icon: Icon, title, subtitle, recommended, children, actions
           <div className="flex flex-wrap items-center gap-2">
             <h2 className="text-[15px] font-medium">{title}</h2>
             {recommended && <Badge variant="secondary">Für dieses Gerät</Badge>}
+            {wip && <Badge variant="outline" className="border-amber-400/40 text-amber-300">In Arbeit</Badge>}
           </div>
           <p className="mt-0.5 text-xs text-muted-foreground">{subtitle}</p>
         </div>
@@ -187,6 +189,7 @@ function Steps({ items }: { items: React.ReactNode[] }) {
 }
 
 function IosCard({ recommended }: { recommended: boolean }) {
+  if (IOS_WIP) return <WipCard icon={TabletSmartphone} title="iPhone & iPad" />;
   return (
     <CardShell icon={TabletSmartphone} title="iPhone & iPad" subtitle="Als App auf dem Home-Bildschirm – ohne App Store" recommended={recommended}>
       <Steps
@@ -232,8 +235,20 @@ function PwaCard({ prompt, onInstalled }: { prompt: InstallPrompt | null; onInst
   );
 }
 
+const isWipKey = (key: string) => (key === "ios" ? IOS_WIP : key in APP_PLATFORMS && isWipPlatform(key as AppPlatform));
+
+/** Platzhalter für Apps, die noch entwickelt werden – nicht auswählbar */
+function WipCard({ icon, title }: { icon: typeof Smartphone; title: string }) {
+  return (
+    <CardShell icon={icon} title={title} subtitle="Wird gerade entwickelt" wip actions={<Button disabled variant="secondary"><Download /> In Arbeit</Button>}>
+      <p className="text-muted-foreground">Diese App ist noch in Arbeit und kann noch nicht installiert werden. Bis dahin funktioniert alles im Browser.</p>
+    </CardShell>
+  );
+}
+
 function ReleaseCard({ platform, release, recommended, canManage }: { platform: AppPlatform; release?: AppRelease; recommended: boolean; canManage: boolean }) {
   const def = APP_PLATFORMS[platform];
+  if (def.wip) return <WipCard icon={ICONS[platform]} title={`${def.label}-App`} />;
   const { run, pending } = useAction();
   const [copied, setCopied] = useState(false);
   return (
