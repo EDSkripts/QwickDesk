@@ -148,6 +148,9 @@ async function tick() {
   if (busy || stopping) return;
   busy = true;
   try {
+    // Herzschlag für die Statusseite
+    const value = { heartbeat: new Date().toISOString(), processes: procs.size };
+    await mainDb.setting.upsert({ where: { key: "tenants" }, create: { key: "tenants", value }, update: { value } }).catch(() => undefined);
     await provisionRequested();
     await startDesired();
   } catch (e) {

@@ -1499,3 +1499,64 @@ model CustomBot {
   createdAt     DateTime @default(now())
   updatedAt     DateTime @updatedAt
 }
+
+// ───────────────────────── Statusseite ─────────────────────────
+
+/// Messungen je Dienst und Tag (Hauptdatenbank): Grundlage für die 90-Tage-Balken
+model StatusDaily {
+  service   String   @db.VarChar(32)
+  /// Kalendertag (Europe/Berlin) als YYYY-MM-DD
+  day       String   @db.VarChar(10)
+  okCount       Int  @default(0)
+  degradedCount Int  @default(0)
+  downCount     Int  @default(0)
+  updatedAt DateTime @updatedAt
+
+  @@id([service, day])
+  @@index([day])
+}
+
+enum StatusImpact {
+  MINOR
+  MAJOR
+  CRITICAL
+  MAINTENANCE
+}
+
+enum StatusPhase {
+  INVESTIGATING
+  IDENTIFIED
+  MONITORING
+  RESOLVED
+}
+
+/// Störung oder Wartung auf der öffentlichen Statusseite
+model StatusIncident {
+  id         String        @id @default(cuid())
+  title      String        @db.VarChar(160)
+  impact     StatusImpact  @default(MINOR)
+  phase      StatusPhase   @default(INVESTIGATING)
+  /// betroffene Dienste (Schlüssel aus lib/status/services.ts)
+  services   Json
+  /// automatisch vom Worker angelegt (Dienst nicht erreichbar)
+  auto       Boolean       @default(false)
+  startedAt  DateTime      @default(now())
+  resolvedAt DateTime?
+  createdById String?      @db.Text
+  updates    StatusIncidentUpdate[]
+  updatedAt  DateTime      @updatedAt
+
+  @@index([resolvedAt])
+  @@index([startedAt])
+}
+
+model StatusIncidentUpdate {
+  id         String         @id @default(cuid())
+  incidentId String
+  incident   StatusIncident @relation(fields: [incidentId], references: [id], onDelete: Cascade)
+  phase      StatusPhase
+  message    String         @db.Text
+  createdAt  DateTime       @default(now())
+
+  @@index([incidentId, createdAt])
+}

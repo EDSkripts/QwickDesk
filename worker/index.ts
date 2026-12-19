@@ -5,6 +5,7 @@ import { recordError, recordEvent, SYSTEM_ACTOR } from "@/lib/server/events";
 
 installDnsResilience(); // DNS-Aussetzer am VPS abfangen
 import { processWebhookQueue } from "@/lib/server/reporting";
+import { cleanupStatusHistory, recordStatusChecks } from "@/lib/server/status-checks";
 import { enqueueDiscord, notifyUsers } from "@/lib/server/notify";
 import { cleanupRateLimits } from "@/lib/server/rate-limit";
 import { getSetting } from "@/lib/server/settings";
@@ -21,6 +22,7 @@ import { setTicketStatus } from "@/lib/services/tickets";
  *  • Termin-Erinnerungen (jede Minute, ohne Doppel-Erinnerungen dank lastReminderFor)
  *  • Datenschutz-/Aufbewahrungsfristen und Aufräumarbeiten (stündlich)
  *  • Heartbeat für die Statusanzeige im Dashboard
+ *  • Statusseite: alle Dienste jede Minute prüfen (nur der Haupt-Worker, nicht die Server-Worker)
  */
 const DAY = 86_400_000;
 let stopping = false;
@@ -186,6 +188,10 @@ async function main() {
     every(15_000, "Ticket-Archiv", autoArchiveTickets),
     every(60 * 60_000, "Aufbewahrung", retention),
   ];
+  if (!process.env.TENANT_GUILD) {
+    timers.push(every(60_000, "Statusseite", () => recordStatusChecks()));
+    timers.push(every(24 * 60 * 60_000, "Status-Verlauf", () => cleanupStatusHistory()));
+  }
   const stop = async (sig: string) => {
     stopping = true;
     console.log(`[worker] ${sig} – beende …`);

@@ -4,12 +4,15 @@ import { ArrowRight } from "lucide-react";
 import { Logo } from "@/components/brand/logo";
 import { getCurrentUser } from "@/lib/auth/dal";
 import { inviteUrl } from "@/lib/discord-guilds";
+import { loadOverallStatus } from "@/lib/server/status-data";
+import { cn } from "@/lib/utils";
 
 /** Neutrale Einstiegsseite für nicht angemeldete Besucher – keinerlei interne Informationen. */
 export default async function Landing() {
   if (await getCurrentUser()) redirect("/dashboard");
   const clientId = process.env.DISCORD_CLIENT_ID?.trim();
   const invite = clientId ? inviteUrl(clientId) : null;
+  const status = await loadOverallStatus().catch(() => null);
 
   return (
     <main className="relative flex min-h-svh flex-col overflow-hidden bg-black">
@@ -17,6 +20,12 @@ export default async function Landing() {
       <header className="relative z-10 mx-auto flex w-full max-w-6xl items-center justify-between px-6 pt-6">
         <Logo />
         <nav className="flex items-center gap-2">
+          <Link
+            href="/status"
+            className="hidden rounded-full px-4 py-2 text-sm text-foreground/80 transition-colors hover:text-foreground sm:inline-flex"
+          >
+            Status
+          </Link>
           <Link
             href="/login"
             className="rounded-full px-4 py-2 text-sm text-foreground/80 transition-colors hover:text-foreground"
@@ -56,12 +65,27 @@ export default async function Landing() {
         </div>
       </section>
 
-      <footer className="relative z-10 pb-6 text-center text-xs text-muted-foreground/60">
-        © {new Date().getFullYear()} QwickDesk
+      <footer className="relative z-10 flex flex-col items-center gap-3 pb-6 text-xs text-muted-foreground/60">
+        <Link
+          href="/status"
+          className="inline-flex items-center gap-2 rounded-full border border-white/10 px-3.5 py-1.5 text-muted-foreground transition-colors hover:border-white/25 hover:text-foreground"
+        >
+          <span className={cn("size-2 rounded-full", STATUS_DOT[status?.level ?? "unknown"])} />
+          {status?.label ?? "Systemstatus"}
+        </Link>
+        <span>© {new Date().getFullYear()} QwickDesk</span>
       </footer>
     </main>
   );
 }
+
+const STATUS_DOT = {
+  ok: "bg-emerald-400 shadow-[0_0_8px_rgb(52_211_153/0.7)]",
+  degraded: "bg-amber-400",
+  major: "bg-red-500",
+  maintenance: "bg-[#5b9cff]",
+  unknown: "bg-white/30",
+} as const;
 
 function Backdrop() {
   return (
