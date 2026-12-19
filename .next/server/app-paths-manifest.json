@@ -50,6 +50,7 @@
   "/(app)/servers/[guildId]/page": "app/(app)/servers/[guildId]/page.js",
   "/(app)/servers/page": "app/(app)/servers/page.js",
   "/(app)/settings/page": "app/(app)/settings/page.js",
+  "/(app)/system/status/page": "app/(app)/system/status/page.js",
   "/(app)/tasks/page": "app/(app)/tasks/page.js",
   "/(app)/team/[id]/page": "app/(app)/team/[id]/page.js",
   "/(app)/team/absences/page": "app/(app)/team/absences/page.js",
@@ -91,5 +92,6 @@
   "/icon.png/route": "app/icon.png/route.js",
   "/install/page": "app/install/page.js",
   "/manifest.webmanifest/route": "app/manifest.webmanifest/route.js",
-  "/page": "app/page.js"
+  "/page": "app/page.js",
+  "/status/page": "app/status/page.js"
 }

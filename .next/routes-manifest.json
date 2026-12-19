@@ -561,6 +561,18 @@
       "namedRegex": "^/settings(?:/)?$"
     },
     {
+      "page": "/status",
+      "regex": "^/status(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/status(?:/)?$"
+    },
+    {
+      "page": "/system/status",
+      "regex": "^/system/status(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/system/status(?:/)?$"
+    },
+    {
       "page": "/tasks",
       "regex": "^/tasks(?:/)?$",
       "routeKeys": {},

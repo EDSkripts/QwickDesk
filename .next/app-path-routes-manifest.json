@@ -50,6 +50,7 @@
   "/(app)/servers/[guildId]/page": "/servers/[guildId]",
   "/(app)/servers/page": "/servers",
   "/(app)/settings/page": "/settings",
+  "/(app)/system/status/page": "/system/status",
   "/(app)/tasks/page": "/tasks",
   "/(app)/team/[id]/page": "/team/[id]",
   "/(app)/team/absences/page": "/team/absences",
@@ -91,5 +92,6 @@
   "/icon.png/route": "/icon.png",
   "/install/page": "/install",
   "/manifest.webmanifest/route": "/manifest.webmanifest",
-  "/page": "/"
+  "/page": "/",
+  "/status/page": "/status"
 }

@@ -7,9 +7,9 @@
     "static/chunks/0cz1d0mv5g_q7.js"
   ],
   "lowPriorityFiles": [
-    "static/rtTiKJ8L8aJWK8hUmjLC6/_buildManifest.js",
-    "static/rtTiKJ8L8aJWK8hUmjLC6/_ssgManifest.js",
-    "static/rtTiKJ8L8aJWK8hUmjLC6/_clientMiddlewareManifest.js"
+    "static/yzdjSrAPuhVyjA_YHKzPw/_buildManifest.js",
+    "static/yzdjSrAPuhVyjA_YHKzPw/_ssgManifest.js",
+    "static/yzdjSrAPuhVyjA_YHKzPw/_clientMiddlewareManifest.js"
   ],
   "rootMainFiles": [
     "static/chunks/3uh0otvl5rml7.js",
@@ -614,6 +614,17 @@
         494553
       ]
     },
+    "/(app)/system/status/page": {
+      "otherChunks": [
+        "static/chunks/3uh0otvl5rml7.js",
+        "static/chunks/30dzi4b_nm4kh.js",
+        "static/chunks/06_1oshicwhdb.js",
+        "static/chunks/3twrqmcymhmui.js"
+      ],
+      "runtimeModuleIds": [
+        494553
+      ]
+    },
     "/(app)/tasks/page": {
       "otherChunks": [
         "static/chunks/3uh0otvl5rml7.js",
@@ -780,6 +791,17 @@
       ]
     },
     "/install/page": {
+      "otherChunks": [
+        "static/chunks/3uh0otvl5rml7.js",
+        "static/chunks/30dzi4b_nm4kh.js",
+        "static/chunks/06_1oshicwhdb.js",
+        "static/chunks/3twrqmcymhmui.js"
+      ],
+      "runtimeModuleIds": [
+        494553
+      ]
+    },
+    "/status/page": {
       "otherChunks": [
         "static/chunks/3uh0otvl5rml7.js",
         "static/chunks/30dzi4b_nm4kh.js",
