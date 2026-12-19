@@ -176,7 +176,7 @@ export async function ensureTicketChannel(ticketId: string): Promise<TextChannel
     parent,
     topic: `${ticketNo(t.number)} · ${t.category.label} · ${t.subject}`.slice(0, 1024),
     permissionOverwrites: overwrites,
-    reason: `Maavim Modding Team Ticket ${ticketNo(t.number)}`,
+    reason: `QwickDesk Ticket ${ticketNo(t.number)}`,
   });
   await db.ticket.update({ where: { id: t.id }, data: { discordChannelId: channel.id } });
   schedulePanelRefresh();

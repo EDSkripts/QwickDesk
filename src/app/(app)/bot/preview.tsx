@@ -39,12 +39,12 @@ function inline(s: string): React.ReactNode {
 }
 
 /** Discord-Nachrichtenrahmen mit Bot-Avatar für Vorschauen. */
-export function DiscordMessage({ children, name = "Maavim Modding Bot" }: { children: React.ReactNode; name?: string }) {
+export function DiscordMessage({ children, name = "QwickDesk" }: { children: React.ReactNode; name?: string }) {
   return (
     <div className="rounded-lg bg-[#313338] p-3 text-[15px] leading-[1.375] text-[#dbdee1]">
       <div className="flex gap-3">
         {/* eslint-disable-next-line @next/next/no-img-element -- statisches Logo */}
-        <img src="/brand/mm-logo.png" alt="" className="size-10 shrink-0 rounded-full bg-[#1e1f22] object-contain p-1" />
+        <img src="/brand/qwickdesk-logo.png" alt="" className="size-10 shrink-0 rounded-full bg-[#1e1f22] object-contain p-1" />
         <div className="min-w-0 flex-1">
           <div className="flex items-center gap-1.5"><span className="font-medium text-white">{name}</span><span className="rounded bg-[#5865f2] px-1 text-[10px] font-semibold text-white">APP</span></div>
           <div className="mt-1 space-y-2">{children}</div>

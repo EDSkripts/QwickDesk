@@ -122,7 +122,7 @@ export async function onRate(i: ButtonInteraction, value: string) {
   if (mine && !c.allowEdit) return i.reply({ content: `Du hast bereits bewertet (${stars(mine.rating)}). Danke dir!`, flags: MessageFlags.Ephemeral });
   const input = new TextInputBuilder().setCustomId("comment").setLabel("Dein Kommentar").setStyle(TextInputStyle.Paragraph)
     .setRequired(c.minLength > 0).setMinLength(Math.max(0, c.minLength)).setMaxLength(1000)
-    .setPlaceholder("Was gefällt dir an Maavim Modding? Was können wir besser machen?");
+    .setPlaceholder("Was gefällt dir an unserem Server? Was können wir besser machen?");
   if (mine) input.setValue(mine.comment.slice(0, 1000));
   return i.showModal(new ModalBuilder().setCustomId(`rev:submit:${rating}`).setTitle(`${"⭐".repeat(rating)} ${mine ? "Bewertung ändern" : "Bewertung abgeben"}`.slice(0, 45))
     .addComponents(new ActionRowBuilder<TextInputBuilder>().addComponents(input)));

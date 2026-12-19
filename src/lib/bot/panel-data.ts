@@ -24,10 +24,10 @@ export async function loadPanelData() {
 
   const files: { name: string; data: Buffer }[] = [];
   if (settings.panelShowLogo) {
-    // eigenes Logo aus den Bot-Dateien, sonst das Maavim-Standardlogo
+    // eigenes Logo aus den Bot-Dateien, sonst das QwickDesk-Logo
     const logo = settings.panelLogoAssetId ? await db.botAsset.findUnique({ where: { id: settings.panelLogoAssetId } }) : null;
     const custom = logo ? await readStoredFile(logo.storagePath).catch(() => null) : null;
-    files.push({ name: LOGO_FILE, data: custom ?? (await readFile(path.resolve("public/brand/mm-logo.png"))) });
+    files.push({ name: LOGO_FILE, data: custom ?? (await readFile(path.resolve("public/brand/qwickdesk-logo.png"))) });
   }
   let hasBanner = false;
   if (settings.panelBannerAssetId) {

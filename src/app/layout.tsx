@@ -12,12 +12,12 @@ const montserrat = Montserrat({ variable: "--font-montserrat", subsets: ["latin"
 const wordmark = Montserrat_Alternates({ variable: "--font-wordmark", subsets: ["latin"], weight: ["400", "500", "600", "700"] });
 
 export const metadata: Metadata = {
-  title: { default: "Maavim Modding Team", template: "%s · Maavim Modding Team" },
-  description: "Maavim Modding Team – internes Team-Management",
+  title: { default: "QwickDesk", template: "%s · QwickDesk" },
+  description: "QwickDesk – der All-in-One-Bot für Discord-Communities",
   robots: { index: false, follow: false },
-  applicationName: "Maavim Team",
+  applicationName: "QwickDesk",
   // iPhone/iPad: „Zum Home-Bildschirm“ startet das Dashboard als Vollbild-App
-  appleWebApp: { capable: true, title: "Maavim Team", statusBarStyle: "black-translucent" },
+  appleWebApp: { capable: true, title: "QwickDesk", statusBarStyle: "black-translucent" },
 };
 
 export const viewport: Viewport = {

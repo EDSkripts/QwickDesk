@@ -20,11 +20,11 @@ async function main() {
     return;
   }
   const guild = await db.discordGuild.findFirst({ orderBy: { updatedAt: "desc" } });
-  const p = await renderPanel({ serverName: guild?.name ?? "Maavim Modding", interactive: false });
+  const p = await renderPanel({ serverName: guild?.name ?? "Mein Server", interactive: false });
 
   const res = await sendWebhook(
     url,
-    { username: "Maavim Modding Team Reports", flags: p.flags, components: p.components, allowed_mentions: { parse: [] } },
+    { username: "QwickDesk Reports", flags: p.flags, components: p.components, allowed_mentions: { parse: [] } },
     p.files.map((f) => ({ name: f.name, data: f.data })),
     { withComponents: true },
   );

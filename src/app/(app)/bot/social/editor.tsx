@@ -21,10 +21,10 @@ type Ctx = { twitchConfigured: boolean; tiktokConfigured: boolean; tiktokRedirec
 
 const META: Record<SocialPlatform, { label: string; icon: string; source: string; placeholder: string; message: string; vars: string[] }> = {
   YOUTUBE: { label: "YouTube", icon: "▶️", source: "Kanal-ID", placeholder: "UCxxxxxxxxxxxxxxxxxxxxxx", message: "📺 **{author}** hat ein neues Video hochgeladen: **{title}**\n{url}", vars: ["title", "url", "author", "mention"] },
-  TWITCH: { label: "Twitch", icon: "🟣", source: "Twitch-Name", placeholder: "maavimmodding", message: "🔴 **{author}** ist jetzt live: **{title}**\n{url}", vars: ["title", "url", "author", "game", "mention"] },
+  TWITCH: { label: "Twitch", icon: "🟣", source: "Twitch-Name", placeholder: "deinname", message: "🔴 **{author}** ist jetzt live: **{title}**\n{url}", vars: ["title", "url", "author", "game", "mention"] },
   RSS: { label: "RSS / Atom", icon: "📰", source: "Feed-Adresse", placeholder: "https://example.com/feed.xml", message: "📰 Neuer Beitrag: **{title}**\n{url}", vars: ["title", "url", "author", "mention"] },
-  INSTAGRAM: { label: "Instagram", icon: "📸", source: "Instagram-Name oder Feed-URL", placeholder: "maavimmodding", message: "📸 **{author}** hat einen neuen Instagram-Beitrag geteilt: **{title}**\n{url}", vars: ["title", "url", "author", "mention"] },
-  TIKTOK: { label: "TikTok", icon: "🎵", source: "TikTok-Name oder Feed-URL", placeholder: "@maavimmodding", message: "🎵 **{author}** hat ein neues TikTok gepostet: **{title}**\n{url}", vars: ["title", "url", "author", "mention"] },
+  INSTAGRAM: { label: "Instagram", icon: "📸", source: "Instagram-Name oder Feed-URL", placeholder: "deinname", message: "📸 **{author}** hat einen neuen Instagram-Beitrag geteilt: **{title}**\n{url}", vars: ["title", "url", "author", "mention"] },
+  TIKTOK: { label: "TikTok", icon: "🎵", source: "TikTok-Name oder Feed-URL", placeholder: "@deinname", message: "🎵 **{author}** hat ein neues TikTok gepostet: **{title}**\n{url}", vars: ["title", "url", "author", "mention"] },
 };
 
 const TIKTOK_RESULT: Record<string, { tone: "success" | "warning"; text: string }> = {
@@ -113,7 +113,7 @@ function FeedForm({ initial, channels, roles, ctx, onClose }: { initial: Feed; c
               {SOCIAL_PLATFORMS.map((p) => <option key={p} value={p}>{META[p].label}</option>)}
             </NativeSelect>
           </FormRow>
-          <FormRow label="Name"><Input value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} maxLength={60} placeholder={`z. B. Maavim Modding ${m.label}`} /></FormRow>
+          <FormRow label="Name"><Input value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} maxLength={60} placeholder={`z. B. Mein Server ${m.label}`} /></FormRow>
           <FormRow label={m.source}><Input value={f.source} onChange={(e) => setF({ ...f, source: e.target.value })} maxLength={500} placeholder={m.placeholder} /></FormRow>
         </div>
         {f.platform === "INSTAGRAM" && viaApi && (

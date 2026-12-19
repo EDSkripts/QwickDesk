@@ -24,7 +24,7 @@ export function RestrictedEditor({ initial, channels, roles }: { initial: Cfg; c
   const setRule = (i: number, patch: Partial<Rule>) => set({ channels: cfg.channels.map((r, j) => (j === i ? { ...r, ...patch } : r)) });
   const first = cfg.channels[0];
   const channelName = channels.find((c) => c.id === first?.channelId)?.name ?? "screenshots";
-  const preview = fillTemplate(cfg.message, { user: "@Mitglied", username: "mitglied", channel: `#${channelName}`, allowed: first ? allowedLabel(first) : "Bilder", server: "Maavim Modding" });
+  const preview = fillTemplate(cfg.message, { user: "@Mitglied", username: "mitglied", channel: `#${channelName}`, allowed: first ? allowedLabel(first) : "Bilder", server: "Mein Server" });
 
   return (
     <div className="grid gap-5 xl:grid-cols-[minmax(0,1fr)_420px]">

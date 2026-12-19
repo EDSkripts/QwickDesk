@@ -35,7 +35,7 @@ export default async function InstallPage({ searchParams }: { searchParams: Prom
     Object.entries(releases).map(([p, r]) => [p, { version: r!.version, size: r!.size }]),
   );
   return (
-    <AuthShell title="Maavim Team installieren" subtitle="Das Team-Dashboard als App auf deinem Gerät.">
+    <AuthShell title="QwickDesk installieren" subtitle="Das QwickDesk-Dashboard als App auf deinem Gerät.">
       <InstallClient token={token!} available={available} />
     </AuthShell>
   );

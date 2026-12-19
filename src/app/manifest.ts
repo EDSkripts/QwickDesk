@@ -4,9 +4,9 @@ import type { MetadataRoute } from "next";
 export default function manifest(): MetadataRoute.Manifest {
   return {
     id: "/dashboard",
-    name: "Maavim Modding Team",
-    short_name: "Maavim Team",
-    description: "Team-Dashboard des Maavim Modding Teams",
+    name: "QwickDesk",
+    short_name: "QwickDesk",
+    description: "Dashboard für den QwickDesk-Discord-Bot",
     lang: "de",
     start_url: "/dashboard",
     scope: "/",

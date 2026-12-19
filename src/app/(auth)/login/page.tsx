@@ -22,7 +22,7 @@ export default async function LoginPage({ searchParams }: PageArgs) {
     process.env.DISCORD_OAUTH_ENABLED === "true" && !!process.env.DISCORD_CLIENT_ID && !!process.env.DISCORD_CLIENT_SECRET;
 
   return (
-    <AuthShell title="Willkommen zurück" subtitle="Melde dich mit deinem Teamkonto an.">
+    <AuthShell title="Willkommen zurück" subtitle="Melde dich an, um deine Server zu verwalten.">
       <LoginForm discordEnabled={discordEnabled} initialError={err} />
     </AuthShell>
   );

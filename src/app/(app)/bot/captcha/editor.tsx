@@ -46,7 +46,7 @@ export function CaptchaEditor({ initial, channels, roles }: { initial: Cfg; chan
       <div className="2xl:sticky 2xl:top-20 2xl:self-start">
         <Panel title="Vorschau">
           <DiscordMessage>
-            <DiscordEmbed color={cfg.color} title={cfg.title} description={fillTemplate(cfg.message, { server: "Maavim Modding" })} />
+            <DiscordEmbed color={cfg.color} title={cfg.title} description={fillTemplate(cfg.message, { server: "Mein Server" })} />
             <span className="inline-block rounded bg-[#248046] px-3 py-1.5 text-sm text-white">✅ Verifizieren</span>
           </DiscordMessage>
           <div className="mt-3 text-xs text-muted-foreground">Nach dem Klick erscheint – nur für das Mitglied sichtbar – ein verzerrtes Code-Bild mit Eingabefeld.</div>

@@ -16,7 +16,7 @@ export default async function WelcomePage() {
   return (
     <>
       <ModuleHeader moduleKey="welcome" enabled={m.enabled} />
-      <WelcomeEditor initial={m.config} channels={channels} roles={roles} serverName={guild?.name ?? "Maavim Modding"} memberCount={guild?.memberCount ?? 0}
+      <WelcomeEditor initial={m.config} channels={channels} roles={roles} serverName={guild?.name ?? "Mein Server"} memberCount={guild?.memberCount ?? 0}
         assets={assets.map((a) => ({ id: a.id, name: a.name, kind: a.kind, size: a.size }))} />
     </>
   );

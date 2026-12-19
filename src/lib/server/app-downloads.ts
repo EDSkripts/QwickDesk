@@ -139,6 +139,6 @@ export function releasePath(rel: AppRelease) {
 }
 
 function safeDownloadName(name: string, ext: string) {
-  const base = path.basename(name, path.extname(name)).replace(/[^\w.\- ]+/g, "").trim().slice(0, 80) || "Maavim-Team";
+  const base = path.basename(name, path.extname(name)).replace(/[^\w.\- ]+/g, "").trim().slice(0, 80) || "QwickDesk";
   return `${base}${ext}`;
 }

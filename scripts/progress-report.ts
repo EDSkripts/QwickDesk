@@ -118,7 +118,7 @@ async function main() {
     const embeds = c === 0
       ? [main, ...chunk.slice(1).map((f) => ({ url: galleryUrl, image: { url: `attachment://${f.name}` } }))]
       : chunk.map((f, i) => ({ url: `${galleryUrl}-${c}`, ...(i === 0 ? { title: `${heading} – weitere Screenshots`, color: main.color } : {}), image: { url: `attachment://${f.name}` } }));
-    const res = await sendWebhook(url, { username: "Maavim Modding Team Reports", embeds, allowed_mentions: { parse: [] } }, chunk);
+    const res = await sendWebhook(url, { username: "QwickDesk Reports", embeds, allowed_mentions: { parse: [] } }, chunk);
     if (!res.ok) { ok = false; error = res.error; break; }
   }
 

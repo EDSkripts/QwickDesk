@@ -39,7 +39,7 @@ export function CardSettings({ card, onChange, assets }: { card: Card; onChange:
           </div>
           <FormRow label="Verzierung">
             <NativeSelect value={card.stripes ? card.decor : "none"} onChange={(e) => set(e.target.value === "none" ? { stripes: false } : { stripes: true, decor: e.target.value as typeof card.decor })}>
-              <option value="streak">Lichtstreifen (wie im maavim-Logo)</option>
+              <option value="streak">Lichtstreifen (Lichtstreifen-Stil)</option>
               <option value="stripes">Streifen links und rechts</option>
               <option value="none">keine</option>
             </NativeSelect>

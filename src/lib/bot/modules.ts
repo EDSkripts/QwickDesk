@@ -41,7 +41,7 @@ export const welcomeSchema = z.object({
     overlayOpacity: z.number().int().min(0).max(100).default(85),
     backgroundAssetId: z.string().nullable().default(null),
     stripes: z.boolean().default(true),
-    /** Verzierung: Lichtstreifen wie im maavim-Logo oder Streifen links und rechts */
+    /** Verzierung: Lichtstreifen oder Streifen links und rechts */
     decor: z.enum(["streak", "stripes"]).default("streak"),
   }).prefault({}),
   dm: z.object({
@@ -71,7 +71,7 @@ export const moderationSchema = z.object({
   filters: z.object({
     invites: z.boolean().default(false),
     links: z.boolean().default(false),
-    allowedDomains: z.array(z.string().max(100)).max(100).default(["maavim-modding.com", "youtube.com", "youtu.be"]),
+    allowedDomains: z.array(z.string().max(100)).max(100).default(["youtube.com", "youtu.be"]),
     badWords: z.array(z.string().max(60)).max(500).default([]),
     action: z.enum(["DELETE", "DELETE_WARN", "DELETE_TIMEOUT"]).default("DELETE_WARN"),
     timeoutMin: z.number().int().min(1).max(40320).default(10),
@@ -139,8 +139,8 @@ export const suggestionsSchema = z.object({
   /** Rollen, die in Discord über Vorschläge entscheiden dürfen (zusätzlich Bot-Rechte im Dashboard) */
   managerRoleIds: ids,
   /** Anleitung mit Knopf „Vorschlag einreichen“ – steht immer als letzte Nachricht im Kanal */
-  guideTitle: text(100, "💡 Vorschläge für Maavim Modding"),
-  guideText: text(1500, "Du hast eine Idee für unsere Mods, Skripte oder den Server? Wir freuen uns drauf!\n\n**So geht’s:**\n**1.** Klick unten auf **„💡 Vorschlag einreichen“**.\n**2.** Gib einen kurzen Titel ein und beschreibe deine Idee.\n**3.** Die Community stimmt mit 👍 / 👎 ab. Unter jedem Vorschlag gibt es einen Thread zum Diskutieren.\n**4.** Das Team nimmt den Vorschlag an oder lehnt ihn ab – du bekommst Bescheid.\n\nDeinen eigenen Vorschlag kannst du über **„✏️ Bearbeiten“** ändern, solange das Team noch nicht entschieden hat."),
+  guideTitle: text(100, "💡 Vorschläge"),
+  guideText: text(1500, "Du hast eine Idee für unseren Server? Wir freuen uns drauf!\n\n**So geht’s:**\n**1.** Klick unten auf **„💡 Vorschlag einreichen“**.\n**2.** Gib einen kurzen Titel ein und beschreibe deine Idee.\n**3.** Die Community stimmt mit 👍 / 👎 ab. Unter jedem Vorschlag gibt es einen Thread zum Diskutieren.\n**4.** Das Team nimmt den Vorschlag an oder lehnt ihn ab – du bekommst Bescheid.\n\nDeinen eigenen Vorschlag kannst du über **„✏️ Bearbeiten“** ändern, solange das Team noch nicht entschieden hat."),
   guideButton: text(80, "Vorschlag einreichen"),
   keepGuideAtBottom: z.boolean().default(true),
   /** Formular (Discord-Fenster): Discord erlaubt max. 45 Zeichen für Überschrift und Feldnamen */
@@ -156,8 +156,8 @@ export const suggestionsSchema = z.object({
 export const reviewsSchema = z.object({
   /** Kanal mit dem Bewertungs-Panel und den Bewertungen */
   channelId: optId,
-  panelTitle: z.string().max(100).default("⭐ Bewerte Maavim Modding"),
-  panelText: z.string().max(1000).default("Wie zufrieden bist du mit unseren Mods, Skripten und unserem Support? Wähle unten 1 bis 5 Sterne und schreib uns kurz, was dir gefällt – oder was wir besser machen können."),
+  panelTitle: z.string().max(100).default("⭐ Bewerte unseren Server"),
+  panelText: z.string().max(1000).default("Wie zufrieden bist du mit unserem Server und unserem Support? Wähle unten 1 bis 5 Sterne und schreib uns kurz, was dir gefällt – oder was wir besser machen können."),
   /** Mindestlänge des Kommentars */
   minLength: z.number().int().min(0).max(500).default(10),
   /** Eigene Bewertung später ändern dürfen (sonst nur einmal bewerten) */
@@ -386,17 +386,17 @@ export const AI_MODELS = {
 export type AiModel = keyof typeof AI_MODELS;
 
 export const aiSchema = z.object({
-  name: text(60, "Maavim-Modding-Bot"),
+  name: text(60, "QwickDesk"),
   model: z.enum(Object.keys(AI_MODELS) as [AiModel, ...AiModel[]]).default("claude-opus-5-5"),
   effort: z.enum(["low", "medium", "high"]).default("low"),
-  instructions: text(4000, "Du bist der hilfsbereite Assistent des Maavim Modding Teams. Antworte freundlich, kurz und auf Deutsch. Nutze zuerst das hinterlegte Wissen. Wenn du etwas nicht sicher weißt, sag das ehrlich und verweise auf ein Support-Ticket."),
+  instructions: text(4000, "Du bist der hilfsbereite Assistent dieses Discord-Servers. Antworte freundlich, kurz und auf Deutsch. Nutze zuerst das hinterlegte Wissen. Wenn du etwas nicht sicher weißt, sag das ehrlich und verweise auf ein Support-Ticket."),
   slashCommand: z.boolean().default(true),
   answerOnMention: z.boolean().default(true),
   channelIds: ids,
   allowedRoleIds: ids,
   contextMessages: z.number().int().min(0).max(20).default(6),
   webSearch: z.boolean().default(false),
-  allowedDomains: z.array(z.string().max(100)).max(30).default(["maavim-modding.com"]),
+  allowedDomains: z.array(z.string().max(100)).max(30).default([]),
   maxSearches: z.number().int().min(1).max(10).default(3),
   cooldownSec: z.number().int().min(0).max(600).default(15),
   dailyLimit: z.number().int().min(0).max(1000).default(30),
@@ -414,7 +414,7 @@ export const MODULES = {
   invites: { label: "Einladungsnachverfolgung", icon: "UserPlus", description: "Wer hat wen eingeladen – mit Rangliste und Fake-Erkennung.", schema: invitesSchema },
   polls: { label: "Umfragen", icon: "Vote", description: "Umfragen mit Live-Ergebnis, Mehrfachauswahl und Enddatum.", schema: pollsSchema },
   suggestions: { label: "Vorschläge", icon: "Lightbulb", description: "Mitglieder reichen Ideen ein, die Community stimmt mit 👍/👎 ab, das Team entscheidet.", schema: suggestionsSchema },
-  reviews: { label: "Bewertungen", icon: "Star", description: "Mitglieder bewerten Maavim Modding mit 1–5 Sternen und Kommentar – mit Durchschnitt und Verteilung.", schema: reviewsSchema },
+  reviews: { label: "Bewertungen", icon: "Star", description: "Mitglieder bewerten deinen Server mit 1–5 Sternen und Kommentar – mit Durchschnitt und Verteilung.", schema: reviewsSchema },
   embeds: { label: "Embed-Nachrichten", icon: "PanelsTopLeft", description: "Gestaltete Nachrichten erstellen, senden und später bearbeiten.", schema: embedsSchema },
   statsChannels: { label: "Statistik-Kanäle", icon: "ChartNoAxesColumn", description: "Sprachkanäle, deren Name live Zahlen anzeigt (Mitglieder, Tickets …).", schema: statsChannelsSchema },
   tempChannels: { label: "Temporäre Kanäle", icon: "AudioLines", description: "„Join to create“: eigener Sprachkanal, der sich selbst wieder löscht.", schema: tempChannelsSchema },

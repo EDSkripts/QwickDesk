@@ -16,7 +16,7 @@ export default async function CommunityReviewsPage() {
     <>
       <PageHeader
         title="Bewertungen"
-        description="Was die Community in Discord über Maavim Modding schreibt. Hier antworten, ausblenden oder löschen."
+        description="Was die Community in Discord über deinen Server schreibt. Hier antworten, ausblenden oder löschen."
         actions={hasPerm(user, "bot.configure") ? <Button asChild variant="outline"><Link href="/bot/reviews"><Settings2 /> Einstellungen</Link></Button> : undefined}
       />
       <ReviewsEditor {...props} manageOnly />

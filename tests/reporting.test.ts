@@ -11,7 +11,7 @@ const event = {
 describe("Report-Embed", () => {
   it("enthält die Pflichtfelder im vorgegebenen Format", () => {
     const embed = buildReportEmbed(event as never);
-    expect(embed.title).toBe("MAAVIM MODDING TEAM – SYSTEM REPORT");
+    expect(embed.title).toBe("QWICKDESK – SYSTEM REPORT");
     const names = embed.fields.map((f) => f.name);
     for (const n of ["Event", "Modul", "Benutzer", "Zeitpunkt", "Quelle", "Status"]) expect(names).toContain(n);
     expect(embed.fields.find((f) => f.name === "Zeitpunkt")!.value).toBe("08.12.2026 – 20:05 Uhr");

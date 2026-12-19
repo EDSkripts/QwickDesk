@@ -58,7 +58,7 @@ export function AiEditor({ initial, channels, roles, keyStatus, knowledge, stats
         <Panel title="Wo antwortet der Assistent?">
           <div className="space-y-4">
             <ToggleRow label="Slash-Befehl /frage" checked={cfg.slashCommand} onChange={(v) => set({ slashCommand: v })} />
-            <ToggleRow label="Antworten, wenn der Bot erwähnt wird" hint="z. B. „@Maavim-Modding-Bot wie installiere ich …?“" checked={cfg.answerOnMention} onChange={(v) => set({ answerOnMention: v })} />
+            <ToggleRow label="Antworten, wenn der Bot erwähnt wird" hint="z. B. „@QwickDesk wie installiere ich …?“" checked={cfg.answerOnMention} onChange={(v) => set({ answerOnMention: v })} />
             <FormRow label="KI-Kanäle: jede Nachricht beantworten"><ChannelMulti value={cfg.channelIds} onChange={(v) => set({ channelIds: v })} channels={channels} /></FormRow>
             <FormRow label="Nur für diese Rollen" hint="Leer = alle Mitglieder."><RoleMulti value={cfg.allowedRoleIds} onChange={(v) => set({ allowedRoleIds: v })} roles={roles} /></FormRow>
             <div className="grid gap-4 sm:grid-cols-3">
@@ -74,7 +74,7 @@ export function AiEditor({ initial, channels, roles, keyStatus, knowledge, stats
         <div className="grid gap-4 lg:grid-cols-[1fr_1fr_auto]">
           <ToggleRow label="Websuche erlauben" checked={cfg.webSearch} onChange={(v) => set({ webSearch: v })} />
           <FormRow label="Nur diese Webseiten (eine pro Zeile)" hint="Leer = das ganze Web. Unterseiten sind eingeschlossen.">
-            <Textarea rows={3} value={domains} disabled={!cfg.webSearch} placeholder="maavim-modding.com"
+            <Textarea rows={3} value={domains} disabled={!cfg.webSearch} placeholder="example.com"
               onChange={(e) => { setDomains(e.target.value); set({ allowedDomains: e.target.value.split(/[\n,]/).map((d) => d.trim()).filter(Boolean).slice(0, 30) }); }} />
           </FormRow>
           <NumberField label="Höchstens Suchen pro Frage" value={cfg.maxSearches} min={1} max={10} onChange={(v) => set({ maxSearches: v })} />
@@ -145,7 +145,7 @@ function KnowledgePanel({ entries }: { entries: Entry[] }) {
       actions={<Button size="sm" variant="secondary" onClick={() => setDraft({ title: "", content: "", enabled: true })}><BookOpen /> Text hinzufügen</Button>}>
       <form className="mb-4 flex flex-wrap items-center gap-2" onSubmit={(e) => { e.preventDefault(); void run(() => importKnowledgeUrl({ url }), { onSuccess: () => setUrl("") }); }}>
         <Globe className="size-4 text-muted-foreground" />
-        <Input className="min-w-[260px] flex-1" type="url" value={url} onChange={(e) => setUrl(e.target.value)} placeholder="https://www.maavim-modding.com/… – Seite als Wissen übernehmen" />
+        <Input className="min-w-[260px] flex-1" type="url" value={url} onChange={(e) => setUrl(e.target.value)} placeholder="https://www.example.com/… – Seite als Wissen übernehmen" />
         <Button type="submit" variant="secondary" disabled={pending || !url}>{pending ? <Loader2 className="animate-spin" /> : null} Übernehmen</Button>
       </form>
       {total > 400_000 && <div className="mb-4"><p className="rounded-lg border border-warning/40 bg-warning/10 px-3 py-2 text-sm text-warning">Die Wissensbasis ist sehr groß. Jede Antwort wird dadurch teurer – pausiere Einträge, die selten gebraucht werden.</p></div>}

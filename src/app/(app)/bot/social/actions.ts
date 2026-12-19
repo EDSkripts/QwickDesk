@@ -39,7 +39,7 @@ function normalizeSource(platform: string, source: string) {
   if (isTokenPlatform(platform)) {
     if (isExternalFeed(platform, source)) return new URL(source).toString();
     const handle = normalizeHandle(platform, source);
-    if (!handle) throw new ActionError(platform === "INSTAGRAM" ? "Bitte den Instagram-Namen (z. B. maavimmodding) oder eine Feed-URL angeben." : "Bitte den TikTok-Namen (z. B. @maavimmodding) oder eine Feed-URL angeben.");
+    if (!handle) throw new ActionError(platform === "INSTAGRAM" ? "Bitte den Instagram-Namen (z. B. deinname) oder eine Feed-URL angeben." : "Bitte den TikTok-Namen (z. B. @deinname) oder eine Feed-URL angeben.");
     return handle;
   }
   let u: URL;

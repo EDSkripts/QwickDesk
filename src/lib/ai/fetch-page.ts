@@ -73,7 +73,7 @@ export async function fetchPageText(raw: string): Promise<{ title: string; text:
     await assertPublic(url);
     const res = await fetch(url, {
       redirect: "manual", signal: AbortSignal.timeout(15_000),
-      headers: { "user-agent": "Mozilla/5.0 (compatible; MaavimModdingBot/1.0; Wissensbasis)", accept: "text/html,text/plain;q=0.9" },
+      headers: { "user-agent": "Mozilla/5.0 (compatible; QwickDeskBot/1.0; Wissensbasis)", accept: "text/html,text/plain;q=0.9" },
     }).catch((e) => { throw new PageFetchError(e instanceof Error && e.name === "TimeoutError" ? "Die Seite hat nicht rechtzeitig geantwortet." : "Die Seite ist nicht erreichbar."); });
     if (res.status >= 300 && res.status < 400) {
       const loc = res.headers.get("location");

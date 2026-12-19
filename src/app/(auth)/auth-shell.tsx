@@ -1,12 +1,11 @@
 import Link from "next/link";
-import { Logo, Streak } from "@/components/brand/logo";
+import { Logo } from "@/components/brand/logo";
 
 export function AuthShell({ title, subtitle, children }: { title: string; subtitle?: string; children: React.ReactNode }) {
   return (
     <main className="relative flex min-h-svh items-center justify-center overflow-hidden bg-black px-4 py-12">
       <div aria-hidden className="pointer-events-none absolute inset-0">
-        <div className="absolute left-1/2 top-1/3 h-[560px] w-[860px] -translate-x-1/2 -translate-y-1/2 rounded-full bg-[radial-gradient(closest-side,rgb(255_255_255/0.04),transparent)]" />
-        <Streak className="right-[12%] top-[8%] hidden h-[70vh] opacity-40 md:block" />
+        <div className="absolute left-1/2 top-1/3 h-[560px] w-[860px] -translate-x-1/2 -translate-y-1/2 rounded-full bg-[radial-gradient(closest-side,rgb(59_130_246/0.10),transparent)]" />
       </div>
       <div className="relative w-full max-w-[400px]">
         <Link href="/" className="mb-12 flex justify-center">
@@ -18,7 +17,7 @@ export function AuthShell({ title, subtitle, children }: { title: string; subtit
           <div className="mt-7">{children}</div>
         </div>
         <p className="mt-6 text-center text-xs text-muted-foreground/70">
-          Zugang nur für autorisierte Teammitglieder. Eine öffentliche Registrierung gibt es nicht.
+          QwickDesk – der All-in-One-Bot für deine Discord-Community.
         </p>
       </div>
     </main>

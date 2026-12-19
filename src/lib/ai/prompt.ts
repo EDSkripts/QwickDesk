@@ -10,7 +10,7 @@ export function buildSystemPrompt(c: AiConfig, knowledge: Knowledge[]) {
   const wissen = knowledge.length
     ? knowledge.map((k) => `<eintrag titel="${escapeAttr(k.title)}"${k.sourceUrl ? ` quelle="${escapeAttr(k.sourceUrl)}"` : ""}>\n${k.content.trim()}\n</eintrag>`).join("\n\n")
     : "(Noch kein Wissen hinterlegt.)";
-  return `Du bist „${c.name}“, der KI-Assistent im Discord-Server des Maavim Modding Teams.
+  return `Du bist „${c.name}“, der KI-Assistent in diesem Discord-Server.
 
 <anweisungen_des_teams>
 ${c.instructions.trim()}

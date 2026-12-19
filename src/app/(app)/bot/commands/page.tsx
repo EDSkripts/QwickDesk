@@ -13,7 +13,7 @@ export default async function CommandsPage() {
     <>
       <ModuleHeader moduleKey="customCommands" enabled={m.enabled} />
       <CommandsEditor
-        roles={roles} serverName={guild?.name ?? "Maavim Modding"}
+        roles={roles} serverName={guild?.name ?? "Mein Server"}
         commands={commands.map((c) => ({ id: c.id, name: c.name, description: c.description, response: c.response, embed: c.embed, embedTitle: c.embedTitle, color: c.color, ephemeral: c.ephemeral, allowedRoleIds: c.allowedRoleIds, enabled: c.enabled, uses: c.uses }))}
       />
     </>

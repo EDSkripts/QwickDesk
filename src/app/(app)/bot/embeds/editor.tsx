@@ -18,7 +18,7 @@ import { deleteEmbed, saveEmbed } from "./actions";
 type Item = { id?: string; name: string; channelId: string | null; messageId?: string | null; sentAt?: string | null; data: EmbedData };
 const EMPTY: Item = {
   name: "", channelId: null,
-  data: { content: "", title: "", url: "", description: "", color: "#e6e6e6", author: "", footer: "Maavim Modding Team", timestamp: false, thumbnailAssetId: null, imageAssetId: null, fields: [] },
+  data: { content: "", title: "", url: "", description: "", color: "#e6e6e6", author: "", footer: "", timestamp: false, thumbnailAssetId: null, imageAssetId: null, fields: [] },
 };
 
 export function EmbedsEditor({ embeds, channels, assets }: { embeds: Item[]; channels: Channel[]; assets: Asset[] }) {

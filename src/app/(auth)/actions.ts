@@ -147,7 +147,7 @@ export async function forgotPasswordAction(_prev: FormState, formData: FormData)
   const link = `${process.env.APP_URL ?? "http://localhost:3000"}/reset-password?token=${token}`;
   const mail = await sendMail(
     user.email,
-    "Maavim Modding Team – Passwort zurücksetzen",
+    "QwickDesk – Passwort zurücksetzen",
     `Hallo ${user.username},\n\nüber folgenden Link kannst du innerhalb von 60 Minuten ein neues Passwort festlegen:\n${link}\n\nFalls du das nicht angefordert hast, ignoriere diese E-Mail.`,
   ).catch((e) => {
     console.error("[mail] Versand fehlgeschlagen", e);

@@ -21,7 +21,7 @@ export default async function TicketPanelPage() {
     <>
       <PageHeader kicker="Bot-Einstellungen" title="Ticket-Panel" description="Die Nachricht, über die User in Discord Tickets eröffnen – mit Kategorien, Hinweisen, Live-Auslastung und Banner." />
       <TicketPanelEditor
-        serverName={guild?.name ?? "Maavim Modding"}
+        serverName={guild?.name ?? "Mein Server"}
         published={!!s?.panelMessageId}
         panelUpdatedAt={s?.panelUpdatedAt?.toISOString() ?? null}
         panel={{

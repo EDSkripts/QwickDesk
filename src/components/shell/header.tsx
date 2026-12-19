@@ -11,6 +11,7 @@ import {
   DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { UserAvatar } from "@/components/common/user-avatar";
+import { Logo } from "@/components/brand/logo";
 import type { NavSection } from "@/lib/navigation";
 import { fmtRelative } from "@/lib/format";
 import { cn } from "@/lib/utils";
@@ -31,7 +32,7 @@ export function Header({ user, sections, badges, notifications }: { user: Header
           <Menu />
         </Button>
         <Link href="/dashboard" className="mr-3 shrink-0" aria-label="Zur Übersicht">
-          <span className="mv-wordmark text-[21px]">maavim</span>
+          <Logo tagline={null} />
         </Link>
         <Sheet open={open} onOpenChange={setOpen}>
           <SheetContent side="left" className="w-[290px] gap-0 border-sidebar-border bg-sidebar p-0">

@@ -76,7 +76,7 @@ export function ReviewsEditor({ initial, reviews, channels, roles, enabled, pane
           </div>
         </Panel>
 
-        <Panel title="Bewertungen" description="Was die Community über Maavim Modding schreibt.">
+        <Panel title="Bewertungen" description="Was die Community über deinen Server schreibt.">
           <div className="mb-4 flex flex-wrap items-center gap-2">
             {(["ALL", 5, 4, 3, 2, 1, "HIDDEN"] as const).map((k) => (
               <button key={k} type="button" onClick={() => setFilter(k)} className={`rounded-full border px-3 py-1 text-xs ${filter === k ? "border-white/40 text-foreground" : "text-muted-foreground"}`}>

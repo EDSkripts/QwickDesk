@@ -70,7 +70,7 @@ export function TicketPanelEditor({ panel, categories, channels, roles, assets, 
             </FormRow>
             <ToggleRow label="Logo oben rechts anzeigen" hint="Vorschaubild rechts neben der Überschrift" checked={p.panelShowLogo} onChange={(v) => set({ panelShowLogo: v })} />
             {p.panelShowLogo && (
-              <ImagePicker label="Logo" hint="Quadratisch, z. B. 512 × 512 px (PNG mit transparentem Hintergrund). Ohne Auswahl wird das Maavim-Standardlogo verwendet." value={p.panelLogoAssetId} onChange={(v) => set({ panelLogoAssetId: v })} assets={assets} noneLabel="Standard-Logo" noneImage="/brand/mm-logo.png" fit="contain" />
+              <ImagePicker label="Logo" hint="Quadratisch, z. B. 512 × 512 px (PNG mit transparentem Hintergrund). Ohne Auswahl wird das QwickDesk-Logo verwendet." value={p.panelLogoAssetId} onChange={(v) => set({ panelLogoAssetId: v })} assets={assets} noneLabel="Standard-Logo" noneImage="/brand/qwickdesk-logo.png" fit="contain" />
             )}
           </div>
         </Panel>
@@ -108,7 +108,7 @@ export function TicketPanelEditor({ panel, categories, channels, roles, assets, 
         <Panel title="Hinweise & Signatur">
           <div className="space-y-4">
             <FormRow label="„Bitte beachte“ – ein Hinweis pro Zeile"><Textarea value={p.panelRules} onChange={(e) => set({ panelRules: e.target.value })} rows={4} maxLength={1200} /></FormRow>
-            <FormRow label="Signatur" hint="z. B. — Das **Maavim Modding Team** 🚀 (leer = keine)"><Input value={p.panelSignature} onChange={(e) => set({ panelSignature: e.target.value })} maxLength={200} /></FormRow>
+            <FormRow label="Signatur" hint="z. B. — Das **Team von Mein Server** 🚀 (leer = keine)"><Input value={p.panelSignature} onChange={(e) => set({ panelSignature: e.target.value })} maxLength={200} /></FormRow>
           </div>
         </Panel>
 
@@ -197,7 +197,7 @@ function PanelPreview({ p, categories, serverName, bannerUrl }: { p: PanelState;
               <DiscordMarkdown text={fillTemplate(p.panelDescription, vars)} />
             </div>
             {/* eslint-disable-next-line @next/next/no-img-element -- statisches Logo */}
-            {p.panelShowLogo && <img src={p.panelLogoAssetId ? `/api/bot/assets/${p.panelLogoAssetId}` : "/brand/mm-logo.png"} alt="" className="size-[72px] shrink-0 rounded-md object-contain" />}
+            {p.panelShowLogo && <img src={p.panelLogoAssetId ? `/api/bot/assets/${p.panelLogoAssetId}` : "/brand/qwickdesk-logo.png"} alt="" className="size-[72px] shrink-0 rounded-md object-contain" />}
           </div>
           <hr className="border-white/10" />
           {categories.map((c, i) => (

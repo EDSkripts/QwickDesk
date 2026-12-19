@@ -28,7 +28,7 @@ export function ThemePicker({ initial }: { initial: Theme }) {
   return (
     <div className="space-y-5">
       <div className="mv-accent mv-accent-glow relative flex h-28 items-end overflow-hidden rounded-2xl p-4">
-        <span className="font-[family-name:var(--font-wordmark)] text-2xl font-semibold tracking-[-0.03em]">maavim</span>
+        <span className="font-[family-name:var(--font-wordmark)] text-2xl font-semibold tracking-[-0.03em]">QwickDesk</span>
         <span className="ml-auto font-mono text-[11px] opacity-70">{theme.from} → {theme.to} · {theme.angle}°</span>
       </div>
 

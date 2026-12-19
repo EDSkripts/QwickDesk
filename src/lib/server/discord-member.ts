@@ -24,7 +24,7 @@ export async function fetchGuildMember(discordId: string): Promise<GuildMemberIn
   if (!/^\d{17,20}$/.test(discordId)) return null;
   const { token, guildId } = await botToken();
   const res = await fetch(`https://discord.com/api/v10/guilds/${guildId}/members/${discordId}`, {
-    headers: { Authorization: `Bot ${token}`, "User-Agent": "MaavimModdingBot (https://maavim-modding-team.de, 1.0)" },
+    headers: { Authorization: `Bot ${token}`, "User-Agent": "QwickDeskBot (https://qwickdesk.maavim-modding-team.de, 1.0)" },
     signal: AbortSignal.timeout(8_000),
     cache: "no-store",
   }).catch(() => { throw new DiscordCheckUnavailable("Discord ist gerade nicht erreichbar."); });

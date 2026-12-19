@@ -54,7 +54,7 @@ export function InstallClient({ token, available }: { token: string; available: 
             <>Diese Seite in <strong className="text-foreground">Safari</strong> öffnen (andere Browser auf dem iPhone können keine Apps hinzufügen).</>,
             <>Auf <Share className="inline size-3.5 align-[-2px]" /> <strong className="text-foreground">Teilen</strong> tippen.</>,
             <><SquarePlus className="inline size-3.5 align-[-2px]" /> <strong className="text-foreground">Zum Home-Bildschirm</strong> wählen und bestätigen.</>,
-            "Die App „Maavim Team“ öffnen und mit deinem Konto anmelden.",
+            "Die App „QwickDesk“ öffnen und mit deinem Konto anmelden.",
           ]}
         />
         <p className="rounded-lg border bg-secondary/40 px-3 py-2 text-xs text-muted-foreground">

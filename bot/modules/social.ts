@@ -11,7 +11,7 @@ const MAX_BYTES = 2 * 1024 * 1024;
 let lastRun = 0;
 
 async function fetchText(url: string, init?: RequestInit) {
-  const res = await fetch(url, { ...init, redirect: "follow", signal: AbortSignal.timeout(15_000), headers: { "user-agent": "MaavimModdingBot/1.0 (+RSS)", ...(init?.headers ?? {}) } });
+  const res = await fetch(url, { ...init, redirect: "follow", signal: AbortSignal.timeout(15_000), headers: { "user-agent": "QwickDeskBot/1.0 (+RSS)", ...(init?.headers ?? {}) } });
   if (!res.ok) throw new Error(`HTTP ${res.status}`);
   const buf = await res.arrayBuffer();
   if (buf.byteLength > MAX_BYTES) throw new Error("Feed zu groß");
