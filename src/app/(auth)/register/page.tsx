@@ -2,7 +2,6 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Check } from "lucide-react";
-import { Button } from "@/components/ui/button";
 import { getCurrentUser } from "@/lib/auth/dal";
 import { signupEnabled } from "@/lib/auth/discord-oauth";
 import { AuthShell } from "../auth-shell";
@@ -34,12 +33,14 @@ export default async function RegisterPage() {
       </ul>
 
       {ready ? (
-        <Button asChild className="mt-7 h-11 w-full rounded-full bg-[#5865f2] text-white hover:bg-[#4752c4]">
-          <a href="/api/auth/discord">
-            <DiscordIcon />
-            Mit Discord registrieren
-          </a>
-        </Button>
+        // Eigener Discord-Knopf statt <Button>: der Standard-Knopf bringt den hellen Akzent-Verlauf mit
+        <a
+          href="/api/auth/discord"
+          className="mt-7 flex h-11 w-full items-center justify-center gap-2.5 rounded-full bg-[#5865f2] text-sm font-medium text-white shadow-[0_8px_24px_-8px_rgb(88_101_242/0.6)] transition-colors hover:bg-[#4752c4] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#5865f2]/60 focus-visible:ring-offset-2 focus-visible:ring-offset-black [&_svg]:size-[18px]"
+        >
+          <DiscordIcon />
+          Mit Discord registrieren
+        </a>
       ) : (
         <p className="mt-7 rounded-xl border border-border bg-muted/30 p-3 text-sm text-muted-foreground">
           Die Registrierung ist gerade nicht verfügbar. Bitte versuche es später noch einmal.
