@@ -107,10 +107,16 @@ export async function requireUser(): Promise<CurrentUser> {
   return user;
 }
 
+/** Startseite für angemeldete Nutzer: Dashboard, wenn erlaubt – sonst die eigene Server-Liste (Discord-Kunden ohne gewählten Server). */
+export function homePath(user: CurrentUser) {
+  return can(user.access, "dashboard.view") ? "/dashboard" : "/servers";
+}
+
 export async function requirePermission(perm: PermissionKey | PermissionKey[]): Promise<CurrentUser> {
   const user = await requireUser();
   const ok = Array.isArray(perm) ? canAny(user.access, perm) : can(user.access, perm);
-  if (!ok) redirect("/forbidden");
+  // Ohne Dashboard-Recht (z. B. Discord-Kunde ohne gewählten Server) gibt es keine Sackgasse, sondern die Server-Liste
+  if (!ok) redirect(can(user.access, "dashboard.view") ? "/forbidden" : "/servers");
   return user;
 }
 

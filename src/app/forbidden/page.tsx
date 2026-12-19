@@ -1,8 +1,11 @@
 import Link from "next/link";
 import { ShieldX } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { getCurrentUser, homePath } from "@/lib/auth/dal";
 
-export default function ForbiddenPage() {
+export default async function ForbiddenPage() {
+  const user = await getCurrentUser();
+  const home = user ? homePath(user) : "/login";
   return (
     <main className="flex min-h-svh flex-col items-center justify-center gap-4 px-6 text-center">
       <span className="grid size-12 place-items-center rounded-2xl border bg-card">
@@ -13,7 +16,7 @@ export default function ForbiddenPage() {
         Für diesen Bereich fehlt dir die nötige Berechtigung. Wende dich bei Bedarf an die Teamleitung.
       </p>
       <Button asChild variant="outline" className="rounded-full">
-        <Link href="/dashboard">Zum Dashboard</Link>
+        <Link href={home}>{home === "/servers" ? "Zu meinen Servern" : home === "/login" ? "Zur Anmeldung" : "Zum Dashboard"}</Link>
       </Button>
     </main>
   );

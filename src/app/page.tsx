@@ -2,14 +2,15 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { ArrowRight } from "lucide-react";
 import { Logo } from "@/components/brand/logo";
-import { getCurrentUser } from "@/lib/auth/dal";
+import { getCurrentUser, homePath } from "@/lib/auth/dal";
 import { inviteUrl } from "@/lib/discord-guilds";
 import { loadOverallStatus } from "@/lib/server/status-data";
 import { cn } from "@/lib/utils";
 
 /** Neutrale Einstiegsseite für nicht angemeldete Besucher – keinerlei interne Informationen. */
 export default async function Landing() {
-  if (await getCurrentUser()) redirect("/dashboard");
+  const current = await getCurrentUser();
+  if (current) redirect(homePath(current));
   const clientId = process.env.DISCORD_CLIENT_ID?.trim();
   const invite = clientId ? inviteUrl(clientId) : null;
   const status = await loadOverallStatus().catch(() => null);
