@@ -248,9 +248,10 @@ function WipCard({ icon, title }: { icon: typeof Smartphone; title: string }) {
 
 function ReleaseCard({ platform, release, recommended, canManage }: { platform: AppPlatform; release?: AppRelease; recommended: boolean; canManage: boolean }) {
   const def = APP_PLATFORMS[platform];
-  if (def.wip) return <WipCard icon={ICONS[platform]} title={`${def.label}-App`} />;
+  // Hooks immer vor dem frühen Return aufrufen (Regel der React-Hooks)
   const { run, pending } = useAction();
   const [copied, setCopied] = useState(false);
+  if (def.wip) return <WipCard icon={ICONS[platform]} title={`${def.label}-App`} />;
   return (
     <CardShell
       icon={ICONS[platform]}
