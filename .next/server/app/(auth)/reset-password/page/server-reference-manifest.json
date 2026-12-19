@@ -1,6 +1,6 @@
 {
   "node": {
-    "6082e2b37ffb58da7c7ceb66dfdd047aff6087e7ac": {
+    "60b378602b9367ac5c381d0307038b66019f81ad5d": {
       "workers": {
         "app/(auth)/reset-password/page": {
           "moduleId": 663445,

@@ -1,0 +1,55 @@
+{
+  "node": {
+    "00a90a8b28df43e674c4a17c7e67e833296579605d": {
+      "workers": {
+        "app/(app)/platform/servers/page": {
+          "moduleId": 39664,
+          "async": true
+        }
+      },
+      "exportedName": "logoutAction",
+      "filename": "src/app/(auth)/actions.ts"
+    },
+    "7f7328f45462751b5c1c4e35208ce94edc676aed9d": {
+      "workers": {
+        "app/(app)/platform/servers/page": {
+          "moduleId": 39664,
+          "async": true
+        }
+      },
+      "exportedName": "markAllNotificationsRead",
+      "filename": "src/app/(app)/notifications/actions.ts"
+    },
+    "7f2a80328a7e0045f81ef6360303d68f4e22086283": {
+      "workers": {
+        "app/(app)/platform/servers/page": {
+          "moduleId": 39664,
+          "async": true
+        }
+      },
+      "exportedName": "markNotificationRead",
+      "filename": "src/app/(app)/notifications/actions.ts"
+    },
+    "7f56e5c46ad555e039ba08bd6fa575fcb87a70f313": {
+      "workers": {
+        "app/(app)/platform/servers/page": {
+          "moduleId": 39664,
+          "async": true
+        }
+      },
+      "exportedName": "leaveServer",
+      "filename": "src/app/(app)/servers/actions.ts"
+    },
+    "7fca575e69f19b34f376102cd10221e17e046bfa3a": {
+      "workers": {
+        "app/(app)/platform/servers/page": {
+          "moduleId": 39664,
+          "async": true
+        }
+      },
+      "exportedName": "setServerFeature",
+      "filename": "src/app/(app)/platform/servers/actions.ts"
+    }
+  },
+  "edge": {}
+}

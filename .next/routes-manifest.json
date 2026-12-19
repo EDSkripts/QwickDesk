@@ -537,6 +537,12 @@
       "namedRegex": "^/opengraph\\-image\\.png(?:/)?$"
     },
     {
+      "page": "/platform/servers",
+      "regex": "^/platform/servers(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/platform/servers(?:/)?$"
+    },
+    {
       "page": "/profile",
       "regex": "^/profile(?:/)?$",
       "routeKeys": {},

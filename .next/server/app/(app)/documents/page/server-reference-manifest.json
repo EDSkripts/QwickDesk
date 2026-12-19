@@ -1,6 +1,6 @@
 {
   "node": {
-    "00b6ad047dec4a64636ee133a7c6e0702cb4c14ad7": {
+    "00a90a8b28df43e674c4a17c7e67e833296579605d": {
       "workers": {
         "app/(app)/documents/page": {
           "moduleId": 351750,
@@ -10,7 +10,7 @@
       "exportedName": "logoutAction",
       "filename": "src/app/(auth)/actions.ts"
     },
-    "7fd1cb40264ef8f9d65ced34c96526a149aca18852": {
+    "7f7328f45462751b5c1c4e35208ce94edc676aed9d": {
       "workers": {
         "app/(app)/documents/page": {
           "moduleId": 351750,
@@ -20,7 +20,7 @@
       "exportedName": "markAllNotificationsRead",
       "filename": "src/app/(app)/notifications/actions.ts"
     },
-    "7f86a4f27da58d9b0a1fd43da720ae59a59b0ec215": {
+    "7f2a80328a7e0045f81ef6360303d68f4e22086283": {
       "workers": {
         "app/(app)/documents/page": {
           "moduleId": 351750,
@@ -30,7 +30,7 @@
       "exportedName": "markNotificationRead",
       "filename": "src/app/(app)/notifications/actions.ts"
     },
-    "7fdc70f5a50f0fe4df50cba06aabae703d19de88cb": {
+    "7f56e5c46ad555e039ba08bd6fa575fcb87a70f313": {
       "workers": {
         "app/(app)/documents/page": {
           "moduleId": 351750,
@@ -40,7 +40,7 @@
       "exportedName": "leaveServer",
       "filename": "src/app/(app)/servers/actions.ts"
     },
-    "7f3a62dfb86b1cfcb4637350f45227aaf0d3df9839": {
+    "7f72efddac7aa0245e7da275bd1626d8fc941aed6b": {
       "workers": {
         "app/(app)/documents/page": {
           "moduleId": 351750,
@@ -50,7 +50,7 @@
       "exportedName": "deleteDocument",
       "filename": "src/app/(app)/documents/actions.ts"
     },
-    "7f516d84746b248814d84e8f7d040238eb0c47932f": {
+    "7fa989dd79c64188000ca5daabf87c57e9e3abdda3": {
       "workers": {
         "app/(app)/documents/page": {
           "moduleId": 351750,
@@ -60,7 +60,7 @@
       "exportedName": "deleteDocumentAttachment",
       "filename": "src/app/(app)/documents/actions.ts"
     },
-    "7fe40cf75d054e6497654901a5b5eb89dd0ee9427a": {
+    "7fb0527fbd4efca615287180ddbd19d2487dddde77": {
       "workers": {
         "app/(app)/documents/page": {
           "moduleId": 351750,
@@ -70,7 +70,7 @@
       "exportedName": "deleteDocumentCategory",
       "filename": "src/app/(app)/documents/actions.ts"
     },
-    "7f97ea91618b5f9f94b21ecdceb81322324a5ec2c3": {
+    "7f444281ce754ed3858448321a84c37fb1e201dab9": {
       "workers": {
         "app/(app)/documents/page": {
           "moduleId": 351750,
@@ -80,7 +80,7 @@
       "exportedName": "saveDocument",
       "filename": "src/app/(app)/documents/actions.ts"
     },
-    "7fb940c7cec5f756532c4cd427c3bbed7769056dc8": {
+    "7fb6b42e1910c7257d3aef1143f8c0be0b3188d281": {
       "workers": {
         "app/(app)/documents/page": {
           "moduleId": 351750,
