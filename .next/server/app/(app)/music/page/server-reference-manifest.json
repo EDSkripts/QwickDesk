@@ -1,6 +1,6 @@
 {
   "node": {
-    "002aa82a1548ff93d667882d27cdc69674f06d58bf": {
+    "003d866ec2029b8d6e79ebc3e3cf1a617b1940ae6d": {
       "workers": {
         "app/(app)/music/page": {
           "moduleId": 444258,
@@ -10,7 +10,7 @@
       "exportedName": "logoutAction",
       "filename": "src/app/(auth)/actions.ts"
     },
-    "7f5e9547bc01e5a1cda3e85281bc6094832487cd0a": {
+    "7f001ee45d32a277b49800dd4c9e1ac533abb86c68": {
       "workers": {
         "app/(app)/music/page": {
           "moduleId": 444258,
@@ -20,7 +20,7 @@
       "exportedName": "markAllNotificationsRead",
       "filename": "src/app/(app)/notifications/actions.ts"
     },
-    "7f174d6c5b4a3b05716413572845461bbe2c708ff0": {
+    "7f9c6b87b55d087aba8baadc74b7889ae236b07554": {
       "workers": {
         "app/(app)/music/page": {
           "moduleId": 444258,
@@ -30,7 +30,7 @@
       "exportedName": "markNotificationRead",
       "filename": "src/app/(app)/notifications/actions.ts"
     },
-    "7fbcddbcf388e2100beaaad5539fdd9772ef8bd112": {
+    "7fdf9bb6a8a1b49e7cfa40209fd7987c5bef9d5abc": {
       "workers": {
         "app/(app)/music/page": {
           "moduleId": 444258,
@@ -40,7 +40,7 @@
       "exportedName": "leaveServer",
       "filename": "src/app/(app)/servers/actions.ts"
     },
-    "7fa4fefd4a705092d075c622b7854b505f3d1b2dbf": {
+    "7fd823acfb174f83de80d3a7b4f112431e20a4c946": {
       "workers": {
         "app/(app)/music/page": {
           "moduleId": 444258,
@@ -50,7 +50,7 @@
       "exportedName": "deleteAsset",
       "filename": "src/app/(app)/bot/actions.ts"
     },
-    "7fa86dcd94aeb731ed5316114006bea1400e974208": {
+    "7f7189bba699d90becda58fa12e3b96e8ea19b12c2": {
       "workers": {
         "app/(app)/music/page": {
           "moduleId": 444258,
@@ -60,7 +60,7 @@
       "exportedName": "publishModule",
       "filename": "src/app/(app)/bot/actions.ts"
     },
-    "7fc49d379d88d689fe5dd70f86f211c6afffc3e4b3": {
+    "7f76c1fa661b803cbd1e825800e645c45ef538516d": {
       "workers": {
         "app/(app)/music/page": {
           "moduleId": 444258,
@@ -70,7 +70,7 @@
       "exportedName": "saveModuleConfig",
       "filename": "src/app/(app)/bot/actions.ts"
     },
-    "7f73928099e433b4d4e95983574c4a172dc9a9919f": {
+    "7fb2235197ab34c68fa1832530b47668f84262fbe9": {
       "workers": {
         "app/(app)/music/page": {
           "moduleId": 444258,
@@ -80,7 +80,7 @@
       "exportedName": "syncGuildNow",
       "filename": "src/app/(app)/bot/actions.ts"
     },
-    "7f4db8e11ab090a2c2d53bf20643089539e55fa3d1": {
+    "7f569745b59a5ca1f52872c0920ddcdb705c666491": {
       "workers": {
         "app/(app)/music/page": {
           "moduleId": 444258,
@@ -90,7 +90,7 @@
       "exportedName": "toggleModule",
       "filename": "src/app/(app)/bot/actions.ts"
     },
-    "7fc9b0858aa82e3ac95b5a42d93c721c2d17fe5ca4": {
+    "7f692eb973f3a064c8e806851898593eed12c9d0b5": {
       "workers": {
         "app/(app)/music/page": {
           "moduleId": 444258,
@@ -100,7 +100,7 @@
       "exportedName": "removeMusicBotToken",
       "filename": "src/app/(app)/music/actions.ts"
     },
-    "7f59bdc3cf67ff5488dcc618732d35993af9b6fb43": {
+    "7f88dced399978c7c173d3b3ff91ab0a9fe93290c0": {
       "workers": {
         "app/(app)/music/page": {
           "moduleId": 444258,
@@ -110,7 +110,7 @@
       "exportedName": "saveMusicBotToken",
       "filename": "src/app/(app)/music/actions.ts"
     },
-    "7f57612fcc227046b5a8732d91e8ee3972f7951c48": {
+    "7f817b3f4534c6bbecb92d2c5c62b3b3cc29a64141": {
       "workers": {
         "app/(app)/music/page": {
           "moduleId": 444258,
