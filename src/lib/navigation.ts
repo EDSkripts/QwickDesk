@@ -16,6 +16,7 @@ export const NAVIGATION: NavSection[] = [
       { label: "Serverübersicht", href: "/platform/servers", icon: "Globe", platform: true },
       { label: "Wartungsarbeiten", href: "/platform/maintenance", icon: "Wrench", platform: true },
       { label: "Partner", href: "/platform/partners", icon: "Handshake", platform: true },
+      { label: "Social-Zugänge", href: "/platform/social", icon: "KeyRound", platform: true },
     ],
   },
   { title: "Dashboard", items: [{ label: "Übersicht", href: "/dashboard", icon: "LayoutDashboard", perm: "dashboard.view" }, { label: "Meine Server", href: "/servers", icon: "Server" }] },

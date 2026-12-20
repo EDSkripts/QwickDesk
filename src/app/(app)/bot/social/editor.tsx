@@ -17,7 +17,8 @@ type Feed = {
   id?: string; platform: SocialPlatform; name: string; source: string; channelId: string; message: string; mentionRoleId: string | null; enabled: boolean;
   isLive?: boolean; lastCheckedAt?: string | null; lastError?: string | null; connected?: boolean; accountName?: string | null;
 };
-type Ctx = { twitchConfigured: boolean; tiktokConfigured: boolean; tiktokRedirect: string };
+type Ctx = { twitchConfigured: boolean; tiktokConfigured: boolean; instagramConfigured: boolean };
+type ConnectResult = { platform: "TikTok" | "Instagram"; code: string } | null;
 
 const META: Record<SocialPlatform, { label: string; icon: string; source: string; placeholder: string; message: string; vars: string[] }> = {
   YOUTUBE: { label: "YouTube", icon: "▶️", source: "Kanal-ID", placeholder: "UCxxxxxxxxxxxxxxxxxxxxxx", message: "📺 **{author}** hat ein neues Video hochgeladen: **{title}**\n{url}", vars: ["title", "url", "author", "mention"] },
@@ -27,11 +28,20 @@ const META: Record<SocialPlatform, { label: string; icon: string; source: string
   TIKTOK: { label: "TikTok", icon: "🎵", source: "TikTok-Name oder Feed-URL", placeholder: "@deinname", message: "🎵 **{author}** hat ein neues TikTok gepostet: **{title}**\n{url}", vars: ["title", "url", "author", "mention"] },
 };
 
-const TIKTOK_RESULT: Record<string, { tone: "success" | "warning"; text: string }> = {
-  connected: { tone: "success", text: "TikTok-Konto verbunden. Der erste Abruf merkt sich den aktuellen Stand, gepostet wird ab dem nächsten neuen Video." },
-  denied: { tone: "warning", text: "Die Verbindung mit TikTok wurde abgebrochen." },
-  failed: { tone: "warning", text: "Die Verbindung mit TikTok ist fehlgeschlagen. Details stehen im Systemprotokoll." },
-  not_configured: { tone: "warning", text: "TikTok ist noch nicht eingerichtet (TIKTOK_CLIENT_KEY und TIKTOK_CLIENT_SECRET fehlen in der .env)." },
+function connectText(r: NonNullable<ConnectResult>): { tone: "success" | "warning"; text: string } | null {
+  const p = r.platform;
+  switch (r.code) {
+    case "connected": return { tone: "success", text: `${p}-Konto verbunden. Der erste Abruf merkt sich den aktuellen Stand, gepostet wird ab dem nächsten neuen Beitrag.` };
+    case "denied": return { tone: "warning", text: `Die Verbindung mit ${p} wurde abgebrochen.` };
+    case "failed": return { tone: "warning", text: `Die Verbindung mit ${p} ist fehlgeschlagen. Details stehen im Systemprotokoll.` };
+    case "not_configured": return { tone: "warning", text: `${p} ist noch nicht freigegeben – das QwickDesk-Team richtet den Zugang zentral ein.` };
+    default: return null;
+  }
+}
+
+const CONNECT: Partial<Record<SocialPlatform, { label: string; path: string; ready: keyof Ctx }>> = {
+  INSTAGRAM: { label: "Instagram", path: "/api/social/instagram", ready: "instagramConfigured" },
+  TIKTOK: { label: "TikTok", path: "/api/social/tiktok", ready: "tiktokConfigured" },
 };
 
 /** Braucht der Feed eine Verbindung/einen Schlüssel (statt einer externen Feed-URL)? */
@@ -42,13 +52,13 @@ function ConnectionPill({ f }: { f: Feed }) {
   return f.connected ? <Pill tone="success">verbunden{f.accountName ? `: ${f.accountName}` : ""}</Pill> : <Pill tone="warning">nicht verbunden</Pill>;
 }
 
-export function SocialEditor({ initial, feeds, channels, roles, tiktokResult, ...ctx }: { initial: ModuleConfig<"social">; feeds: Feed[]; channels: Channel[]; roles: DRole[]; tiktokResult: string | null } & Ctx) {
+export function SocialEditor({ initial, feeds, channels, roles, connectResult, ...ctx }: { initial: ModuleConfig<"social">; feeds: Feed[]; channels: Channel[]; roles: DRole[]; connectResult: ConnectResult } & Ctx) {
   const { cfg, set, save, pending: savePending, dirty, publish, publishing, publishHint } = useModuleConfig<ModuleConfig<"social">>("social", initial);
   const { run, pending } = useAction();
   const [edit, setEdit] = useState<Feed | null>(null);
   if (edit) return <FeedForm initial={edit} channels={channels} roles={roles} ctx={ctx} onClose={() => setEdit(null)} />;
   const newFeed = (platform: SocialPlatform): Feed => ({ platform, name: "", source: "", channelId: channels.find((c) => c.type === "text")?.id ?? "", message: META[platform].message, mentionRoleId: null, enabled: true });
-  const result = tiktokResult ? TIKTOK_RESULT[tiktokResult] : null;
+  const result = connectResult ? connectText(connectResult) : null;
   return (
     <div className="space-y-5">
       {result && <p className={result.tone === "success" ? "rounded-lg border border-success/40 bg-success/10 px-3 py-2 text-sm" : "rounded-lg border border-warning/40 bg-warning/10 px-3 py-2 text-sm"}>{result.text}</p>}
@@ -69,9 +79,11 @@ export function SocialEditor({ initial, feeds, channels, roles, tiktokResult, ..
                   <div className="truncate text-xs text-muted-foreground">{f.source}{f.lastCheckedAt ? ` · geprüft ${fmtRelative(new Date(f.lastCheckedAt))}` : ""}{f.lastError ? ` · ${f.lastError}` : ""}</div>
                 </div>
                 <div className="flex shrink-0 gap-1">
-                  {f.platform === "TIKTOK" && needsToken(f) && ctx.tiktokConfigured && (
-                    <Button asChild size="sm" variant={f.connected ? "ghost" : "secondary"}><a href={`/api/social/tiktok?feed=${encodeURIComponent(f.id!)}`}><Link2 /> {f.connected ? "Neu verbinden" : "Mit TikTok verbinden"}</a></Button>
-                  )}
+                  {CONNECT[f.platform] && needsToken(f) && (ctx[CONNECT[f.platform]!.ready] ? (
+                    <Button asChild size="sm" variant={f.connected ? "ghost" : "secondary"}><a href={`${CONNECT[f.platform]!.path}?feed=${encodeURIComponent(f.id!)}`}><Link2 /> {f.connected ? "Neu verbinden" : `Mit ${CONNECT[f.platform]!.label} verbinden`}</a></Button>
+                  ) : (
+                    <Button size="sm" variant="ghost" disabled title="Das QwickDesk-Team richtet diese Plattform gerade ein"><Link2 /> {CONNECT[f.platform]!.label} folgt</Button>
+                  ))}
                   <Button size="icon-sm" variant="ghost" aria-label="Bearbeiten" onClick={() => setEdit(f)}><Pencil /></Button>
                   <ConfirmButton title={`Feed „${f.name}“ löschen?`} variant="ghost" size="icon-sm" pending={pending} onConfirm={() => run(() => deleteSocialFeed({ id: f.id! }))}><Trash2 /></ConfirmButton>
                 </div>
@@ -83,10 +95,11 @@ export function SocialEditor({ initial, feeds, channels, roles, tiktokResult, ..
       <Panel title="Einstellungen">
         <div className="max-w-xs"><NumberField label="Prüfen alle" suffix="Min." value={cfg.intervalMin} min={2} max={120} onChange={(v) => set({ intervalMin: v })} /></div>
         <ul className="mt-3 list-disc space-y-1 pl-5 text-xs text-muted-foreground">
-          <li>YouTube und RSS funktionieren ohne Zugangsdaten.</li>
-          {!ctx.twitchConfigured && <li>Twitch braucht <code>TWITCH_CLIENT_ID</code> und <code>TWITCH_CLIENT_SECRET</code> in der <code>.env</code> (kostenlos unter dev.twitch.tv → Applications).</li>}
-          <li>Instagram: Zugangsschlüssel aus der Meta-App (Instagram API mit Instagram-Login) im Feed eintragen. Er wird verschlüsselt gespeichert und automatisch erneuert. Alternativ eine Feed-URL, z. B. von rss.app.</li>
-          <li>TikTok: {ctx.tiktokConfigured ? "Feed speichern und dann „Mit TikTok verbinden“." : <>braucht <code>TIKTOK_CLIENT_KEY</code> und <code>TIKTOK_CLIENT_SECRET</code> in der <code>.env</code> (developers.tiktok.com, Produkt „Login Kit“ + „Display API“).</>} Redirect-URI: <code>{ctx.tiktokRedirect}</code>. Alternativ eine Feed-URL.</li>
+          <li>YouTube und RSS: nur Kanal-ID bzw. Feed-Adresse eintragen – keine Zugangsdaten nötig.</li>
+          <li>Twitch: nur den Kanalnamen eintragen.{!ctx.twitchConfigured && " (Wird gerade vom QwickDesk-Team freigeschaltet – Feeds werden gespeichert und danach automatisch geprüft.)"}</li>
+          <li>Instagram: Feed mit dem Instagram-Namen speichern, dann „Mit Instagram verbinden“ (nur Business- oder Creator-Konten).{!ctx.instagramConfigured && " Noch in Vorbereitung."} Alternativ eine Feed-URL, z. B. von rss.app.</li>
+          <li>TikTok: Feed mit dem TikTok-Namen speichern, dann „Mit TikTok verbinden“.{!ctx.tiktokConfigured && " Noch in Vorbereitung."} Alternativ eine Feed-URL.</li>
+          <li>Verbindungen werden verschlüsselt gespeichert und automatisch erneuert.</li>
         </ul>
         <SaveBar onSave={save} pending={savePending} dirty={dirty} onPublish={publish} publishing={publishing} hint={publishHint} />
       </Panel>
@@ -97,7 +110,6 @@ export function SocialEditor({ initial, feeds, channels, roles, tiktokResult, ..
 function FeedForm({ initial, channels, roles, ctx, onClose }: { initial: Feed; channels: Channel[]; roles: DRole[]; ctx: Ctx; onClose: () => void }) {
   const { run, pending } = useAction();
   const [f, setF] = useState<Feed>(initial);
-  const [token, setToken] = useState("");
   const [clearToken, setClearToken] = useState(false);
   const m = META[f.platform];
   const viaApi = needsToken(f);
@@ -105,8 +117,8 @@ function FeedForm({ initial, channels, roles, ctx, onClose }: { initial: Feed; c
   return (
     <Panel title={initial.id ? `${m.label}-Feed bearbeiten` : `Neuer ${m.label}-Feed`}>
       <div className="space-y-4">
-        {f.platform === "TWITCH" && !ctx.twitchConfigured && <p className="rounded-lg border border-warning/40 bg-warning/10 px-3 py-2 text-sm">Twitch-Zugangsdaten fehlen noch (<code>TWITCH_CLIENT_ID</code>, <code>TWITCH_CLIENT_SECRET</code> in der <code>.env</code>). Der Feed wird gespeichert, aber erst danach geprüft.</p>}
-        {f.platform === "TIKTOK" && viaApi && !ctx.tiktokConfigured && <p className="rounded-lg border border-warning/40 bg-warning/10 px-3 py-2 text-sm">TikTok ist noch nicht eingerichtet (<code>TIKTOK_CLIENT_KEY</code>, <code>TIKTOK_CLIENT_SECRET</code> in der <code>.env</code>). Du kannst stattdessen eine Feed-URL eintragen.</p>}
+        {f.platform === "TWITCH" && !ctx.twitchConfigured && <p className="rounded-lg border border-warning/40 bg-warning/10 px-3 py-2 text-sm">Twitch wird gerade vom QwickDesk-Team freigeschaltet. Der Feed wird gespeichert und danach automatisch geprüft.</p>}
+        {CONNECT[f.platform] && viaApi && !ctx[CONNECT[f.platform]!.ready] && <p className="rounded-lg border border-warning/40 bg-warning/10 px-3 py-2 text-sm">Die Verbindung mit {m.label} ist noch in Vorbereitung. Du kannst stattdessen eine Feed-URL (z. B. von rss.app) eintragen.</p>}
         <div className="grid gap-4 sm:grid-cols-[160px_1fr_1fr]">
           <FormRow label="Plattform">
             <NativeSelect value={f.platform} onChange={(e) => { const p = e.target.value as SocialPlatform; setF({ ...f, platform: p, message: f.message === META[f.platform].message ? META[p].message : f.message }); }}>
@@ -116,13 +128,8 @@ function FeedForm({ initial, channels, roles, ctx, onClose }: { initial: Feed; c
           <FormRow label="Name"><Input value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} maxLength={60} placeholder={`z. B. Mein Server ${m.label}`} /></FormRow>
           <FormRow label={m.source}><Input value={f.source} onChange={(e) => setF({ ...f, source: e.target.value })} maxLength={500} placeholder={m.placeholder} /></FormRow>
         </div>
-        {f.platform === "INSTAGRAM" && viaApi && (
-          <FormRow label="Instagram-Zugangsschlüssel" hint={hasConnection ? "Ein Schlüssel ist hinterlegt. Nur ausfüllen, um ihn zu ersetzen." : "Aus der Meta-App: Instagram API mit Instagram-Login → Zugangsschlüssel erstellen. Wird verschlüsselt gespeichert und nie wieder angezeigt."}>
-            <Input type="password" autoComplete="off" value={token} onChange={(e) => setToken(e.target.value)} maxLength={1000} placeholder={hasConnection ? "•••••••• (hinterlegt)" : "IGAA…"} />
-          </FormRow>
-        )}
-        {f.platform === "TIKTOK" && viaApi && (
-          <p className="text-sm text-muted-foreground">{hasConnection ? `Verbunden${initial.accountName ? ` mit „${initial.accountName}“` : ""}.` : "Nach dem Speichern in der Liste auf „Mit TikTok verbinden“ klicken."}</p>
+        {CONNECT[f.platform] && viaApi && (
+          <p className="text-sm text-muted-foreground">{hasConnection ? `Verbunden${initial.accountName ? ` mit „${initial.accountName}“` : ""}.` : `Nach dem Speichern in der Liste auf „Mit ${m.label} verbinden“ klicken.`}</p>
         )}
         {isTokenPlatform(f.platform) && viaApi && initial.connected && (
           <ToggleRow label="Verbindung trennen (gespeicherten Schlüssel löschen)" checked={clearToken} onChange={setClearToken} />
@@ -136,7 +143,7 @@ function FeedForm({ initial, channels, roles, ctx, onClose }: { initial: Feed; c
         <div className="flex gap-2">
           <Button disabled={pending} onClick={() => run(() => saveSocialFeed({
             id: initial.id, platform: f.platform, name: f.name, source: f.source, channelId: f.channelId, message: f.message, mentionRoleId: f.mentionRoleId, enabled: f.enabled,
-            ...(token ? { accessToken: token } : {}), ...(clearToken ? { clearToken: true } : {}),
+            ...(clearToken ? { clearToken: true } : {}),
           }), { onSuccess: onClose })}>Speichern</Button>
           <Button variant="ghost" onClick={onClose}>Abbrechen</Button>
           {clearToken && <span className="flex items-center gap-1 text-xs text-warning"><Unlink className="size-3.5" /> Die Verbindung wird beim Speichern entfernt.</span>}

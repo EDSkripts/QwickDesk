@@ -13,7 +13,7 @@ export async function GET(req: NextRequest) {
   const user = await getCurrentUser();
   if (!user) return NextResponse.redirect(new URL("/login", process.env.APP_URL ?? req.url));
   if (!hasPerm(user, "bot.configure")) return NextResponse.redirect(new URL("/forbidden", process.env.APP_URL ?? req.url));
-  const cfg = tiktokConfig();
+  const cfg = await tiktokConfig();
   if (!cfg) return back("tiktok=not_configured");
   const feedId = req.nextUrl.searchParams.get("feed") ?? "";
   const feed = await db.socialFeed.findUnique({ where: { id: feedId }, select: { platform: true } });

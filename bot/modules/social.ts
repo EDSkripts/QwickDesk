@@ -4,6 +4,7 @@ import { newSince, parseFeed, type FeedItem } from "@/lib/bot/feeds";
 import { recordError } from "@/lib/server/events";
 import { fetchInstagram, fetchTikTok } from "@/lib/server/social-api";
 import { isExternalFeed, isTokenPlatform } from "@/lib/bot/social-platforms";
+import { socialApp } from "@/lib/server/social-apps";
 import { textChannel } from "./common";
 import { cfg, enabled } from "./state";
 
@@ -18,16 +19,17 @@ async function fetchText(url: string, init?: RequestInit) {
   return new TextDecoder().decode(buf);
 }
 
-// ── Twitch (nur mit TWITCH_CLIENT_ID/SECRET) ──
-let twitchToken: { value: string; until: number } | null = null;
+// ── Twitch (zentraler Zugang des QwickDesk-Teams) ──
+let twitchToken: { clientId: string; value: string; until: number } | null = null;
 async function twitchAuth() {
-  const id = process.env.TWITCH_CLIENT_ID, secret = process.env.TWITCH_CLIENT_SECRET;
-  if (!id || !secret) throw new Error("TWITCH_CLIENT_ID/TWITCH_CLIENT_SECRET fehlen in der .env");
-  if (twitchToken && twitchToken.until > Date.now() + 60_000) return { id, token: twitchToken.value };
+  const app = await socialApp("twitch");
+  if (!app) throw new Error("Twitch ist noch nicht eingerichtet – das QwickDesk-Team hinterlegt den Zugang zentral");
+  const { id, secret } = app;
+  if (twitchToken && twitchToken.clientId === id && twitchToken.until > Date.now() + 60_000) return { id, token: twitchToken.value };
   const res = await fetch("https://id.twitch.tv/oauth2/token", { method: "POST", body: new URLSearchParams({ client_id: id, client_secret: secret, grant_type: "client_credentials" }), signal: AbortSignal.timeout(15_000) });
   if (!res.ok) throw new Error(`Twitch-Anmeldung fehlgeschlagen (HTTP ${res.status})`);
   const j = (await res.json()) as { access_token: string; expires_in: number };
-  twitchToken = { value: j.access_token, until: Date.now() + j.expires_in * 1000 };
+  twitchToken = { clientId: id, value: j.access_token, until: Date.now() + j.expires_in * 1000 };
   return { id, token: j.access_token };
 }
 
@@ -38,6 +40,7 @@ async function checkOne(f: Awaited<ReturnType<typeof db.socialFeed.findMany>>[nu
   if (f.platform === "TWITCH") {
     const { id, token } = await twitchAuth();
     const res = await fetch(`https://api.twitch.tv/helix/streams?user_login=${encodeURIComponent(f.source)}`, { headers: { "Client-Id": id, Authorization: `Bearer ${token}` }, signal: AbortSignal.timeout(15_000) });
+    if (res.status === 401) twitchToken = null;
     if (!res.ok) throw new Error(`Twitch-API HTTP ${res.status}`);
     const s = ((await res.json()) as { data: { id: string; user_name: string; title: string; game_name: string }[] }).data[0];
     if (s && !f.isLive && s.id !== f.lastItemId) post = [{ id: s.id, title: s.title, url: `https://twitch.tv/${f.source}`, author: s.user_name, game: s.game_name }];
@@ -74,7 +77,7 @@ export async function check(opts: { feedId?: string; force?: boolean } = {}) {
       const msg = (e instanceof Error ? e.message : String(e)).slice(0, 300);
       await db.socialFeed.update({ where: { id: f.id }, data: { lastCheckedAt: new Date(), lastError: msg } }).catch(() => undefined);
       // Fehlende Zugangsdaten sind Konfiguration, kein Systemfehler
-      if (!/TWITCH_CLIENT|TIKTOK_CLIENT|Zugangsschlüssel|nicht verbunden|neu verbinden|neu eintragen/.test(msg)) await recordError("bot", e, `Social-Feed „${f.name}“`);
+      if (!/noch nicht eingerichtet|Zugangsschlüssel|nicht verbunden|neu verbinden|neu eintragen/.test(msg)) await recordError("bot", e, `Social-Feed „${f.name}“`);
     }
   }
   return `${ok}/${feeds.length} Feeds geprüft`;

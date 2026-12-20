@@ -1,11 +1,13 @@
 import { db } from "./db";
 import { decryptSecret, encryptSecret } from "./crypto";
-import { parseInstagramMedia, parseTikTokVideos, tiktokRedirectUri } from "@/lib/bot/social-platforms";
+import { parseInstagramMedia, parseTikTokVideos } from "@/lib/bot/social-platforms";
+import { socialApp, socialRedirectUri } from "./social-apps";
 import type { FeedItem } from "@/lib/bot/feeds";
 
 /**
  * Offizielle APIs von Instagram (Instagram API mit Instagram-Login) und TikTok (Display API v2).
- * Zugangsschlüssel liegen nur verschlüsselt in der Datenbank und verlassen den Server nie.
+ * Die App-Zugänge hinterlegt das QwickDesk-Team zentral; die Schlüssel der einzelnen Konten
+ * entstehen über „Mit … verbinden“ und liegen nur verschlüsselt am Feed. Nichts davon geht an den Browser.
  */
 
 const TIMEOUT = 15_000;
@@ -28,7 +30,7 @@ async function json<T>(res: Response, what: string): Promise<T> {
 export const INSTAGRAM_TOKEN_DAYS = 60;
 
 async function instagramToken(f: FeedTokens): Promise<string> {
-  if (!f.accessTokenEnc) throw new Error("Kein Instagram-Zugangsschlüssel hinterlegt");
+  if (!f.accessTokenEnc) throw new Error("Instagram-Konto ist noch nicht verbunden");
   let token = decryptSecret(f.accessTokenEnc);
   if (f.tokenExpiresAt && f.tokenExpiresAt.getTime() - Date.now() < 10 * DAY) {
     try {
@@ -39,7 +41,7 @@ async function instagramToken(f: FeedTokens): Promise<string> {
       await db.socialFeed.update({ where: { id: f.id }, data: { accessTokenEnc: encryptSecret(token), tokenExpiresAt: new Date(Date.now() + r.expires_in * 1000) } });
     } catch (e) {
       // Abgelaufen → klare Meldung; sonst mit dem alten Schlüssel weiterarbeiten
-      if (f.tokenExpiresAt.getTime() < Date.now()) throw new Error(`Instagram-Zugangsschlüssel abgelaufen – bitte neu eintragen (${e instanceof Error ? e.message : "Fehler"})`);
+      if (f.tokenExpiresAt.getTime() < Date.now()) throw new Error(`Instagram-Verbindung abgelaufen – bitte neu verbinden (${e instanceof Error ? e.message : "Fehler"})`);
     }
   }
   return token;
@@ -55,19 +57,57 @@ export async function fetchInstagram(f: FeedTokens): Promise<FeedItem[]> {
   return items;
 }
 
+/** Zugang für „Mit Instagram verbinden“ (Instagram API mit Instagram-Login). */
+export async function instagramConfig() {
+  const app = await socialApp("instagram");
+  if (!app || !process.env.APP_URL) return null;
+  return { appId: app.id, appSecret: app.secret, redirectUri: socialRedirectUri("instagram") };
+}
+
+/** Code aus dem Rücksprung → kurzlebiger → langlebiger Schlüssel (60 Tage), verschlüsselt am Feed speichern. */
+export async function connectInstagram(feedId: string, code: string) {
+  const cfg = await instagramConfig();
+  if (!cfg) throw new Error("Instagram ist noch nicht eingerichtet");
+  const short = await json<{ access_token?: string; data?: { access_token?: string }[] }>(
+    await fetch("https://api.instagram.com/oauth/access_token", {
+      method: "POST",
+      headers: { "content-type": "application/x-www-form-urlencoded" },
+      body: new URLSearchParams({ client_id: cfg.appId, client_secret: cfg.appSecret, grant_type: "authorization_code", redirect_uri: cfg.redirectUri, code: code.replace(/#_$/, "") }),
+      signal: AbortSignal.timeout(TIMEOUT),
+    }),
+    "Instagram-Anmeldung",
+  );
+  const shortToken = short.access_token ?? short.data?.[0]?.access_token;
+  if (!shortToken) throw new Error("Instagram-Anmeldung: kein Schlüssel erhalten");
+  const longUrl = new URL("https://graph.instagram.com/access_token");
+  longUrl.search = new URLSearchParams({ grant_type: "ig_exchange_token", client_secret: cfg.appSecret, access_token: shortToken }).toString();
+  const long = await json<{ access_token: string; expires_in: number }>(await fetch(longUrl, { signal: AbortSignal.timeout(TIMEOUT) }), "Instagram-Langzeitschlüssel");
+  let accountName: string | null = null;
+  try {
+    const me = new URL("https://graph.instagram.com/me");
+    me.search = new URLSearchParams({ fields: "username", access_token: long.access_token }).toString();
+    accountName = (await json<{ username?: string }>(await fetch(me, { signal: AbortSignal.timeout(TIMEOUT) }), "Instagram-Profil")).username ?? null;
+  } catch { /* Name ist optional */ }
+  await db.socialFeed.update({
+    where: { id: feedId },
+    data: { accessTokenEnc: encryptSecret(long.access_token), refreshTokenEnc: null, tokenExpiresAt: new Date(Date.now() + (long.expires_in || INSTAGRAM_TOKEN_DAYS * 86_400) * 1000), accountName, lastError: null, lastItemId: null },
+  });
+  return accountName;
+}
+
 // ── TikTok ────────────────────────────────────────────────────────────────
 
-export function tiktokConfig() {
-  const clientKey = process.env.TIKTOK_CLIENT_KEY, clientSecret = process.env.TIKTOK_CLIENT_SECRET, appUrl = process.env.APP_URL;
-  if (!clientKey || !clientSecret || !appUrl) return null;
-  return { clientKey, clientSecret, redirectUri: tiktokRedirectUri(appUrl) };
+export async function tiktokConfig() {
+  const app = await socialApp("tiktok");
+  if (!app || !process.env.APP_URL) return null;
+  return { clientKey: app.id, clientSecret: app.secret, redirectUri: socialRedirectUri("tiktok") };
 }
 
 type TikTokToken = { access_token: string; expires_in: number; refresh_token: string; refresh_expires_in: number; open_id: string };
 
 async function tiktokTokenRequest(params: Record<string, string>): Promise<TikTokToken> {
-  const cfg = tiktokConfig();
-  if (!cfg) throw new Error("TIKTOK_CLIENT_KEY/TIKTOK_CLIENT_SECRET fehlen in der .env");
+  const cfg = await tiktokConfig();
+  if (!cfg) throw new Error("TikTok ist noch nicht eingerichtet – das QwickDesk-Team hinterlegt den Zugang zentral");
   const res = await fetch("https://open.tiktokapis.com/v2/oauth/token/", {
     method: "POST",
     headers: { "content-type": "application/x-www-form-urlencoded" },
@@ -81,7 +121,7 @@ async function tiktokTokenRequest(params: Record<string, string>): Promise<TikTo
 
 /** Tauscht den Code aus dem „Mit TikTok verbinden“-Rücksprung gegen Schlüssel und speichert sie am Feed. */
 export async function connectTikTok(feedId: string, code: string) {
-  const cfg = tiktokConfig();
+  const cfg = await tiktokConfig();
   if (!cfg) throw new Error("TikTok ist nicht eingerichtet");
   const t = await tiktokTokenRequest({ code, grant_type: "authorization_code", redirect_uri: cfg.redirectUri });
   let accountName: string | null = null;

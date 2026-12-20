@@ -6,8 +6,6 @@ import { actorOf } from "@/lib/auth/dal";
 import { db } from "@/lib/server/db";
 import { recordEvent } from "@/lib/server/events";
 import { enqueueDiscord } from "@/lib/server/notify";
-import { encryptSecret } from "@/lib/server/crypto";
-import { INSTAGRAM_TOKEN_DAYS } from "@/lib/server/social-api";
 import { SOCIAL_PLATFORMS, isExternalFeed, isTokenPlatform, normalizeHandle } from "@/lib/bot/social-platforms";
 
 const feedInput = z.object({
@@ -19,8 +17,6 @@ const feedInput = z.object({
   message: z.string().trim().min(1).max(1000),
   mentionRoleId: z.string().regex(/^\d{17,20}$/).nullable(),
   enabled: z.boolean(),
-  /** Nur Instagram: neuer Zugangsschlüssel (leer = unverändert). Wird nie an den Browser zurückgegeben. */
-  accessToken: z.string().trim().max(1000).optional(),
   /** Instagram/TikTok: gespeicherte Verbindung entfernen */
   clearToken: z.boolean().optional(),
 });
@@ -48,17 +44,14 @@ function normalizeSource(platform: string, source: string) {
   return u.toString();
 }
 
-export const saveSocialFeed = secureAction("bot.configure", feedInput, async ({ id, accessToken, clearToken, ...input }, user) => {
+export const saveSocialFeed = secureAction("bot.configure", feedInput, async ({ id, clearToken, ...input }, user) => {
   const data = { ...input, source: normalizeSource(input.platform, input.source) };
   const prev = id ? await db.socialFeed.findUnique({ where: { id } }) : null;
   const sourceChanged = !prev || prev.source !== data.source || prev.platform !== data.platform;
   const noTokens = { accessTokenEnc: null, refreshTokenEnc: null, tokenExpiresAt: null, accountName: null };
   // Schlüssel gehören zum Konto: bei Plattformwechsel oder „Verbindung trennen“ verwerfen
-  const tokens = clearToken || (prev && prev.platform !== data.platform) || !isTokenPlatform(data.platform)
-    ? noTokens
-    : data.platform === "INSTAGRAM" && accessToken
-      ? { accessTokenEnc: encryptSecret(accessToken), tokenExpiresAt: new Date(Date.now() + (INSTAGRAM_TOKEN_DAYS - 10) * 86_400_000), accountName: null }
-      : {};
+  // Neue Schlüssel entstehen nur über „Mit … verbinden“
+  const tokens = clearToken || (prev && prev.platform !== data.platform) || !isTokenPlatform(data.platform) ? noTokens : {};
   const feed = id
     ? await db.socialFeed.update({ where: { id }, data: { ...data, ...tokens, ...(sourceChanged || "accessTokenEnc" in tokens ? { lastItemId: null, isLive: false, lastError: null } : {}) } })
     : await db.socialFeed.create({ data: { ...data, ...tokens } });
