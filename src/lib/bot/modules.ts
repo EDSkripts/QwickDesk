@@ -179,6 +179,11 @@ export const applicationsSchema = z.object({
   color,
 });
 
+/** Status-Panel: Live-Status von QwickDesk als Einbettung mit Knopf zur Statusseite */
+export const statusPanelSchema = z.object({
+  channelId: optId,
+});
+
 export const statsChannelsSchema = z.object({
   intervalMin: z.number().int().min(10).max(1440).default(10),
   channels: z.array(z.object({
@@ -426,6 +431,7 @@ export const MODULES = {
   polls: { label: "Umfragen", icon: "Vote", description: "Umfragen mit Live-Ergebnis, Mehrfachauswahl und Enddatum.", schema: pollsSchema },
   suggestions: { label: "Vorschläge", icon: "Lightbulb", description: "Mitglieder reichen Ideen ein, die Community stimmt mit 👍/👎 ab, das Team entscheidet.", schema: suggestionsSchema },
   applications: { label: "Bewerbungs-Panel", icon: "ClipboardList", description: "Panel mit Knopf „Jetzt bewerben“ in Discord – User bewerben sich direkt im Discord, ganz ohne eigene Webseite.", schema: applicationsSchema },
+  statusPanel: { label: "Status-Panel", icon: "Radio", description: "Zeigt den Live-Status von QwickDesk dauerhaft in einem Kanal – mit Knopf zur Statusseite.", schema: statusPanelSchema },
   reviews: { label: "Bewertungen", icon: "Star", description: "Mitglieder bewerten deinen Server mit 1–5 Sternen und Kommentar – mit Durchschnitt und Verteilung.", schema: reviewsSchema },
   embeds: { label: "Embed-Nachrichten", icon: "PanelsTopLeft", description: "Gestaltete Nachrichten erstellen, senden und später bearbeiten.", schema: embedsSchema },
   statsChannels: { label: "Statistik-Kanäle", icon: "ChartNoAxesColumn", description: "Sprachkanäle, deren Name live Zahlen anzeigt (Mitglieder, Tickets …).", schema: statsChannelsSchema },
@@ -444,7 +450,7 @@ export const MODULES = {
 export type ModuleKey = keyof typeof MODULES;
 export const MODULE_KEYS = Object.keys(MODULES) as ModuleKey[];
 /** Module der Bot-Einstellungen. Musik-Bot und Bewerbungs-Panel haben eigene Bereiche im Dashboard. */
-export const BOT_MODULE_KEYS = MODULE_KEYS.filter((k) => k !== "music" && k !== "applications");
+export const BOT_MODULE_KEYS = MODULE_KEYS.filter((k) => k !== "music" && k !== "applications" && k !== "statusPanel");
 export type ModuleConfig<K extends ModuleKey> = z.output<(typeof MODULES)[K]["schema"]>;
 
 export function isModuleKey(v: string): v is ModuleKey {

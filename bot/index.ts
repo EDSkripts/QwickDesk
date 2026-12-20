@@ -22,6 +22,7 @@ import * as captcha from "./modules/captcha";
 import * as automations from "./modules/automations";
 import * as invites from "./modules/invites";
 import * as stats from "./modules/stats";
+import * as statusPanel from "./modules/status-panel";
 import * as tempChannels from "./modules/temp-channels";
 import * as social from "./modules/social";
 import * as waitingRoom from "./modules/waiting-room";
@@ -286,6 +287,7 @@ client.once(Events.ClientReady, async (c) => {
       void antiRaid.unlock().catch((e) => recordError("bot", e, "Lockdown beenden"));
       antiRaid.sweep();
       void stats.tick().catch((e) => recordError("bot", e, "Statistik-Kanäle"));
+      void statusPanel.tick().catch((e) => recordError("bot", e, "Status-Panel"));
       void social.check().catch((e) => recordError("bot", e, "Social-Feeds"));
       void tickets.syncAllTicketChannelNames().catch((e) => recordError("bot", e, "Ticketstatus im Kanalnamen"));
     }, 60_000),
