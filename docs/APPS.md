@@ -60,7 +60,7 @@ Lokal eingerichtet (Stand 13.12.2026): JDK 21 unter `C:\Program Files\Microsoft\
 ## Bauen
 
 ```powershell
-# Symbole aus public/brand/mm-logo.png erzeugen (nur nach Logo-Änderung)
+# Symbole aus public/brand/qwickdesk-zeichen.png erzeugen (nur nach Logo-Änderung)
 node scripts/app-icons.mjs
 ```
 

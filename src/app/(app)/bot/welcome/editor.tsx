@@ -80,7 +80,7 @@ export function WelcomeEditor({ initial, channels, roles, assets, serverName, me
         <Panel title="Vorschau: Begrüßung">
           <DiscordMessage>
             {w.embed ? (
-              <DiscordEmbed color={w.color} title={fillTemplate(w.title, vars)} description={fillTemplate(w.message, vars)} image={cfg.card.enabled ? null : image} thumbnail={w.showAvatar && !cfg.card.enabled ? "/brand/mm-logo.png" : null} footer={`${serverName} · Mitglied #${vars.memberCount}`} />
+              <DiscordEmbed color={w.color} title={fillTemplate(w.title, vars)} description={fillTemplate(w.message, vars)} image={cfg.card.enabled ? null : image} thumbnail={w.showAvatar && !cfg.card.enabled ? "/brand/qwickdesk-zeichen.png" : null} footer={`${serverName} · Mitglied #${vars.memberCount}`} />
             ) : (
               <DiscordMarkdown text={fillTemplate(w.message, vars)} />
             )}

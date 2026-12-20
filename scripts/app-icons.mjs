@@ -1,5 +1,5 @@
 /**
- * Erzeugt alle App-Symbole aus dem vorhandenen Logo (public/brand/mm-logo.png):
+ * Erzeugt alle App-Symbole aus dem vorhandenen Logo (public/brand/qwickdesk-zeichen.png):
  *  - public/app/…            PWA-Manifest (192/512, maskable)
  *  - apps/resources/…        Quelle für Android/iOS (Capacitor Assets) und Desktop (Electron)
  *
@@ -8,7 +8,7 @@
 import sharp from "sharp";
 import { mkdirSync } from "node:fs";
 
-const SRC = "public/brand/mm-logo.png";
+const SRC = "public/brand/qwickdesk-zeichen.png";
 const BG = { r: 0, g: 0, b: 0, alpha: 1 };
 
 mkdirSync("public/app", { recursive: true });

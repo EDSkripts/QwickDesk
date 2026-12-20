@@ -41,7 +41,7 @@ export async function getVapid(): Promise<Vapid> {
 
 function vapidSubject() {
   const url = process.env.APP_URL;
-  return url?.startsWith("https://") ? url : "mailto:admin@maavim-modding-team.de";
+  return url?.startsWith("https://") ? url : "https://qwickdesk.de";
 }
 
 // ───────────────────────────── FCM (Android) ─────────────────────────────

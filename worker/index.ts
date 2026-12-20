@@ -17,7 +17,7 @@ import { autoArchiveDue, fmtBerlin, ticketPingDue } from "@/lib/ticket-ping";
 import { setTicketStatus } from "@/lib/services/tickets";
 
 /**
- * NEXORA Worker – Hintergrundaufgaben:
+ * QwickDesk Worker – Hintergrundaufgaben:
  *  • Webhook-Report-Queue ausliefern (alle 5 s)
  *  • Termin-Erinnerungen (jede Minute, ohne Doppel-Erinnerungen dank lastReminderFor)
  *  • Datenschutz-/Aufbewahrungsfristen und Aufräumarbeiten (stündlich)

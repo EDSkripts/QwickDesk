@@ -29,6 +29,10 @@ Stand: 19.12.2026 · Live: https://qwickdesk.de
 - [ ] Seiten `/impressum` und `/datenschutz` auf qwickdesk.de (braucht Name bzw. Firma und Anschrift)
 - [ ] Links dazu auf Startseite, Anmeldung und in der App
 
+### E-Mail info@qwickdesk.de (Plesk bei Neroserv)
+- [ ] **Vor dem 20.03.2027:** Let's-Encrypt-Zertifikat für `mail.qwickdesk.de` erneuern. Die Prüfung läuft über DNS (TXT `_acme-challenge.mail` bei ForgeHost), deshalb verlängert Plesk es wahrscheinlich nicht selbst. Ablauf: Plesk → qwickdesk.de → SSL/TLS-Zertifikate → Erneut ausstellen → neuen TXT-Wert bei ForgeHost eintragen → „Zone speichern“ → in Plesk „Weiter“.
+- [ ] DKIM einrichten: öffentlichen Schlüssel beim Neroserv-Support anfragen, als TXT `default._domainkey` bei ForgeHost eintragen, danach DKIM in Plesk wieder einschalten.
+
 ## 🧩 Später
 - [ ] „Eigener Bot“ (eigener Name und Logo pro Server) fertigstellen; im Moment nur nach Freischaltung durch das Team
 - [ ] Android-App

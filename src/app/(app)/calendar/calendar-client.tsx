@@ -34,7 +34,7 @@ export type CalEvent = {
   kind: "event" | "absence";
 };
 
-/* Schwarz-weiß wie maavim.com: Kategorien über Helligkeit, persönliche Termine gestrichelt umrandet */
+/* Schwarz-weiß: Kategorien über Helligkeit, persönliche Termine gestrichelt umrandet */
 const CAT_STYLE: Record<string, string> = {
   MEETING: "mv-accent mv-accent-glow",
   TEAM_EVENT: "bg-white/[0.17] text-white ring-1 ring-inset ring-white/20",

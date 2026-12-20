@@ -18,7 +18,7 @@ const TICKET_CATEGORIES = [
   { key: "question", label: "Fragen", emoji: "❓", description: "Kurze Fragen an das Team", maxOpen: 0, panelText: null },
   { key: "team", label: "Team-Angelegenheiten", emoji: "👥", description: "Interne Team-Themen", maxOpen: 0, panelText: null },
   { key: "partnership", label: "Partnerschaften", emoji: "🤝", description: "Anfragen zu Partnerschaften", maxOpen: 5,
-    panelText: "Du möchtest eine Partnerschaft mit Maavim Modding eingehen?\nStell dich und dein Projekt vor – wir melden uns bei dir!" },
+    panelText: "Du möchtest eine Partnerschaft mit uns eingehen?\nStell dich und dein Projekt vor – wir melden uns bei dir!" },
   { key: "other", label: "Sonstiges", emoji: "📁", description: "Alles andere", maxOpen: 0, panelText: null },
 ];
 

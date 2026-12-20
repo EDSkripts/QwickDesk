@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { cn } from "@/lib/utils";
 
-/** Glas-Kachel für das Kachel-Dashboard (Stil maavim.com) */
+/** Glas-Kachel für das Kachel-Dashboard */
 export function Tile({ label, href, action, className, children }: {
   label?: string; href?: string; action?: React.ReactNode; className?: string; children: React.ReactNode;
 }) {

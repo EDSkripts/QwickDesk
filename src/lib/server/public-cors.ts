@@ -3,7 +3,7 @@ import { NextResponse } from "next/server";
 
 /** Erlaubte Herkünfte für die öffentliche Bewerbungs-Schnittstelle (eigene Bewerbungsseite). */
 function allowed() {
-  return (process.env.PUBLIC_APPLY_ORIGINS ?? "https://bewerbung.maavim-modding-team.de").split(",").map((s) => s.trim().toLowerCase()).filter(Boolean);
+  return (process.env.PUBLIC_APPLY_ORIGINS ?? "").split(",").map((s) => s.trim().toLowerCase()).filter(Boolean);
 }
 
 export function corsHeaders(origin: string | null): Record<string, string> {

@@ -1,15 +1,15 @@
 /*
- * Service Worker – Maavim Modding Team (PWA + Android/iOS-WebView)
+ * Service Worker – QwickDesk (PWA + Android/iOS-WebView)
  *
  * Datenschutz: Personenbezogene Seiten und API-Antworten werden NICHT zwischengespeichert.
  * Gecacht werden nur unveränderliche Build-Dateien (/_next/static), Logos/Symbole und die
  * Offline-Seite. Bei fehlender Verbindung zeigt eine Seitennavigation die Offline-Seite;
  * Aktionen innerhalb der geöffneten App wartet Next.js ab und sendet sie später (useOffline).
  */
-const VERSION = "nexora-v2";
+const VERSION = "qwickdesk-v3";
 const STATIC_CACHE = `${VERSION}-static`;
 const OFFLINE_URL = "/offline.html";
-const PRECACHE = [OFFLINE_URL, "/app/icon-192.png", "/app/icon-512.png", "/brand/mm-logo.png"];
+const PRECACHE = [OFFLINE_URL, "/app/icon-192.png", "/app/icon-512.png", "/brand/qwickdesk-zeichen.png"];
 
 self.addEventListener("install", (event) => {
   event.waitUntil(
@@ -72,7 +72,7 @@ self.addEventListener("push", (event) => {
   } catch {
     data = { title: event.data ? event.data.text() : "" };
   }
-  const title = data.title || "Maavim Team";
+  const title = data.title || "QwickDesk";
   event.waitUntil(
     self.registration.showNotification(title, {
       body: data.body || "",

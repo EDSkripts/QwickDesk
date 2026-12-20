@@ -31,7 +31,7 @@ import * as ai from "./modules/ai";
 import * as guildRegistry from "./guild-registry";
 
 /**
- * NEXORA Discord-Bot
+ * QwickDesk Discord-Bot
  * Gateway-Intents: Guilds, GuildMessages, GuildMessageReactions, GuildModeration, GuildInvites, GuildVoiceStates
  * sowie die privilegierten MessageContent und GuildMembers (beide im Developer-Portal unter „Bot“ aktivieren).
  */
@@ -46,7 +46,7 @@ const client = new Client({
 ctx.client = client;
 
 /**
- * Mehr-Server-Betrieb: Mehrere Prozesse können denselben Token nutzen (Master Bot). Jeder Prozess
+ * Mehr-Server-Betrieb: Mehrere Prozesse können denselben Token nutzen (QwickDesk-Bot). Jeder Prozess
  * verarbeitet nur Ereignisse SEINES Servers – alles andere wird verworfen, damit sich nichts vermischt.
  * Die Server-Liste (Beitritt/Austritt) sieht nur der Hauptprozess.
  */

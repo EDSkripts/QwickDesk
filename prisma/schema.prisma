@@ -1,4 +1,4 @@
-// NEXORA – Datenbankschema (MariaDB/MySQL)
+// QwickDesk – Datenbankschema (MariaDB/MySQL)
 // Konventionen: IDs = cuid, Zeitstempel in UTC, Soft-Delete über deletedAt wo DSGVO-Löschfristen greifen.
 
 generator client {
@@ -1014,12 +1014,12 @@ model DiscordSettings {
   panelDescription         String    @default("Wähle unten eine Kategorie aus, um ein privates Ticket mit unserem Team zu eröffnen.") @db.Text
   panelColor               String    @default("#e6e6e6") @db.Text
   panelRules               String    @default("Tickets nur für ernstgemeinte Anfragen öffnen\nDoppelte Tickets werden ohne Rückmeldung geschlossen\nUnser Team meldet sich so schnell wie möglich") @db.Text
-  panelSignature           String    @default("— Das **Maavim Modding Team** 🚀") @db.Text
+  panelSignature           String    @default("— Dein Support-Team 🚀") @db.Text
   panelShowLoad            Boolean   @default(true)
   panelLoadText            String    @default("Hier siehst du die aktuelle Auslastung unserer Tickets. Bei hoher Auslastung kann es zu längeren Bearbeitungszeiten kommen. Ein Ticket kannst du trotzdem jederzeit eröffnen.") @db.Text
   panelShowLogo            Boolean   @default(true)
   panelBannerAssetId       String?   @db.Text
-  /// eigenes Logo oben rechts im Panel (BotAsset) – null = Maavim-Standardlogo
+  /// eigenes Logo oben rechts im Panel (BotAsset) – null = QwickDesk-Standardlogo
   panelLogoAssetId         String?   @db.Text
   panelUpdatedAt           DateTime?
   /// Supportzeiten (Wochenplan Mo–So, Europe/Berlin) – siehe src/lib/support-hours.ts
@@ -1335,7 +1335,7 @@ model SuggestionVote {
   @@index([suggestionId])
 }
 
-/// Bewertung von Maavim Modding im Discord-Bewertungskanal – eine pro Person, änderbar
+/// Bewertung im Discord-Bewertungskanal – eine pro Person, änderbar
 model Review {
   id         String   @id @default(cuid())
   number     Int      @unique @default(autoincrement())

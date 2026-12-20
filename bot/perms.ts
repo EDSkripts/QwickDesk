@@ -8,7 +8,7 @@ import { settings } from "./context";
 
 export type LinkedUser = { id: string; label: string; username: string; perms: Set<string>; owner: boolean };
 
-/** Discord-Nutzer → verknüpfter, aktiver NEXORA-Benutzer inkl. Berechtigungen */
+/** Discord-Nutzer → verknüpfter, aktiver QwickDesk-Benutzer inkl. Berechtigungen */
 export async function linkedUser(discordId: string): Promise<LinkedUser | null> {
   const u = await db.user.findUnique({ where: { discordId }, include: { role: { include: { permissions: true } } } });
   if (!u || u.status !== "ACTIVE") return null;

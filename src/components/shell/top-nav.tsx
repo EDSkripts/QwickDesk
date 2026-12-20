@@ -28,7 +28,7 @@ export function navGroups(sections: NavSection[]): { home: NavItem | null; group
   return { home, groups };
 }
 
-/** Menüleiste im Stil von maavim.com: Glas-Pille mit Aufklapp-Menüs je Bereich */
+/** Menüleiste: Glas-Pille mit Aufklapp-Menüs je Bereich */
 export function TopNav({ sections, badges }: { sections: NavSection[]; badges: Record<string, number> }) {
   const pathname = usePathname();
   const search = useSearchParams();

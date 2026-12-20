@@ -5,7 +5,7 @@
 @custom-variant dark (&:is(.dark *));
 
 /*
- * maavim Design System – „the next chapter“
+ * QwickDesk Design System – „the next chapter“
  * ─────────────────────────────────────────
  * Wie das Logo: tiefes Schwarz, reines Weiß, neutrale Grautöne ohne Farbstich.
  * Einziger Effekt ist ein feiner diagonaler Lichtstreifen (.mv-streak). Farbe nur für Status (Erfolg, Warnung, Fehler).
@@ -123,7 +123,7 @@
   body {
     @apply bg-background text-foreground;
     font-feature-settings: "ss01", "cv11";
-    /* Wie maavim.com: tiefes Schwarz mit weichem Lichtschein von oben rechts */
+    /* tiefes Schwarz mit weichem Lichtschein von oben rechts */
     background-image:
       radial-gradient(900px 520px at 78% -8%, rgb(var(--accent-glow) / 0.075), transparent 62%),
       radial-gradient(700px 420px at 8% 110%, rgb(var(--accent-glow-2) / 0.045), transparent 60%);
@@ -144,7 +144,7 @@
 
 @layer components {
   /* Karten mit feiner Haarlinie und sanftem Lichtverlauf von oben */
-  /* Glas-Kacheln wie maavim.com: dunkler Verlauf, feine Lichtkante oben, weicher Schatten */
+  /* Glas-Kacheln: dunkler Verlauf, feine Lichtkante oben, weicher Schatten */
   .nx-card {
     @apply rounded-[20px] border border-transparent;
     background: linear-gradient(180deg, rgb(24 24 24 / 0.62), rgb(8 8 8 / 0.58));
@@ -160,7 +160,7 @@
     backdrop-filter: saturate(140%) blur(16px);
     -webkit-backdrop-filter: saturate(140%) blur(16px);
   }
-  /* Menüleiste: schwebende Glas-Pille wie auf maavim.com */
+  /* Menüleiste: schwebende Glas-Pille */
   .mv-pill {
     border-radius: 999px;
     background-image: linear-gradient(rgb(28 28 28 / 0.55), rgb(10 10 10 / 0.5));
@@ -220,7 +220,7 @@
     font-variant-numeric: tabular-nums;
   }
 
-  /* Schriftzug „maavim“ wie im Logo: rund, fett, klein geschrieben, mit weichem Glanz */
+  /* Schriftzug wie im Logo: rund, fett, klein geschrieben, mit weichem Glanz */
   .mv-wordmark {
     font-family: var(--font-wordmark), var(--font-montserrat), sans-serif;
     font-weight: 700;
