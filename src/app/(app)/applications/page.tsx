@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { ClipboardList, Settings2 } from "lucide-react";
+import { ClipboardList, PanelTop, Settings2 } from "lucide-react";
 import type { Prisma } from "@/generated/prisma/client";
 import { hasPerm, requirePermission } from "@/lib/auth/dal";
 import { db } from "@/lib/server/db";
@@ -43,10 +43,15 @@ export default async function ApplicationsPage({ searchParams }: PageArgs) {
   return (
     <>
       <PageHeader
-        kicker="Recruiting"
+        kicker="Discord"
         title="Bewerbungen"
-        description="Bewerbungen gehen über /bewerbung in Discord ein und werden hier bearbeitet."
-        actions={hasPerm(user, "applications.configure") && <Button variant="secondary" asChild><Link href="/applications/form"><Settings2 /> Formular & Positionen</Link></Button>}
+        description="Bewerbungen gehen über das Discord-Panel oder /bewerbung ein und werden hier bearbeitet."
+        actions={hasPerm(user, "applications.configure") && (
+          <div className="flex flex-wrap gap-2">
+            <Button variant="secondary" asChild><Link href="/applications/panel"><PanelTop /> Discord-Panel</Link></Button>
+            <Button variant="secondary" asChild><Link href="/applications/form"><Settings2 /> Formular & Positionen</Link></Button>
+          </div>
+        )}
       />
       <div className="mb-4 flex flex-wrap gap-1.5">
         <Link href="/applications" className={cn("rounded-lg border px-3 py-1.5 text-sm transition-colors", !status ? "border-white/20 bg-white/[0.07]" : "text-muted-foreground hover:text-foreground")}>

@@ -1,11 +1,23 @@
 import type { PermissionKey } from "./permissions";
 
-/** platform: nur für das QwickDesk-Team (Rolle in der Hauptverwaltung mit „platform.manage“) */
-export type NavItem = { label: string; href: string; icon: string; perm?: PermissionKey | PermissionKey[]; badge?: string; platform?: boolean };
-export type NavSection = { title: string; items: NavItem[] };
+/**
+ * platform: nur für das QwickDesk-Team (Rolle in der Hauptverwaltung mit „platform.manage“)
+ * module: gehört zu einem Modul, das pro Server gesperrt sein kann – dann steht dort „In Arbeit“
+ * teamHidden: im Team-Panel (QwickDesk-Team ohne gewählten Server) ausgeblendet
+ */
+export type NavItem = { label: string; href: string; icon: string; perm?: PermissionKey | PermissionKey[]; badge?: string; platform?: boolean; module?: string; teamHidden?: boolean; wip?: boolean };
+export type NavSection = { title: string; items: NavItem[]; teamHidden?: boolean };
 
 /** Sidebar-Struktur. Einträge werden serverseitig nach Berechtigungen gefiltert. */
 export const NAVIGATION: NavSection[] = [
+  {
+    title: "QwickDesk-Team",
+    items: [
+      { label: "Serverübersicht", href: "/platform/servers", icon: "Globe", platform: true },
+      { label: "Wartungsarbeiten", href: "/platform/maintenance", icon: "Wrench", platform: true },
+      { label: "Partner", href: "/platform/partners", icon: "Handshake", platform: true },
+    ],
+  },
   { title: "Dashboard", items: [{ label: "Übersicht", href: "/dashboard", icon: "LayoutDashboard", perm: "dashboard.view" }, { label: "Meine Server", href: "/servers", icon: "Server" }] },
   {
     title: "Team",
@@ -29,6 +41,7 @@ export const NAVIGATION: NavSection[] = [
   },
   {
     title: "Support",
+    teamHidden: true,
     items: [
       { label: "Ticketübersicht", href: "/tickets", icon: "Inbox", perm: "tickets.view" },
       { label: "Offene Tickets", href: "/tickets?view=open", icon: "CircleDot", perm: "tickets.view", badge: "tickets" },
@@ -38,22 +51,11 @@ export const NAVIGATION: NavSection[] = [
     ],
   },
   {
-    title: "Bewerbungen",
-    items: [
-      { label: "Alle Bewerbungen", href: "/applications", icon: "ClipboardList", perm: "applications.view" },
-      { label: "Neue Bewerbungen", href: "/applications?status=NEW", icon: "Sparkle", perm: "applications.view", badge: "applications" },
-      { label: "In Bearbeitung", href: "/applications?status=IN_REVIEW", icon: "Hourglass", perm: "applications.view" },
-      { label: "Angenommene", href: "/applications?status=ACCEPTED", icon: "BadgeCheck", perm: "applications.view" },
-      { label: "Abgelehnte", href: "/applications?status=REJECTED", icon: "BadgeX", perm: "applications.view" },
-      { label: "Formular", href: "/applications/form", icon: "ListChecks", perm: "applications.configure" },
-      { label: "Discord-Panel", href: "/applications/panel", icon: "PanelTop", perm: "applications.configure" },
-    ],
-  },
-  {
     title: "Community",
+    teamHidden: true,
     items: [
-      { label: "Vorschläge", href: "/community/suggestions", icon: "Lightbulb", perm: ["bot.configure", "bot.moderate"], badge: "suggestions" },
-      { label: "Bewertungen", href: "/community/reviews", icon: "Star", perm: ["bot.configure", "bot.moderate"] },
+      { label: "Vorschläge", href: "/community/suggestions", icon: "Lightbulb", perm: ["bot.configure", "bot.moderate"], badge: "suggestions", module: "suggestions" },
+      { label: "Bewertungen", href: "/community/reviews", icon: "Star", perm: ["bot.configure", "bot.moderate"], module: "reviews" },
     ],
   },
   {
@@ -75,13 +77,10 @@ export const NAVIGATION: NavSection[] = [
     items: [
       { label: "Bot-Status", href: "/discord", icon: "Bot", perm: "discord.view" },
       { label: "Bot-Einstellungen", href: "/bot", icon: "SlidersHorizontal", perm: "bot.configure" },
+      { label: "Bewerbungen", href: "/applications", icon: "ClipboardList", perm: "applications.view", badge: "applications", module: "applications", teamHidden: true },
       { label: "Moderation", href: "/moderation", icon: "Gavel", perm: "bot.moderate" },
       { label: "Discord-Protokolle", href: "/discord/logs", icon: "ScrollText", perm: "discord.view" },
     ],
-  },
-  {
-    title: "QwickDesk-Team",
-    items: [{ label: "Alle Server", href: "/platform/servers", icon: "Globe", platform: true }],
   },
   {
     title: "System",

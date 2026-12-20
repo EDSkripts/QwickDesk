@@ -8,17 +8,22 @@ import { fmtRelative } from "@/lib/format";
 import { PageHeader, Panel, Pill } from "@/components/common/page";
 import { ModuleCard } from "./overview-client";
 import { MODULE_ROUTES } from "./nav";
+import { requireUser } from "@/lib/auth/dal";
+import { lockedModules } from "@/lib/server/features";
 
 export const metadata: Metadata = { title: "Bot-Einstellungen" };
 
 export default async function BotOverviewPage() {
-  const [states, bot, s] = await Promise.all([
+  const user = await requireUser();
+  const [states, bot, s, locked] = await Promise.all([
     loadModuleStates(),
     db.botStatus.findUnique({ where: { id: "bot" } }),
     db.discordSettings.findUnique({ where: { id: "default" } }),
+    lockedModules(user.tenant?.guildId),
   ]);
+  const isLocked = (k: string) => (locked as string[]).includes(k);
   const online = !!bot?.lastHeartbeat && nowMs() - bot.lastHeartbeat.getTime() < 90_000;
-  const active = MODULE_KEYS.filter((k) => states[k]).length;
+  const active = MODULE_KEYS.filter((k) => states[k] && !isLocked(k)).length;
   return (
     <>
       <PageHeader
@@ -43,7 +48,7 @@ export default async function BotOverviewPage() {
       <div className="grid gap-4 sm:grid-cols-2 2xl:grid-cols-3">
         <ModuleCard href="/bot/tickets" icon="Ticket" label="Ticket-Panel" description="Panel mit Kategorien, Hinweisen, Auslastung und Banner." status={s?.panelMessageId ? "Veröffentlicht" : "Nicht veröffentlicht"} />
         {MODULE_KEYS.map((k) => (
-          <ModuleCard key={k} moduleKey={k} href={MODULE_ROUTES[k]} icon={MODULES[k].icon} label={MODULES[k].label} description={MODULES[k].description} enabled={states[k]} />
+          <ModuleCard key={k} moduleKey={k} href={MODULE_ROUTES[k]} icon={MODULES[k].icon} label={MODULES[k].label} description={MODULES[k].description} enabled={states[k] && !isLocked(k)} locked={isLocked(k)} />
         ))}
       </div>
     </>

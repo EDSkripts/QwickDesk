@@ -2,7 +2,7 @@ import type { ModuleKey } from "@/lib/bot/modules";
 
 export const MODULE_ROUTES: Record<ModuleKey, string> = {
   welcome: "/bot/welcome",
-  applications: "/applications/panel",
+  applications: "/applications",
   statusPanel: "/status",
   reactionRoles: "/bot/reaction-roles",
   moderation: "/bot/moderation",

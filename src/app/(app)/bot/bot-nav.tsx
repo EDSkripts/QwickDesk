@@ -13,7 +13,7 @@ const ICONS: Record<string, LucideIcon> = {
   ScanFace, ShieldExclamationPoint, SquareTerminal, Ticket, UserPlus, Vote, Workflow, ScrollText, Bug, Sparkles, BookOpen, Lightbulb, Star, ImagePlay, Music, ClipboardList,
 };
 
-export type BotNavItem = { href: string; label: string; icon: string; enabled?: boolean };
+export type BotNavItem = { href: string; label: string; icon: string; enabled?: boolean; wip?: boolean };
 
 export function BotIcon({ name, className }: { name: string; className?: string }) {
   const Icon = ICONS[name] ?? LayoutGrid;
@@ -36,7 +36,9 @@ export function BotNav({ core, modules }: { core: BotNavItem[]; modules: BotNavI
         >
           <BotIcon name={it.icon} className={cn("size-3.5 shrink-0", active && "text-brand")} />
           <span className="truncate">{it.label}</span>
-          {it.enabled !== undefined && (
+          {it.wip ? (
+            <span className="ml-auto shrink-0 rounded-full border border-warning/30 px-1.5 text-[10px] text-warning">In Arbeit</span>
+          ) : it.enabled !== undefined && (
             <span className={cn("ml-auto size-1.5 shrink-0 rounded-full", it.enabled ? "bg-success" : "bg-white/15")} title={it.enabled ? "Aktiv" : "Inaktiv"} />
           )}
         </Link>

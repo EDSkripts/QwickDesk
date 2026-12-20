@@ -2,6 +2,7 @@
 
 import { z } from "zod";
 import { ActionError, secureAction } from "@/lib/auth/action";
+import { assertModuleUnlocked } from "@/lib/server/features";
 import { actorOf } from "@/lib/auth/dal";
 import { db } from "@/lib/server/db";
 import { recordEvent } from "@/lib/server/events";
@@ -33,6 +34,7 @@ async function store({ config, enabled, inboxChannelId, pingRoleIds }: Input, us
 }
 
 export const saveApplicationPanel = secureAction("applications.configure", input, async (data, user) => {
+  await assertModuleUnlocked(user.tenant?.guildId, "applications");
   await store(data, user);
   await reloadModules();
   return { ok: true, message: "Gespeichert – der Bot übernimmt die Änderungen in wenigen Sekunden." };
@@ -40,6 +42,7 @@ export const saveApplicationPanel = secureAction("applications.configure", input
 
 /** Speichern und das Panel sofort posten bzw. aktualisieren – wartet kurz auf die Antwort des Bots. */
 export const publishApplicationPanel = secureAction("applications.configure", input, async (data, user) => {
+  await assertModuleUnlocked(user.tenant?.guildId, "applications");
   if (!data.enabled) throw new ActionError("Bitte zuerst „Bewerbungen über Discord annehmen“ einschalten.");
   if (!data.config.channelId) throw new ActionError("Bitte zuerst einen Kanal für das Panel wählen.");
   await store(data, user);

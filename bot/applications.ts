@@ -1,5 +1,5 @@
 import {
-  ActionRowBuilder, ButtonBuilder, ButtonStyle, EmbedBuilder, ModalBuilder, StringSelectMenuBuilder, TextInputBuilder, TextInputStyle,
+  ActionRowBuilder, ButtonBuilder, MessageFlags, ButtonStyle, EmbedBuilder, ModalBuilder, StringSelectMenuBuilder, TextInputBuilder, TextInputStyle,
   type ButtonInteraction, type ChatInputCommandInteraction, type ModalSubmitInteraction, type StringSelectMenuInteraction,
 } from "discord.js";
 import type { ApplicationQuestion as ApplicationQuestionRow, ApplicationStatus } from "@/generated/prisma/client";
@@ -10,6 +10,7 @@ import { LABELS, applicationNo } from "@/lib/format";
 import { ApplicationError, questionsFor, setApplicationStatus, submitApplication, validateAnswer } from "@/lib/services/applications";
 import { COLORS, appUrl, ctx, settings } from "./context";
 import { hasPerm, linkedUser } from "./perms";
+import { isLocked } from "./modules/state";
 
 /**
  * Bewerbungsablauf in Discord:
@@ -29,6 +30,7 @@ setInterval(() => {
 const STATUS_COLOR: Record<ApplicationStatus, number> = { NEW: COLORS.brand, IN_REVIEW: COLORS.warning, INTERVIEW: COLORS.violet, ACCEPTED: COLORS.success, REJECTED: COLORS.danger, ON_HOLD: COLORS.neutral };
 
 export async function startApplication(i: ChatInputCommandInteraction | ButtonInteraction) {
+  if (isLocked("applications")) return i.reply({ content: "Bewerbungen sind auf diesem Server noch nicht freigeschaltet.", flags: MessageFlags.Ephemeral });
   const positions = await db.applicationPosition.findMany({ where: { active: true }, orderBy: { position: "asc" }, take: 25 });
   if (!positions.length) return i.reply({ content: "Derzeit sind keine Bewerbungen möglich.", ephemeral: true });
   if (positions.length === 1) return showStep(i, positions[0]!.id, 0);

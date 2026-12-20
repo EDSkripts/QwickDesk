@@ -8,7 +8,7 @@ import { parseGuildFeatures } from "@/lib/platform-features";
 import { PageHeader } from "@/components/common/page";
 import { ServersOverview, type ServerRow } from "./servers-client";
 
-export const metadata: Metadata = { title: "Alle Server" };
+export const metadata: Metadata = { title: "Serverübersicht" };
 
 export default async function PlatformServersPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const user = await requireUser();
@@ -47,7 +47,7 @@ export default async function PlatformServersPage({ searchParams }: { searchPara
 
   return (
     <>
-      <PageHeader kicker="QwickDesk-Team" title="Alle Server" description="Alle Server mit dem QwickDesk-Bot. Hier schaltest du einzelne Bereiche pro Server frei." />
+      <PageHeader kicker="QwickDesk-Team" title="Serverübersicht" description="Alle Server mit dem QwickDesk-Bot. Hier schaltest du Bereiche und Module pro Server frei – gesperrte Module zeigen dort „In Arbeit“." />
       <ServersOverview rows={rows} initialQuery={typeof q === "string" ? q : ""} />
     </>
   );

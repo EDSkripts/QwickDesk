@@ -12,10 +12,12 @@ import { deleteStoredFile } from "@/lib/server/storage";
 import { reloadModules, storeModuleConfig } from "@/lib/server/bot-modules";
 import { MODULES, MODULE_KEYS, parseModuleConfig, type ModuleKey } from "@/lib/bot/modules";
 import { supportHoursSchema } from "@/lib/support-hours";
+import { assertModuleUnlocked } from "@/lib/server/features";
 
 const moduleKey = z.enum(MODULE_KEYS as [ModuleKey, ...ModuleKey[]]);
 
 export const toggleModule = secureAction("bot.configure", z.object({ key: moduleKey, enabled: z.boolean() }), async ({ key, enabled }, user) => {
+  if (enabled) await assertModuleUnlocked(user.tenant?.guildId, key);
   const existing = await db.botModule.findUnique({ where: { key } });
   const config = parseModuleConfig(key, existing?.config) as Prisma.InputJsonValue;
   await db.botModule.upsert({ where: { key }, create: { key, enabled, config, updatedById: user.id }, update: { enabled, updatedById: user.id } });
@@ -32,6 +34,7 @@ export const saveModuleConfig = secureAction(
   "bot.configure",
   z.object({ key: moduleKey, config: z.record(z.string(), z.unknown()) }),
   async ({ key, config }, user) => {
+    await assertModuleUnlocked(user.tenant?.guildId, key);
     await storeModuleConfig(key, config, user);
     await reloadModules();
     return { ok: true, message: "Gespeichert – der Bot übernimmt die Änderungen in wenigen Sekunden." };
@@ -46,6 +49,7 @@ export const publishModule = secureAction(
   "bot.configure",
   z.object({ key: moduleKey, config: z.record(z.string(), z.unknown()).optional() }),
   async ({ key, config }, user) => {
+    await assertModuleUnlocked(user.tenant?.guildId, key);
     if (config) await storeModuleConfig(key, config, user);
     const job = await db.discordOutbox.create({ data: { type: "module.publish", payload: { key } } });
     await recordEvent({

@@ -92,7 +92,7 @@ export function TopNav({ sections, badges }: { sections: NavSection[]; badges: R
                                 </span>
                               )}
                               <span className="truncate">{item.label}</span>
-                              {n > 0 && <span className="mv-num mv-accent ml-auto rounded-full px-1.5 text-[11px] font-semibold">{n > 99 ? "99+" : n}</span>}
+                              {item.wip ? <span className="ml-auto shrink-0 rounded-full border border-warning/30 px-1.5 text-[10px] text-warning">In Arbeit</span> : n > 0 && <span className="mv-num mv-accent ml-auto rounded-full px-1.5 text-[11px] font-semibold">{n > 99 ? "99+" : n}</span>}
                             </Link>
                           </li>
                         );

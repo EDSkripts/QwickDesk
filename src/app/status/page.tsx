@@ -5,6 +5,9 @@ import { AutoRefresh } from "@/components/status/auto-refresh";
 import { BarLegend, IncidentCard, IncidentHistory, OverallBanner, ServiceList } from "@/components/status/status-view";
 import { markRequestTenant } from "@/lib/server/db";
 import { loadStatusPage } from "@/lib/server/status-data";
+import { loadMaintenances } from "@/lib/server/maintenance";
+import { openMaintenances } from "@/lib/status/maintenance";
+import { MaintenanceCard } from "@/components/status/maintenance-notice";
 
 export const metadata: Metadata = { title: "Status", description: "Aktueller Status aller QwickDesk-Dienste und Störungsverlauf" };
 export const dynamic = "force-dynamic";
@@ -12,7 +15,7 @@ export const dynamic = "force-dynamic";
 /** Öffentliche Statusseite: alle Dienste, aktuelle Störungen und Verlauf der letzten 14 Tage. */
 export default async function StatusPage() {
   markRequestTenant(null); // öffentlich: immer Hauptdatenbank
-  const data = await loadStatusPage();
+  const [data, maintenances] = await Promise.all([loadStatusPage(), loadMaintenances().then((l) => openMaintenances(l)).catch(() => [])]);
 
   return (
     <main className="relative min-h-svh overflow-hidden bg-black">
@@ -32,6 +35,13 @@ export default async function StatusPage() {
           <section className="space-y-3">
             <h2 className="mv-label">Aktuelle Störungen</h2>
             {data.open.map((i) => <IncidentCard key={i.id} incident={i} />)}
+          </section>
+        )}
+
+        {maintenances.length > 0 && (
+          <section className="space-y-3">
+            <h2 className="mv-label">Wartungsarbeiten</h2>
+            {maintenances.map((m) => <MaintenanceCard key={m.id} m={m} />)}
           </section>
         )}
 

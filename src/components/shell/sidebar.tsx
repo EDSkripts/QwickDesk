@@ -60,7 +60,7 @@ export function SidebarNav({ sections, badges, onNavigate }: { sections: NavSect
                       {active && <span className="absolute inset-y-2 left-0 w-[2px] rounded-full bg-brand" />}
                       {Icon && <Icon className={cn("size-4 shrink-0 text-muted-foreground transition-colors group-hover:text-foreground", active && "text-brand")} />}
                       <span className="truncate">{item.label}</span>
-                      {count > 0 && (
+                      {item.wip ? <span className="ml-auto shrink-0 rounded-full border border-warning/30 px-1.5 text-[10px] text-warning">In Arbeit</span> : count > 0 && (
                         <span className="nx-num ml-auto rounded-full bg-white/[0.06] px-1.5 py-px text-[11px] font-medium text-foreground/80">
                           {count > 99 ? "99+" : count}
                         </span>

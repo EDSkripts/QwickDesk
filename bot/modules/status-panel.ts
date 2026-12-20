@@ -6,6 +6,8 @@
 import { ActionRowBuilder, ButtonBuilder, ButtonStyle } from "discord.js";
 import { loadStatusPage } from "@/lib/server/status-data";
 import { buildStatusEmbed, statusFingerprint, type StatusEmbedInput } from "@/lib/status/discord-embed";
+import { loadMaintenances } from "@/lib/server/maintenance";
+import { DISCORD_KEEP_MS, buildMaintenanceEmbed, maintenanceEnd, maintenanceFingerprint, maintenancePhase } from "@/lib/status/maintenance";
 import { appUrl } from "../context";
 import { textChannel } from "./common";
 import { cfg, enabled, getBotState, setBotState } from "./state";
@@ -53,9 +55,59 @@ export async function publish(force = true): Promise<string> {
   return "gepostet";
 }
 
+type PostedMaintenance = Record<string, { channelId: string; messageId: string; fingerprint: string }>;
+const MKEY = "statusPanel.maintenance";
+
+/**
+ * Wartungsarbeiten im eigenen Kanal: neue Wartung → neue Nachricht, Änderung (Beginn, Ende, Absage) → Nachricht bearbeiten,
+ * im Dashboard gelöscht → Nachricht löschen. Abgeschlossene Wartungen bleiben stehen.
+ */
+export async function syncMaintenance(): Promise<string> {
+  const channelId = cfg("statusPanel").maintenanceChannelId;
+  const ch = await textChannel(channelId);
+  if (!ch) return "kein Kanal";
+  const now = Date.now();
+  const list = await loadMaintenances();
+  const posted = await getBotState<PostedMaintenance>(MKEY, {});
+  const next: PostedMaintenance = {};
+  let changes = 0;
+  for (const m of [...list].sort((a, b) => Date.parse(a.createdAt) - Date.parse(b.createdAt))) {
+    const p = posted[m.id];
+    const phase = maintenancePhase(m, now);
+    const old = now - Date.parse(maintenanceEnd(m)) > DISCORD_KEEP_MS;
+    if (!p && (phase === "completed" || phase === "canceled")) continue; // nie gepostet und schon vorbei
+    if (p && old) { next[m.id] = p; continue; }
+    const fp = maintenanceFingerprint(m, now);
+    const body = { embeds: [buildMaintenanceEmbed(m, now)], allowedMentions: { parse: [] as [] } };
+    if (p && p.channelId === ch.id) {
+      if (p.fingerprint !== fp) {
+        const msg = await ch.messages.fetch(p.messageId).catch(() => null);
+        if (msg) { await msg.edit(body); changes++; next[m.id] = { ...p, fingerprint: fp }; continue; }
+      } else { next[m.id] = p; continue; }
+    }
+    if (p && p.channelId !== ch.id) await (await textChannel(p.channelId))?.messages.delete(p.messageId).catch(() => undefined);
+    const msg = await ch.send(body);
+    changes++;
+    next[m.id] = { channelId: ch.id, messageId: msg.id, fingerprint: fp };
+  }
+  // im Dashboard gelöschte Wartungen auch in Discord entfernen
+  for (const [id, p] of Object.entries(posted)) {
+    if (next[id] || list.some((m) => m.id === id)) continue;
+    await (await textChannel(p.channelId))?.messages.delete(p.messageId).catch(() => undefined);
+    changes++;
+  }
+  if (changes || Object.keys(next).length !== Object.keys(posted).length) await setBotState(MKEY, next);
+  return changes ? `${changes} Änderung(en)` : "unverändert";
+}
+
 /** Minütlich aus dem Bot-Takt. */
 export async function tick() {
-  if (running || !enabled("statusPanel") || !cfg("statusPanel").channelId) return;
+  if (running || !enabled("statusPanel")) return;
+  const c = cfg("statusPanel");
+  if (!c.channelId && !c.maintenanceChannelId) return;
   running = true;
-  try { await publish(false); } finally { running = false; }
+  try {
+    if (c.channelId) await publish(false).catch((e) => console.error("[bot] Status-Panel:", e));
+    if (c.maintenanceChannelId) await syncMaintenance().catch((e) => console.error("[bot] Wartungsarbeiten:", e));
+  } finally { running = false; }
 }

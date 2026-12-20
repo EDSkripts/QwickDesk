@@ -2,14 +2,14 @@
 
 import { useMemo, useState } from "react";
 import Link from "next/link";
-import { Bot, Database, Search, Server, Settings2, Users } from "lucide-react";
+import { Blocks, Bot, Database, Search, Server, Settings2, Users } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
 import { EmptyState, Panel, Pill, StatCard } from "@/components/common/page";
 import { useAction } from "@/components/common/use-action";
 import { fmtDate } from "@/lib/format";
 import { GUILD_FEATURES, GUILD_FEATURE_KEYS, type GuildFeatureKey, type GuildFeatures } from "@/lib/platform-features";
-import { setServerFeature } from "./actions";
+import { setAllServerModules, setServerFeature } from "./actions";
 
 export type ServerRow = {
   id: string; name: string; icon: string | null; members: number; joinedAt: string; botPresent: boolean;
@@ -104,12 +104,41 @@ function ServerCard({ row: r }: { row: ServerRow }) {
         </div>
 
         <div className="w-full shrink-0 space-y-2 lg:w-80">
-          <p className="flex items-center gap-1.5 text-xs font-medium text-muted-foreground"><Settings2 className="size-3.5" /> Freigeschaltete Bereiche</p>
-          {GUILD_FEATURE_KEYS.map((k) => <FeatureSwitch key={k} guildId={r.id} feature={k} enabled={!!r.features[k]} />)}
+          <p className="flex items-center gap-1.5 text-xs font-medium text-muted-foreground"><Settings2 className="size-3.5" /> Bereiche</p>
+          {FEATURE_KEYS.map((k) => <FeatureSwitch key={k} guildId={r.id} feature={k} enabled={!!r.features[k]} />)}
+          <p className="flex items-center gap-1.5 pt-2 text-xs font-medium text-muted-foreground"><Blocks className="size-3.5" /> Module <span className="font-normal">({MODULE_FEATURE_KEYS.filter((k) => r.features[k]).length}/{MODULE_FEATURE_KEYS.length} frei)</span></p>
+          <div className="grid gap-1.5">{MODULE_FEATURE_KEYS.map((k) => <ModuleSwitch key={k} guildId={r.id} feature={k} enabled={!!r.features[k]} />)}</div>
+          <BulkModules guildId={r.id} />
           <Link href={`/servers/${r.id}`} className="inline-block pt-1 text-xs text-muted-foreground hover:text-foreground">Server-Seite öffnen →</Link>
         </div>
       </div>
     </Panel>
+  );
+}
+
+const FEATURE_KEYS = GUILD_FEATURE_KEYS.filter((k) => GUILD_FEATURES[k].group === "feature");
+const MODULE_FEATURE_KEYS = GUILD_FEATURE_KEYS.filter((k) => GUILD_FEATURES[k].group === "module");
+
+function BulkModules({ guildId }: { guildId: string }) {
+  const { run, pending } = useAction();
+  return (
+    <div className="flex gap-2 pt-1">
+      <button type="button" disabled={pending} onClick={() => run(() => setAllServerModules({ guildId, enabled: true }))} className="rounded-full border border-white/10 px-3 py-1 text-xs text-muted-foreground transition-colors hover:border-white/30 hover:text-foreground disabled:opacity-50">Alle freischalten</button>
+      <button type="button" disabled={pending} onClick={() => run(() => setAllServerModules({ guildId, enabled: false }))} className="rounded-full border border-white/10 px-3 py-1 text-xs text-muted-foreground transition-colors hover:border-white/30 hover:text-foreground disabled:opacity-50">Alle sperren</button>
+    </div>
+  );
+}
+
+/** Kompakter Schalter pro Modul – aus = auf dem Server steht „In Arbeit“. */
+function ModuleSwitch({ guildId, feature, enabled }: { guildId: string; feature: GuildFeatureKey; enabled: boolean }) {
+  const { run, pending } = useAction();
+  const f = GUILD_FEATURES[feature];
+  return (
+    <label className="flex items-center gap-3 rounded-lg border border-white/10 bg-white/[0.02] px-3 py-1.5">
+      <span className="min-w-0 flex-1 truncate text-sm">{f.label}</span>
+      {!enabled && <span className="rounded-full border border-warning/30 px-1.5 text-[10px] text-warning">In Arbeit</span>}
+      <Switch checked={enabled} disabled={pending} aria-label={`${f.label} für diesen Server freischalten`} onCheckedChange={(v) => run(() => setServerFeature({ guildId, feature, enabled: v }))} />
+    </label>
   );
 }
 
