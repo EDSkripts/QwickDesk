@@ -12,6 +12,7 @@ import { sendEmbed } from "./modules/embeds";
 import * as polls from "./modules/polls";
 import * as suggestions from "./modules/suggestions";
 import * as reviews from "./modules/reviews";
+import * as applicationsPanel from "./modules/applications-panel";
 import { syncCommands } from "./modules/custom-commands";
 import * as moderation from "./modules/moderation";
 import * as captcha from "./modules/captcha";
@@ -75,6 +76,7 @@ const HANDLERS: Record<string, (p: P) => Promise<string | void>> = {
   "poll.render": async (p) => polls.publish(String(p.pollId)),
   "suggestion.render": async (p) => suggestions.afterDecision(String(p.suggestionId), p.notify === true),
   "suggestion.delete": async (p) => suggestions.removeMessage(p as never),
+  "applications.panel": async () => applicationsPanel.refreshPanel(),
   "review.panel": async (p) => reviews.publishPanel(p.moveToBottom === true),
   "review.render": async (p) => reviews.render(String(p.reviewId)),
   "review.delete": async (p) => reviews.removeMessage(p as never),

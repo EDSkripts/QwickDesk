@@ -96,6 +96,7 @@ export const savePosition = secureAction("applications.configure", positionSchem
       tx,
     );
   });
+  await refreshApplicationPanel();
   return { ok: true, message: "Position gespeichert." };
 });
 
@@ -107,8 +108,14 @@ export const deletePosition = secureAction("applications.configure", z.object({ 
     await tx.applicationPosition.delete({ where: { id } });
     await recordEvent({ type: "position_deleted", category: "applications", module: "Bewerbungen", actor: actorOf(user), source: "WEB", summary: `Bewerbungsposition „${p.name}“ gelöscht`, audit: { action: "delete", entityType: "ApplicationPosition", entityId: id } }, tx);
   });
+  await refreshApplicationPanel();
   return { ok: true, message: "Position gelöscht." };
 });
+
+/** Liste offener Positionen im Discord-Panel auffrischen (der Bot tut nichts, wenn kein Panel steht). */
+async function refreshApplicationPanel() {
+  await enqueueDiscord("applications.panel", {}, `applications-panel:${Math.floor(Date.now() / 5000)}`);
+}
 
 const questionSchema = z.object({
   id: z.string().optional(),

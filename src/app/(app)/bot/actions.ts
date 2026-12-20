@@ -9,7 +9,7 @@ import { db } from "@/lib/server/db";
 import { recordEvent } from "@/lib/server/events";
 import { enqueueDiscord } from "@/lib/server/notify";
 import { deleteStoredFile } from "@/lib/server/storage";
-import { reloadModules } from "@/lib/server/bot-modules";
+import { reloadModules, storeModuleConfig } from "@/lib/server/bot-modules";
 import { MODULES, MODULE_KEYS, parseModuleConfig, type ModuleKey } from "@/lib/bot/modules";
 import { supportHoursSchema } from "@/lib/support-hours";
 
@@ -27,21 +27,6 @@ export const toggleModule = secureAction("bot.configure", z.object({ key: module
   return { ok: true, message: `${MODULES[key].label} ${enabled ? "aktiviert" : "deaktiviert"}.` };
 });
 
-async function storeModuleConfig(key: ModuleKey, config: Record<string, unknown>, user: Parameters<typeof actorOf>[0]) {
-    const r = MODULES[key].schema.safeParse(config);
-    if (!r.success) {
-      const issue = r.error.issues[0];
-      throw new ActionError(`Ungültige Eingabe${issue?.path.length ? ` bei „${issue.path.join(".")}“` : ""}: ${issue?.message ?? "unbekannt"}`);
-    }
-    const data = r.data as Prisma.InputJsonValue;
-    const before = await db.botModule.findUnique({ where: { key } });
-    await db.botModule.upsert({ where: { key }, create: { key, enabled: false, config: data, updatedById: user.id }, update: { config: data, updatedById: user.id } });
-    await recordEvent({
-      type: "bot_module_configured", category: "bot", module: "Bot-Einstellungen", actor: actorOf(user), source: "WEB",
-      summary: `Modul „${MODULES[key].label}“ konfiguriert`,
-      audit: { action: "update", entityType: "BotModule", entityId: key, oldValue: (before?.config ?? null) as Prisma.InputJsonValue, newValue: data },
-    });
-}
 
 export const saveModuleConfig = secureAction(
   "bot.configure",

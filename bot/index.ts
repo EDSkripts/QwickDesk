@@ -14,6 +14,7 @@ import * as rr from "./modules/reaction-roles";
 import * as polls from "./modules/polls";
 import * as suggestions from "./modules/suggestions";
 import * as reviews from "./modules/reviews";
+import * as applicationsPanel from "./modules/applications-panel";
 import * as customCmds from "./modules/custom-commands";
 import * as moderation from "./modules/moderation";
 import * as antiRaid from "./modules/anti-raid";
@@ -118,6 +119,7 @@ async function route(i: Interaction) {
     if (scope === "ticket" && action === "reopen") return tickets.reopen(i, a!);
     if (scope === "ticket" && action === "transcript") return tickets.transcriptCommand(i, a);
     if (scope === "ticket" && action === "rsvp") return tickets.onRsvp(i, a!, b!);
+    if (scope === "app" && action === "start") return applicationsPanel.onStart(i);
     if (scope === "app" && action === "next") return apps.onNextStep(i, a!, Number(b));
     if (scope === "app" && (action === "accept" || action === "reject" || action === "review")) return apps.onDecisionButton(i, action, a!);
   }

@@ -69,6 +69,7 @@ const PUBLISH_HINT: Partial<Record<ModuleKey, string>> = {
   music: "Speichert – der Musik-Bot übernimmt Kanal und Playlist innerhalb von 15 Sekunden.",
   captcha: "Speichert und postet bzw. aktualisiert die Verifizierungs-Nachricht im gewählten Kanal.",
   reviews: "Speichert und postet bzw. aktualisiert das Bewertungs-Panel im gewählten Kanal.",
+  applications: "Speichert und postet bzw. aktualisiert das Bewerbungs-Panel im gewählten Kanal.",
   honeypot: "Speichert und postet den Warnhinweis im Fallen-Kanal (neu, falls er gelöscht wurde).",
   statsChannels: "Speichert und benennt die Statistik-Kanäle sofort neu.",
   customCommands: "Speichert und meldet die Slash-Befehle sofort neu bei Discord an.",

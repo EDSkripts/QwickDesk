@@ -168,6 +168,17 @@ export const reviewsSchema = z.object({
   blockedRoleIds: ids,
 });
 
+export const applicationsSchema = z.object({
+  /** Kanal, in dem das Bewerbungs-Panel mit dem Knopf „Jetzt bewerben“ steht */
+  channelId: optId,
+  panelTitle: text(256, "📋 Bewirb dich bei uns"),
+  panelText: text(1500, "Du möchtest Teil unseres Teams werden? Wir freuen uns auf dich!\n\n**So geht’s:**\n**1.** Klick unten auf **„Jetzt bewerben“**.\n**2.** Wähle die Position, für die du dich bewirbst.\n**3.** Beantworte die Fragen im Formular – bei vielen Fragen in mehreren Schritten.\n**4.** Das Team meldet sich bei dir. Den Stand siehst du jederzeit mit **/bewerbung-status**."),
+  panelButton: text(80, "Jetzt bewerben"),
+  /** Offene Positionen im Panel auflisten */
+  showPositions: z.boolean().default(true),
+  color,
+});
+
 export const statsChannelsSchema = z.object({
   intervalMin: z.number().int().min(10).max(1440).default(10),
   channels: z.array(z.object({
@@ -414,6 +425,7 @@ export const MODULES = {
   invites: { label: "Einladungsnachverfolgung", icon: "UserPlus", description: "Wer hat wen eingeladen – mit Rangliste und Fake-Erkennung.", schema: invitesSchema },
   polls: { label: "Umfragen", icon: "Vote", description: "Umfragen mit Live-Ergebnis, Mehrfachauswahl und Enddatum.", schema: pollsSchema },
   suggestions: { label: "Vorschläge", icon: "Lightbulb", description: "Mitglieder reichen Ideen ein, die Community stimmt mit 👍/👎 ab, das Team entscheidet.", schema: suggestionsSchema },
+  applications: { label: "Bewerbungs-Panel", icon: "ClipboardList", description: "Panel mit Knopf „Jetzt bewerben“ in Discord – User bewerben sich direkt im Discord, ganz ohne eigene Webseite.", schema: applicationsSchema },
   reviews: { label: "Bewertungen", icon: "Star", description: "Mitglieder bewerten deinen Server mit 1–5 Sternen und Kommentar – mit Durchschnitt und Verteilung.", schema: reviewsSchema },
   embeds: { label: "Embed-Nachrichten", icon: "PanelsTopLeft", description: "Gestaltete Nachrichten erstellen, senden und später bearbeiten.", schema: embedsSchema },
   statsChannels: { label: "Statistik-Kanäle", icon: "ChartNoAxesColumn", description: "Sprachkanäle, deren Name live Zahlen anzeigt (Mitglieder, Tickets …).", schema: statsChannelsSchema },
@@ -431,8 +443,8 @@ export const MODULES = {
 
 export type ModuleKey = keyof typeof MODULES;
 export const MODULE_KEYS = Object.keys(MODULES) as ModuleKey[];
-/** Module des Haupt-Bots (der Musik-Bot hat einen eigenen Bereich im Dashboard). */
-export const BOT_MODULE_KEYS = MODULE_KEYS.filter((k) => k !== "music");
+/** Module der Bot-Einstellungen. Musik-Bot und Bewerbungs-Panel haben eigene Bereiche im Dashboard. */
+export const BOT_MODULE_KEYS = MODULE_KEYS.filter((k) => k !== "music" && k !== "applications");
 export type ModuleConfig<K extends ModuleKey> = z.output<(typeof MODULES)[K]["schema"]>;
 
 export function isModuleKey(v: string): v is ModuleKey {

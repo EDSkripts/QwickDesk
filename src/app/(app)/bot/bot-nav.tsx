@@ -4,13 +4,13 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
   AudioLines, Cable, ChartNoAxesColumn, Gavel, HandHeart, Headphones, LayoutGrid, MousePointerClick, PanelsTopLeft, Radio, RefreshCcw,
-  ScanFace, ShieldExclamationPoint, SquareTerminal, Ticket, UserPlus, Vote, Workflow, ScrollText, Bug, Sparkles, BookOpen, Lightbulb, Star, ImagePlay, Music, type LucideIcon,
+  ScanFace, ShieldExclamationPoint, SquareTerminal, Ticket, UserPlus, Vote, Workflow, ScrollText, Bug, Sparkles, BookOpen, Lightbulb, Star, ImagePlay, Music, ClipboardList, type LucideIcon,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 const ICONS: Record<string, LucideIcon> = {
   AudioLines, Cable, ChartNoAxesColumn, Gavel, HandHeart, Headphones, LayoutGrid, MousePointerClick, PanelsTopLeft, Radio, RefreshCcw,
-  ScanFace, ShieldExclamationPoint, SquareTerminal, Ticket, UserPlus, Vote, Workflow, ScrollText, Bug, Sparkles, BookOpen, Lightbulb, Star, ImagePlay, Music,
+  ScanFace, ShieldExclamationPoint, SquareTerminal, Ticket, UserPlus, Vote, Workflow, ScrollText, Bug, Sparkles, BookOpen, Lightbulb, Star, ImagePlay, Music, ClipboardList,
 };
 
 export type BotNavItem = { href: string; label: string; icon: string; enabled?: boolean };

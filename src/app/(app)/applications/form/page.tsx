@@ -17,7 +17,7 @@ export default async function ApplicationFormPage() {
       <PageHeader
         kicker="Recruiting"
         title="Formular & Positionen"
-        description="Diese Fragen stellt der Bot beim Befehl /bewerbung in Discord-Formularen (max. 5 Felder pro Schritt, mehrere Schritte werden automatisch gebildet)."
+        description="Diese Fragen stellt der Bot über das Discord-Panel („Jetzt bewerben“) und den Befehl /bewerbung in Discord-Formularen (max. 5 Felder pro Schritt, mehrere Schritte werden automatisch gebildet)."
       />
       <FormEditor
         positions={positions.map((p) => ({ id: p.id, key: p.key, name: p.name, description: p.description, requirements: p.requirements, discordRoleId: p.discordRoleId, active: p.active, count: p._count.applications }))}

@@ -46,6 +46,7 @@ export const NAVIGATION: NavSection[] = [
       { label: "Angenommene", href: "/applications?status=ACCEPTED", icon: "BadgeCheck", perm: "applications.view" },
       { label: "Abgelehnte", href: "/applications?status=REJECTED", icon: "BadgeX", perm: "applications.view" },
       { label: "Formular", href: "/applications/form", icon: "ListChecks", perm: "applications.configure" },
+      { label: "Discord-Panel", href: "/applications/panel", icon: "PanelTop", perm: "applications.configure" },
     ],
   },
   {

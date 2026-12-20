@@ -3,6 +3,7 @@ import { enabled, reloadModuleState } from "./state";
 import { syncCommands } from "./custom-commands";
 import * as captcha from "./captcha";
 import * as reviews from "./reviews";
+import * as applicationsPanel from "./applications-panel";
 import * as honeypot from "./honeypot";
 import * as stats from "./stats";
 import * as suggestions from "./suggestions";
@@ -22,6 +23,7 @@ export async function publishModule(key: string): Promise<string> {
   switch (k) {
     case "captcha": return `${DONE} · Verifizierungs-Nachricht ${await captcha.publish()}`;
     case "reviews": return `${DONE} · Bewertungs-Panel ${await reviews.publishPanel(false)}`;
+    case "applications": return `${DONE} · Bewerbungs-Panel ${await applicationsPanel.publishPanel()}`;
     case "honeypot": return `${DONE} · ${await honeypot.ensureWarning(true)}`;
     case "suggestions": return `${DONE} · Anleitung im Vorschlagskanal ${await suggestions.publishGuide(true)}`;
     case "statsChannels": await stats.tick(true); return `${DONE} · Statistik-Kanäle aktualisiert`;

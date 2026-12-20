@@ -28,7 +28,7 @@ setInterval(() => {
 
 const STATUS_COLOR: Record<ApplicationStatus, number> = { NEW: COLORS.brand, IN_REVIEW: COLORS.warning, INTERVIEW: COLORS.violet, ACCEPTED: COLORS.success, REJECTED: COLORS.danger, ON_HOLD: COLORS.neutral };
 
-export async function startApplication(i: ChatInputCommandInteraction) {
+export async function startApplication(i: ChatInputCommandInteraction | ButtonInteraction) {
   const positions = await db.applicationPosition.findMany({ where: { active: true }, orderBy: { position: "asc" }, take: 25 });
   if (!positions.length) return i.reply({ content: "Derzeit sind keine Bewerbungen möglich.", ephemeral: true });
   if (positions.length === 1) return showStep(i, positions[0]!.id, 0);
@@ -71,7 +71,7 @@ async function showStep(i: ChatInputCommandInteraction | StringSelectMenuInterac
 }
 
 export async function onNextStep(i: ButtonInteraction, positionId: string, step: number) {
-  if (!drafts.has(draftKey(i.user.id, positionId))) return i.reply({ content: "Deine Sitzung ist abgelaufen. Bitte starte mit /bewerbung neu.", ephemeral: true });
+  if (!drafts.has(draftKey(i.user.id, positionId))) return i.reply({ content: "Deine Sitzung ist abgelaufen. Bitte starte die Bewerbung neu (Knopf „Jetzt bewerben“ oder /bewerbung).", ephemeral: true });
   await showStep(i, positionId, step);
 }
 

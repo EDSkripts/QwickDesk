@@ -53,6 +53,23 @@ describe("Ticket-Panel", () => {
   });
 });
 
+describe("Bewerbungs-Panel", () => {
+  it("hat sinnvolle Standardwerte und gehört nicht in die Bot-Modulliste", async () => {
+    const { parseModuleConfig, BOT_MODULE_KEYS } = await import("@/lib/bot/modules");
+    const c = parseModuleConfig("applications", undefined);
+    expect(c.channelId).toBeNull();
+    expect(c.color).toBe("#3f90ff");
+    expect(c.panelButton).toBe("Jetzt bewerben");
+    expect(c.showPositions).toBe(true);
+    expect(BOT_MODULE_KEYS).not.toContain("applications");
+  });
+  it("lehnt ungültige Kanal-IDs und Farben ab", async () => {
+    const { applicationsSchema } = await import("@/lib/bot/modules");
+    expect(applicationsSchema.safeParse({ channelId: "abc" }).success).toBe(false);
+    expect(applicationsSchema.safeParse({ color: "blau" }).success).toBe(false);
+  });
+});
+
 describe("Embeds", () => {
   it("füllt Standardwerte und erkennt leere Embeds", () => {
     const d = embedDataSchema.parse({});
