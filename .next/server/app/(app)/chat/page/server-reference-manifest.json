@@ -1,6 +1,6 @@
 {
   "node": {
-    "0070cd7cd88c5fd87930fa891962eff48669497c2f": {
+    "00fa08e9574ff04f528a54d6cb418db27fe298762f": {
       "workers": {
         "app/(app)/chat/page": {
           "moduleId": 735755,
@@ -10,7 +10,7 @@
       "exportedName": "logoutAction",
       "filename": "src/app/(auth)/actions.ts"
     },
-    "7fd0b06a7a6a20fc18874e10b71d3e854c435a112e": {
+    "7fe3ab530481383d767fd54d9cad2d86d0cbcae98a": {
       "workers": {
         "app/(app)/chat/page": {
           "moduleId": 735755,
@@ -20,7 +20,7 @@
       "exportedName": "markAllNotificationsRead",
       "filename": "src/app/(app)/notifications/actions.ts"
     },
-    "7f04088e9db1644502e9e19b0017fb44ca67988d21": {
+    "7fea054b885aaaed05dc92f8cdad83616732fac635": {
       "workers": {
         "app/(app)/chat/page": {
           "moduleId": 735755,
@@ -30,7 +30,7 @@
       "exportedName": "markNotificationRead",
       "filename": "src/app/(app)/notifications/actions.ts"
     },
-    "7ffe48fad49a0f5e00aaae06ef3ccb8852affca861": {
+    "7f30a77ae68d2cad2ca2a82eac4f1544cb3be24d5f": {
       "workers": {
         "app/(app)/chat/page": {
           "moduleId": 735755,
@@ -40,7 +40,7 @@
       "exportedName": "leaveServer",
       "filename": "src/app/(app)/servers/actions.ts"
     },
-    "7fb63c9a742aad2d59732625c198c4bcbf7090cd4f": {
+    "7f746032284e4a53377b4ba6c54b1f17246d40cb56": {
       "workers": {
         "app/(app)/chat/page": {
           "moduleId": 735755,
@@ -50,7 +50,7 @@
       "exportedName": "archiveChannel",
       "filename": "src/app/(app)/chat/actions.ts"
     },
-    "7fe2ae9e663cbe37f01f92c0ccd88b39188b6adab3": {
+    "7f00d34a28675f2ee404298348c0ad816f2d511d53": {
       "workers": {
         "app/(app)/chat/page": {
           "moduleId": 735755,
@@ -60,7 +60,7 @@
       "exportedName": "createChannel",
       "filename": "src/app/(app)/chat/actions.ts"
     },
-    "7f27dabda79906e2d2333a6f76a027dff185744dff": {
+    "7f6ad7961cb3e89d06e447ea1e0de84e0b68c1c945": {
       "workers": {
         "app/(app)/chat/page": {
           "moduleId": 735755,
@@ -70,7 +70,7 @@
       "exportedName": "deleteChat",
       "filename": "src/app/(app)/chat/actions.ts"
     },
-    "7f41f2337b71a11b22cb6e6b8f29b95098df7d1fc7": {
+    "7fe5de59a6bd2ce3ad1bc3887bb3efaec69b932875": {
       "workers": {
         "app/(app)/chat/page": {
           "moduleId": 735755,
@@ -80,7 +80,7 @@
       "exportedName": "editChat",
       "filename": "src/app/(app)/chat/actions.ts"
     },
-    "7f722459279e6dde0fe426ff41e743fa2674c76ae1": {
+    "7f38e6de82fed74577dc12137e9a2949dfd2615df2": {
       "workers": {
         "app/(app)/chat/page": {
           "moduleId": 735755,
@@ -90,7 +90,7 @@
       "exportedName": "sendChat",
       "filename": "src/app/(app)/chat/actions.ts"
     },
-    "7fd893d7af70d26f0a608186ac00f33ed73c829772": {
+    "7f2f0a19de32b313015b1698ad01693d1bd750a867": {
       "workers": {
         "app/(app)/chat/page": {
           "moduleId": 735755,
