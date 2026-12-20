@@ -1,0 +1,3 @@
+module.exports=[853437,a=>{"use strict";var b=a.i(26972),c=a.i(427221),d=a.i(689963);let e=b.z.object({name:c.z.string().trim().min(1,"Name der Stufe fehlt").max(40),roleIds:d.z.array(c.z.string().regex(/^\d{17,20}$/)).max(10)}),f=d.z.array(e).max(5);a.s(["R",0,function(a){let b=f.safeParse(a);return b.success?b.data:[]},"o",0,f])}];
+
+//# sourceMappingURL=src_lib_ticket-escalation_ts_0uz4w-wy52bla._.js.map

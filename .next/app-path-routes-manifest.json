@@ -4,6 +4,7 @@
   "/(app)/applications/[number]/page": "/applications/[number]",
   "/(app)/applications/form/page": "/applications/form",
   "/(app)/applications/page": "/applications",
+  "/(app)/applications/panel/page": "/applications/panel",
   "/(app)/audit/page": "/audit",
   "/(app)/bot/ai/page": "/bot/ai",
   "/(app)/bot/anti-raid/page": "/bot/anti-raid",

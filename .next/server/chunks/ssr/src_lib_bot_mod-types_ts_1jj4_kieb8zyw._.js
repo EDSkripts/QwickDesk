@@ -1,0 +1,3 @@
+module.exports=[981412,a=>{"use strict";a.s(["A",0,{WARN:{label:"Verwarnung",icon:"⚠️",color:0xf5a524},TIMEOUT:{label:"Timeout",icon:"⏳",color:0xf97316},UNTIMEOUT:{label:"Timeout aufgehoben",icon:"✅",color:3131258},KICK:{label:"Kick",icon:"👢",color:0xf0525f},BAN:{label:"Bann",icon:"🔨",color:0xb91c1c},UNBAN:{label:"Entbannung",icon:"🕊️",color:3131258},NOTE:{label:"Notiz",icon:"📝",color:6583435},AUTOMOD:{label:"Auto-Moderation",icon:"🤖",color:0xa78bfa}},"n",0,function(a){let b=Math.round(a/6e4);return b<60?`${b} Min.`:b<1440?`${Math.round(b/60)} Std.`:`${Math.round(b/1440)} Tag(e)`}])}];
+
+//# sourceMappingURL=src_lib_bot_mod-types_ts_1jj4_kieb8zyw._.js.map

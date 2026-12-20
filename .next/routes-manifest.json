@@ -243,6 +243,12 @@
       "namedRegex": "^/applications/form(?:/)?$"
     },
     {
+      "page": "/applications/panel",
+      "regex": "^/applications/panel(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/applications/panel(?:/)?$"
+    },
+    {
       "page": "/audit",
       "regex": "^/audit(?:/)?$",
       "routeKeys": {},
