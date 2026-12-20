@@ -1,0 +1,65 @@
+{
+  "node": {
+    "00f265d9ae54b46890c9b3ef63b7579c927755f429": {
+      "workers": {
+        "app/(app)/platform/social/page": {
+          "moduleId": 329900,
+          "async": true
+        }
+      },
+      "exportedName": "logoutAction",
+      "filename": "src/app/(auth)/actions.ts"
+    },
+    "7f89851705900df2b1f2c501e0ff5b0bee08a89960": {
+      "workers": {
+        "app/(app)/platform/social/page": {
+          "moduleId": 329900,
+          "async": true
+        }
+      },
+      "exportedName": "markAllNotificationsRead",
+      "filename": "src/app/(app)/notifications/actions.ts"
+    },
+    "7ffd633156d77324afd5cdbf6e40a69a1929f47f7a": {
+      "workers": {
+        "app/(app)/platform/social/page": {
+          "moduleId": 329900,
+          "async": true
+        }
+      },
+      "exportedName": "markNotificationRead",
+      "filename": "src/app/(app)/notifications/actions.ts"
+    },
+    "7f1093c0cd08a08b9cb0eb945408048d32a39ada01": {
+      "workers": {
+        "app/(app)/platform/social/page": {
+          "moduleId": 329900,
+          "async": true
+        }
+      },
+      "exportedName": "leaveServer",
+      "filename": "src/app/(app)/servers/actions.ts"
+    },
+    "7ffa5fef451ce3fd700811ad61ca7a368acd522b7b": {
+      "workers": {
+        "app/(app)/platform/social/page": {
+          "moduleId": 329900,
+          "async": true
+        }
+      },
+      "exportedName": "removeSocialApp",
+      "filename": "src/app/(app)/platform/social/actions.ts"
+    },
+    "7f527f5dd33139434bad0056a0c495faa689d87ff3": {
+      "workers": {
+        "app/(app)/platform/social/page": {
+          "moduleId": 329900,
+          "async": true
+        }
+      },
+      "exportedName": "saveSocialApp",
+      "filename": "src/app/(app)/platform/social/actions.ts"
+    }
+  },
+  "edge": {}
+}

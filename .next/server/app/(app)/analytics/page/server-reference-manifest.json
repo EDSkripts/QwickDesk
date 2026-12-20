@@ -1,6 +1,6 @@
 {
   "node": {
-    "0078af7f2ee5a462557a313f6538c2d3e66cbeb398": {
+    "00f265d9ae54b46890c9b3ef63b7579c927755f429": {
       "workers": {
         "app/(app)/analytics/page": {
           "moduleId": 959210,
@@ -10,7 +10,7 @@
       "exportedName": "logoutAction",
       "filename": "src/app/(auth)/actions.ts"
     },
-    "7f0a29025b54c6723285b410a94f911e37e4d031e6": {
+    "7f89851705900df2b1f2c501e0ff5b0bee08a89960": {
       "workers": {
         "app/(app)/analytics/page": {
           "moduleId": 959210,
@@ -20,7 +20,7 @@
       "exportedName": "markAllNotificationsRead",
       "filename": "src/app/(app)/notifications/actions.ts"
     },
-    "7f0275f5d749f7897b3e9ef9f424e58f79f3277958": {
+    "7ffd633156d77324afd5cdbf6e40a69a1929f47f7a": {
       "workers": {
         "app/(app)/analytics/page": {
           "moduleId": 959210,
@@ -30,7 +30,7 @@
       "exportedName": "markNotificationRead",
       "filename": "src/app/(app)/notifications/actions.ts"
     },
-    "7f7a80d7581858a473feb09d1ffed2054210fdde5a": {
+    "7f1093c0cd08a08b9cb0eb945408048d32a39ada01": {
       "workers": {
         "app/(app)/analytics/page": {
           "moduleId": 959210,

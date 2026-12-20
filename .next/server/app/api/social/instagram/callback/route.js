@@ -1,0 +1,13 @@
+var R=require("../../../../../chunks/[turbopack]_runtime.js")("server/app/api/social/instagram/callback/route.js")
+R.c("server/chunks/[root-of-the-server]__1476b-n94czn5._.js")
+R.c("server/chunks/[root-of-the-server]__0an68fd585ojh._.js")
+R.c("server/chunks/src_lib_server_0i_5r4imx4eqd._.js")
+R.c("server/chunks/[root-of-the-server]__1nedlpnmxv1kb._.js")
+R.c("server/chunks/_1l4i8ydslwk2m._.js")
+R.c("server/chunks/[root-of-the-server]__0yiqbn45b2-r2._.js")
+R.c("server/chunks/node_modules_next_0nsc7yfhpt8kn._.js")
+R.c("server/chunks/_02f6_tkph52rq._.js")
+R.c("server/chunks/_1b3o1gpqxl2u3._.js")
+R.c("server/chunks/1oeh_server_app_api_social_instagram_callback_route_actions_mjs_1gga83yfmxdmn._.js")
+R.m(911295)
+module.exports=R.m(911295).exports

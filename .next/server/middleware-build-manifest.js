@@ -7,9 +7,9 @@ globalThis.__BUILD_MANIFEST = {
     "static/chunks/0cz1d0mv5g_q7.js"
   ],
   "lowPriorityFiles": [
-    "static/H4Cg7arTk1u7unT3TvTA0/_buildManifest.js",
-    "static/H4Cg7arTk1u7unT3TvTA0/_ssgManifest.js",
-    "static/H4Cg7arTk1u7unT3TvTA0/_clientMiddlewareManifest.js"
+    "static/2PNsRAP--rQzNN_C9g-uj/_buildManifest.js",
+    "static/2PNsRAP--rQzNN_C9g-uj/_ssgManifest.js",
+    "static/2PNsRAP--rQzNN_C9g-uj/_clientMiddlewareManifest.js"
   ],
   "rootMainFiles": [
     "static/chunks/3uh0otvl5rml7.js",
@@ -604,6 +604,17 @@ globalThis.__BUILD_MANIFEST = {
       ]
     },
     "/(app)/platform/servers/page": {
+      "otherChunks": [
+        "static/chunks/3uh0otvl5rml7.js",
+        "static/chunks/1g1wyrurean-8.js",
+        "static/chunks/3xu8yer_apam_.js",
+        "static/chunks/3twrqmcymhmui.js"
+      ],
+      "runtimeModuleIds": [
+        494553
+      ]
+    },
+    "/(app)/platform/social/page": {
       "otherChunks": [
         "static/chunks/3uh0otvl5rml7.js",
         "static/chunks/1g1wyrurean-8.js",

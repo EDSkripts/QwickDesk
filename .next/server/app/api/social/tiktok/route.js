@@ -1,7 +1,7 @@
 var R=require("../../../../chunks/[turbopack]_runtime.js")("server/app/api/social/tiktok/route.js")
 R.c("server/chunks/[root-of-the-server]__1dxw29u_sxxlg._.js")
-R.c("server/chunks/src_lib_0ylj9954-xs__._.js")
 R.c("server/chunks/[root-of-the-server]__0an68fd585ojh._.js")
+R.c("server/chunks/src_lib_server_0i_5r4imx4eqd._.js")
 R.c("server/chunks/_1y7qhdxfaq6_-._.js")
 R.c("server/chunks/node_modules_next_0nsc7yfhpt8kn._.js")
 R.c("server/chunks/_02f6_tkph52rq._.js")

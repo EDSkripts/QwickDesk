@@ -221,6 +221,18 @@
       "namedRegex": "^/api/push(?:/)?$"
     },
     {
+      "page": "/api/social/instagram",
+      "regex": "^/api/social/instagram(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/api/social/instagram(?:/)?$"
+    },
+    {
+      "page": "/api/social/instagram/callback",
+      "regex": "^/api/social/instagram/callback(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/api/social/instagram/callback(?:/)?$"
+    },
+    {
       "page": "/api/social/tiktok",
       "regex": "^/api/social/tiktok(?:/)?$",
       "routeKeys": {},
@@ -579,6 +591,12 @@
       "regex": "^/platform/servers(?:/)?$",
       "routeKeys": {},
       "namedRegex": "^/platform/servers(?:/)?$"
+    },
+    {
+      "page": "/platform/social",
+      "regex": "^/platform/social(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/platform/social(?:/)?$"
     },
     {
       "page": "/profile",
