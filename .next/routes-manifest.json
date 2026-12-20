@@ -55,6 +55,14 @@
       "namedRegex": "^/api/files/(?<nxtPid>[^/]+?)(?:/)?$"
     },
     {
+      "page": "/api/public/partner-logo/[id]",
+      "regex": "^/api/public/partner\\-logo/([^/]+?)(?:/)?$",
+      "routeKeys": {
+        "nxtPid": "nxtPid"
+      },
+      "namedRegex": "^/api/public/partner\\-logo/(?<nxtPid>[^/]+?)(?:/)?$"
+    },
+    {
       "page": "/api/tickets/[id]/transcript",
       "regex": "^/api/tickets/([^/]+?)/transcript(?:/)?$",
       "routeKeys": {
@@ -181,6 +189,12 @@
       "regex": "^/api/notifications/recent(?:/)?$",
       "routeKeys": {},
       "namedRegex": "^/api/notifications/recent(?:/)?$"
+    },
+    {
+      "page": "/api/platform/partner-logo",
+      "regex": "^/api/platform/partner\\-logo(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/api/platform/partner\\-logo(?:/)?$"
     },
     {
       "page": "/api/profile/avatar",
@@ -541,6 +555,24 @@
       "regex": "^/opengraph\\-image\\.png(?:/)?$",
       "routeKeys": {},
       "namedRegex": "^/opengraph\\-image\\.png(?:/)?$"
+    },
+    {
+      "page": "/partner",
+      "regex": "^/partner(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/partner(?:/)?$"
+    },
+    {
+      "page": "/platform/maintenance",
+      "regex": "^/platform/maintenance(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/platform/maintenance(?:/)?$"
+    },
+    {
+      "page": "/platform/partners",
+      "regex": "^/platform/partners(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/platform/partners(?:/)?$"
     },
     {
       "page": "/platform/servers",

@@ -1,5 +1,5 @@
 var R=require("../../../chunks/ssr/[turbopack]_runtime.js")("server/app/(auth)/reset-password/page.js")
-R.c("server/chunks/ssr/_0xulvw2ynt1ni._.js")
+R.c("server/chunks/ssr/_1kf8a9oynlqel._.js")
 R.c("server/chunks/ssr/[root-of-the-server]__1fl14wik4ok-1._.js")
 R.c("server/chunks/ssr/node_modules_next_dist_esm_build_templates_app-page_09tnlxvoh7byt.js")
 R.c("server/chunks/ssr/node_modules_@opentelemetry_api_build_esm_0kv8jn8854t7-._.js")

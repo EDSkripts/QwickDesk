@@ -7,8 +7,8 @@
   "lowPriorityFiles": [],
   "rootMainFiles": [
     "static/chunks/3uh0otvl5rml7.js",
-    "static/chunks/30dzi4b_nm4kh.js",
-    "static/chunks/06_1oshicwhdb.js",
+    "static/chunks/1g1wyrurean-8.js",
+    "static/chunks/3xu8yer_apam_.js",
     "static/chunks/3twrqmcymhmui.js",
     "static/chunks/turbopack-27u243h3tbor7.js"
   ],
@@ -16,7 +16,7 @@
   "ampFirstPages": [],
   "rootMainFilesTree": {},
   "pagesChunkGroupBootstrapParams": {
-    "/(app)/discord/logs/page": {"otherChunks":["static/chunks/3uh0otvl5rml7.js","static/chunks/30dzi4b_nm4kh.js","static/chunks/06_1oshicwhdb.js","static/chunks/3twrqmcymhmui.js"],"runtimeModuleIds":[494553]}
+    "/(app)/discord/logs/page": {"otherChunks":["static/chunks/3uh0otvl5rml7.js","static/chunks/1g1wyrurean-8.js","static/chunks/3xu8yer_apam_.js","static/chunks/3twrqmcymhmui.js"],"runtimeModuleIds":[494553]}
   },
   "chunkLoadingGlobal": "TURBOPACK"
 }

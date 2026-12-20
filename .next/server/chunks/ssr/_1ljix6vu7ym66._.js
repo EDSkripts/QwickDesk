@@ -1,3 +1,0 @@
-(()=>{"use strict";module.exports=[899370,a=>{var b=a.i(954757);a.s(["z",0,b])},869354,a=>{return a.a(async(b,c)=>{try{var d=a.i(185674),e=a.i(451569),f=b([d]);[d]=f.then?(await f)():f,a.s(["f",0,function(a,b,c="diese Rolle"){if(!(a.role.position>=e.f)&&b>=a.role.position)throw new d.o(`Du kannst ${c} nicht verwalten – sie ist gleich- oder h\xf6herrangig als deine eigene.`)}]),c()}catch(a){c(a)}},!1)}];})()
-
-//# sourceMappingURL=_1ljix6vu7ym66._.js.map

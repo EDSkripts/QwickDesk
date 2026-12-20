@@ -47,6 +47,8 @@
   "/(app)/moderation/page": "/moderation",
   "/(app)/music/page": "/music",
   "/(app)/notifications/page": "/notifications",
+  "/(app)/platform/maintenance/page": "/platform/maintenance",
+  "/(app)/platform/partners/page": "/platform/partners",
   "/(app)/platform/servers/page": "/platform/servers",
   "/(app)/profile/page": "/profile",
   "/(app)/servers/[guildId]/page": "/servers/[guildId]",
@@ -80,9 +82,11 @@
   "/api/health/route": "/api/health",
   "/api/live/route": "/api/live",
   "/api/notifications/recent/route": "/api/notifications/recent",
+  "/api/platform/partner-logo/route": "/api/platform/partner-logo",
   "/api/profile/avatar/route": "/api/profile/avatar",
   "/api/public/apply/route": "/api/public/apply",
   "/api/public/apply/status/route": "/api/public/apply/status",
+  "/api/public/partner-logo/[id]/route": "/api/public/partner-logo/[id]",
   "/api/push/route": "/api/push",
   "/api/social/tiktok/callback/route": "/api/social/tiktok/callback",
   "/api/social/tiktok/route": "/api/social/tiktok",
@@ -96,6 +100,7 @@
   "/manifest.webmanifest/route": "/manifest.webmanifest",
   "/opengraph-image.png/route": "/opengraph-image.png",
   "/page": "/",
+  "/partner/page": "/partner",
   "/status/page": "/status",
   "/twitter-image.png/route": "/twitter-image.png"
 }

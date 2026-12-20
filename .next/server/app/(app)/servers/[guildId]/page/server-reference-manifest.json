@@ -1,6 +1,6 @@
 {
   "node": {
-    "00fa08e9574ff04f528a54d6cb418db27fe298762f": {
+    "0078af7f2ee5a462557a313f6538c2d3e66cbeb398": {
       "workers": {
         "app/(app)/servers/[guildId]/page": {
           "moduleId": 515737,
@@ -10,7 +10,7 @@
       "exportedName": "logoutAction",
       "filename": "src/app/(auth)/actions.ts"
     },
-    "7fe3ab530481383d767fd54d9cad2d86d0cbcae98a": {
+    "7f0a29025b54c6723285b410a94f911e37e4d031e6": {
       "workers": {
         "app/(app)/servers/[guildId]/page": {
           "moduleId": 515737,
@@ -20,7 +20,7 @@
       "exportedName": "markAllNotificationsRead",
       "filename": "src/app/(app)/notifications/actions.ts"
     },
-    "7fea054b885aaaed05dc92f8cdad83616732fac635": {
+    "7f0275f5d749f7897b3e9ef9f424e58f79f3277958": {
       "workers": {
         "app/(app)/servers/[guildId]/page": {
           "moduleId": 515737,
@@ -30,7 +30,7 @@
       "exportedName": "markNotificationRead",
       "filename": "src/app/(app)/notifications/actions.ts"
     },
-    "7f30a77ae68d2cad2ca2a82eac4f1544cb3be24d5f": {
+    "7f7a80d7581858a473feb09d1ffed2054210fdde5a": {
       "workers": {
         "app/(app)/servers/[guildId]/page": {
           "moduleId": 515737,
@@ -40,7 +40,7 @@
       "exportedName": "leaveServer",
       "filename": "src/app/(app)/servers/actions.ts"
     },
-    "7f371de219b37b1bf9b1f11156eefc6849eeb1412f": {
+    "7f00a294f4aa797656bd6cab96bf5be3d9fc76d326": {
       "workers": {
         "app/(app)/servers/[guildId]/page": {
           "moduleId": 515737,
@@ -50,7 +50,7 @@
       "exportedName": "removeCustomBot",
       "filename": "src/app/(app)/servers/actions.ts"
     },
-    "7f4133f8859ffd4ef5ba7a33696476bc517ec034fc": {
+    "7f775d63601748b74586339a3979da5558b6c18e3c": {
       "workers": {
         "app/(app)/servers/[guildId]/page": {
           "moduleId": 515737,
@@ -60,7 +60,7 @@
       "exportedName": "saveCustomBot",
       "filename": "src/app/(app)/servers/actions.ts"
     },
-    "7f78d0458911ed63a1f0fa8c477c4d095f221d1c5e": {
+    "7fd8dfb85a605cda6095646a28579909e8f6f51e2f": {
       "workers": {
         "app/(app)/servers/[guildId]/page": {
           "moduleId": 515737,
@@ -70,7 +70,7 @@
       "exportedName": "updateCustomBotProfile",
       "filename": "src/app/(app)/servers/actions.ts"
     },
-    "7f1a88cce6b1b02e7d9eaeb38f76ebb29471d09555": {
+    "7f5e3625056c9bf1587286b791b44772213834f812": {
       "workers": {
         "app/(app)/servers/[guildId]/page": {
           "moduleId": 515737,
@@ -80,7 +80,7 @@
       "exportedName": "enterServer",
       "filename": "src/app/(app)/servers/actions.ts"
     },
-    "7fda266feb9d394de771f8fddd303d4c98821ebc3b": {
+    "7f0a6909e3332d708b823b5245e3905affdae81194": {
       "workers": {
         "app/(app)/servers/[guildId]/page": {
           "moduleId": 515737,

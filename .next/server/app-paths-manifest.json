@@ -47,6 +47,8 @@
   "/(app)/moderation/page": "app/(app)/moderation/page.js",
   "/(app)/music/page": "app/(app)/music/page.js",
   "/(app)/notifications/page": "app/(app)/notifications/page.js",
+  "/(app)/platform/maintenance/page": "app/(app)/platform/maintenance/page.js",
+  "/(app)/platform/partners/page": "app/(app)/platform/partners/page.js",
   "/(app)/platform/servers/page": "app/(app)/platform/servers/page.js",
   "/(app)/profile/page": "app/(app)/profile/page.js",
   "/(app)/servers/[guildId]/page": "app/(app)/servers/[guildId]/page.js",
@@ -80,9 +82,11 @@
   "/api/health/route": "app/api/health/route.js",
   "/api/live/route": "app/api/live/route.js",
   "/api/notifications/recent/route": "app/api/notifications/recent/route.js",
+  "/api/platform/partner-logo/route": "app/api/platform/partner-logo/route.js",
   "/api/profile/avatar/route": "app/api/profile/avatar/route.js",
   "/api/public/apply/route": "app/api/public/apply/route.js",
   "/api/public/apply/status/route": "app/api/public/apply/status/route.js",
+  "/api/public/partner-logo/[id]/route": "app/api/public/partner-logo/[id]/route.js",
   "/api/push/route": "app/api/push/route.js",
   "/api/social/tiktok/callback/route": "app/api/social/tiktok/callback/route.js",
   "/api/social/tiktok/route": "app/api/social/tiktok/route.js",
@@ -96,6 +100,7 @@
   "/manifest.webmanifest/route": "app/manifest.webmanifest/route.js",
   "/opengraph-image.png/route": "app/opengraph-image.png/route.js",
   "/page": "app/page.js",
+  "/partner/page": "app/partner/page.js",
   "/status/page": "app/status/page.js",
   "/twitter-image.png/route": "app/twitter-image.png/route.js"
 }
