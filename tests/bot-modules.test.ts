@@ -56,7 +56,7 @@ describe("Ticket-Panel", () => {
 describe("Embeds", () => {
   it("füllt Standardwerte und erkennt leere Embeds", () => {
     const d = embedDataSchema.parse({});
-    expect(d.color).toBe("#e6e6e6");
+    expect(d.color).toBe("#3f90ff");
     expect(hasEmbedContent(d)).toBe(false);
     expect(hasEmbedContent(embedDataSchema.parse({ title: "Regeln" }))).toBe(true);
   });

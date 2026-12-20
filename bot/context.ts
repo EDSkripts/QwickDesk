@@ -45,5 +45,5 @@ export async function getGuild(): Promise<Guild | null> {
 }
 
 export const BRAND = 0x3b82f6; // QwickDesk: Blau wie das Q im Logo
-export const COLORS = { brand: 0xe6e6e6, success: 0x2fc77a, warning: 0xf5a524, danger: 0xf0525f, neutral: 0x64748b, violet: 0xa78bfa } as const;
+export const COLORS = { brand: 0x3f90ff, success: 0x2fc77a, warning: 0xf5a524, danger: 0xf0525f, neutral: 0x64748b, violet: 0xa78bfa } as const;
 export const appUrl = () => (process.env.APP_URL ?? "http://localhost:3000").replace(/\/$/, "");

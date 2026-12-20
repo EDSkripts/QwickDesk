@@ -1,6 +1,6 @@
 /** Gemeinsame Texte und Farben für Vorschläge – genutzt von Dashboard und Bot. */
 export const SUGGESTION_STATUS = {
-  OPEN: { label: "Offen", emoji: "🗳️", color: 0xe6e6e6, text: "Abstimmung läuft" },
+  OPEN: { label: "Offen", emoji: "🗳️", color: 0x3f90ff, text: "Abstimmung läuft" },
   REVIEW: { label: "In Prüfung", emoji: "🔍", color: 0xf59e0b, text: "Das Team prüft den Vorschlag" },
   PLANNED: { label: "Geplant", emoji: "🗓️", color: 0x60a5fa, text: "Steht auf der Planung" },
   ACCEPTED: { label: "Angenommen", emoji: "✅", color: 0x22c55e, text: "Wird umgesetzt" },

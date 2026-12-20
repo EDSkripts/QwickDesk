@@ -44,7 +44,7 @@ export function AutomationsEditor({ initial, channels }: { initial: Cfg; channel
       <ListSection
         title="Geplante Nachrichten" description={`Zeitzone: ${cfg.timezone}`}
         items={cfg.scheduled} addLabel="Geplante Nachricht" empty="Noch keine geplanten Nachrichten."
-        onAdd={() => set({ scheduled: [...cfg.scheduled, { id: newId(), channelId: channels.find((c) => c.type === "text")?.id ?? "", message: "", embed: false, color: "#e6e6e6", schedule: { type: "daily", time: "12:00", weekday: 1, everyHours: 24 }, enabled: true }] })}
+        onAdd={() => set({ scheduled: [...cfg.scheduled, { id: newId(), channelId: channels.find((c) => c.type === "text")?.id ?? "", message: "", embed: false, color: "#3f90ff", schedule: { type: "daily", time: "12:00", weekday: 1, everyHours: 24 }, enabled: true }] })}
         onRemove={(i) => set({ scheduled: cfg.scheduled.filter((_, j) => j !== i) })}
         render={(s, i) => (
           <div className="space-y-3 pr-8">

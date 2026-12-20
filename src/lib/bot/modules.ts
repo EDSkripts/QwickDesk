@@ -11,7 +11,7 @@ import { EXAMPLE_STATION, normalizeStationUrl } from "@/lib/radio";
 const id = z.string().regex(/^\d{17,20}$/);
 const optId = z.string().regex(/^\d{17,20}$/).nullable().default(null);
 const ids = z.array(id).max(50).default([]);
-const color = z.string().regex(/^#[0-9a-fA-F]{6}$/).default("#e6e6e6");
+const color = z.string().regex(/^#[0-9a-fA-F]{6}$/).default("#3f90ff");
 const text = (max: number, def = "") => z.string().max(max).default(def);
 const uid = z.string().min(1).max(40);
 

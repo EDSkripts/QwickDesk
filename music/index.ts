@@ -30,7 +30,7 @@ const FFMPEG = process.env.FFMPEG_PATH || (ffmpegStatic as unknown as string | n
 const TICK_MS = 15_000;
 const SKIP_KEY = "botstate:music.skip"; // vom Dashboard gesetzt: { at, by }
 const NP_KEY = "botstate:music.nowPlaying"; // für das Dashboard: aktueller Titel + Nachricht im Chat
-const SILVER = 0xe6e6e6;
+const BRAND = 0x3f90ff;
 const YTDLP = process.env.YTDLP_PATH || "yt-dlp";
 const TITLES_KEY = "botstate:music.titles"; // YouTube-Link → Titel (fürs Dashboard)
 
@@ -275,7 +275,7 @@ function nowPlayingRow() {
 
 function nowPlayingEmbed(name: string, next: string | null) {
   const c = state.cfg;
-  const embed = new EmbedBuilder().setColor(SILVER);
+  const embed = new EmbedBuilder().setColor(BRAND);
   if (currentIsLive) {
     embed.setAuthor({ name: "📻 Radio" }).setTitle(name.slice(0, 256));
     if (currentLogo) embed.setThumbnail(currentLogo);

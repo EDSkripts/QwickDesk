@@ -14,7 +14,7 @@ import { ctx, guildId } from "../context";
 import { textChannel } from "./common";
 import { cfg, enabled } from "./state";
 
-const C = { red: 0xf0525f, green: 0x2fc77a, blue: 0xe6e6e6, orange: 0xf97316, gray: 0x64748b, purple: 0xa78bfa, yellow: 0xf5a524 } as const;
+const C = { red: 0xf0525f, green: 0x2fc77a, blue: 0x3f90ff, orange: 0xf97316, gray: 0x64748b, purple: 0xa78bfa, yellow: 0xf5a524 } as const;
 
 const cut = (s: string | null | undefined, n = 1000) => {
   const t = (s ?? "").trim();

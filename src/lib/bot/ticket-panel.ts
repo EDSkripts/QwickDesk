@@ -43,7 +43,7 @@ export function buildTicketPanel(
   categories: PanelCategory[],
   opts: { serverName: string; interactive: boolean; hasBanner: boolean; updatedAt?: Date; now?: Date },
 ) {
-  const color = parseInt((s.panelColor || "#e6e6e6").slice(1), 16);
+  const color = parseInt((s.panelColor || "#3f90ff").slice(1), 16);
   const vars = { server: opts.serverName };
   const header = text(`# ${clip(s.panelTitle, 100)}\n${clip(fillTemplate(s.panelDescription, vars), 600)}`);
   const inner: unknown[] = [

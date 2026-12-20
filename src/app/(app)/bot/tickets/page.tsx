@@ -28,7 +28,7 @@ export default async function TicketPanelPage() {
           panelChannelId: s?.panelChannelId ?? null,
           panelTitle: s?.panelTitle ?? "🎫 TICKET SYSTEM",
           panelDescription: s?.panelDescription ?? "",
-          panelColor: s?.panelColor ?? "#e6e6e6",
+          panelColor: s?.panelColor ?? "#3f90ff",
           panelRules: s?.panelRules ?? "",
           panelSignature: s?.panelSignature ?? "",
           panelShowLoad: s?.panelShowLoad ?? true,

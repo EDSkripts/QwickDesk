@@ -16,7 +16,7 @@ type Entry = { roleId: string; label: string; emoji: string; description: string
 type RRPanel = { id?: string; name: string; channelId: string | null; messageId?: string | null; mode: "BUTTONS" | "SELECT" | "REACTIONS"; exclusive: boolean; title: string; description: string; color: string; entries: Entry[] };
 
 const MODE_LABEL = { BUTTONS: "Buttons", SELECT: "Auswahlmenü", REACTIONS: "Emoji-Reaktionen" } as const;
-const EMPTY: RRPanel = { name: "", channelId: null, mode: "BUTTONS", exclusive: false, title: "🎭 Wähle deine Rollen", description: "Klicke auf einen Button, um dir die Rolle zu geben oder wieder zu entfernen.", color: "#e6e6e6", entries: [] };
+const EMPTY: RRPanel = { name: "", channelId: null, mode: "BUTTONS", exclusive: false, title: "🎭 Wähle deine Rollen", description: "Klicke auf einen Button, um dir die Rolle zu geben oder wieder zu entfernen.", color: "#3f90ff", entries: [] };
 
 export function ReactionRolesEditor({ panels, channels, roles }: { panels: RRPanel[]; channels: Channel[]; roles: DRole[] }) {
   const { run, pending } = useAction();
