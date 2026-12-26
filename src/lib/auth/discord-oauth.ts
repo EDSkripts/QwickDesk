@@ -17,11 +17,6 @@ export type DiscordGuildAccess = { id: string; name: string; iconHash: string | 
 
 export { canManageGuild };
 
-/** Neue Konten per Discord-Anmeldung erlauben (öffentlicher Betrieb). */
-export function signupEnabled() {
-  return process.env.DISCORD_SIGNUP_ENABLED === "true";
-}
-
 /** Code gegen Token tauschen, Discord-Benutzer und seine Server laden (Scopes „identify guilds“). */
 export async function fetchDiscordUser(code: string) {
   const cfg = oauthConfig();

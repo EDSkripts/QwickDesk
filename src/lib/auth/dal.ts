@@ -3,6 +3,7 @@ import { cache } from "react";
 import { redirect } from "next/navigation";
 import { mainDb, markRequestTenant, requestedTenant, setTenantVerifier } from "@/lib/server/db";
 import { ensureMirrorUser } from "@/lib/server/tenants";
+import { loadAccess } from "@/lib/server/access-control";
 import { sha256 } from "@/lib/server/crypto";
 import { can, canAny, type AccessContext, type PermissionKey } from "@/lib/permissions";
 import { readSessionToken } from "./session";
@@ -29,9 +30,12 @@ export type CurrentUser = {
   tenant: { guildId: string; name: string; iconHash: string | null } | null;
   access: AccessContext;
   role: { id: string; name: string; color: string; position: number };
+  /** QwickDesk-Team: Rolle in der Hauptverwaltung mit „platform.manage“ (unabhängig vom gewählten Server) */
+  platformAdmin: boolean;
 };
 
-export const getCurrentUser = cache(async (): Promise<CurrentUser | null> => {
+/** Angemeldeter Nutzer laut Sitzung – auch wenn er wegen des Wartungsmodus gerade ausgesperrt ist. */
+export const getSessionUser = cache(async (): Promise<CurrentUser | null> => {
   const token = await readSessionToken();
   if (!token) return unauthenticated();
   // Sitzungen und Konten liegen immer in der Hauptdatenbank
@@ -82,6 +86,7 @@ export const getCurrentUser = cache(async (): Promise<CurrentUser | null> => {
     theme: u.theme,
     sessionId: session.id,
     tenant,
+    platformAdmin: u.role.permissions.some((p) => p.permissionKey === "platform.manage"),
     role: { id: role.id, name: role.name, color: role.color, position: role.position },
     access: {
       roleId: role.id,
@@ -90,6 +95,16 @@ export const getCurrentUser = cache(async (): Promise<CurrentUser | null> => {
       permissions: new Set(role.permissions.map((p) => p.permissionKey)),
     },
   };
+});
+
+/**
+ * Nutzer mit Zugang zum Dashboard. Im Wartungsmodus nur das QwickDesk-Team – das gilt damit
+ * automatisch für alle Seiten, Aktionen und Schnittstellen.
+ */
+export const getCurrentUser = cache(async (): Promise<CurrentUser | null> => {
+  const user = await getSessionUser();
+  if (!user || user.platformAdmin || !(await loadAccess()).maintenance) return user;
+  return unauthenticated();
 });
 
 /** Nicht angemeldet: kein Server-Kontext, nur Hauptdatenbank. */
@@ -103,7 +118,8 @@ setTenantVerifier(() => getCurrentUser());
 
 export async function requireUser(): Promise<CurrentUser> {
   const user = await getCurrentUser();
-  if (!user) redirect("/login");
+  // Wartungsmodus: zur Startseite, dort steht der Hinweis
+  if (!user) redirect((await getSessionUser()) ? "/" : "/login");
   return user;
 }
 

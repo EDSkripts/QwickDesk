@@ -6,7 +6,8 @@ import { safeEqual } from "@/lib/server/crypto";
 import { recordEvent } from "@/lib/server/events";
 import { createSession, requestMeta } from "@/lib/auth/session";
 import { getCurrentUser } from "@/lib/auth/dal";
-import { OAUTH_STATE_COOKIE, fetchDiscordUser, oauthConfig, signupEnabled } from "@/lib/auth/discord-oauth";
+import { OAUTH_STATE_COOKIE, fetchDiscordUser, oauthConfig } from "@/lib/auth/discord-oauth";
+import { signupOpen } from "@/lib/server/access-control";
 import { saveUserGuilds, serverAdminRoleId } from "@/lib/server/guilds";
 import { randomToken } from "@/lib/server/crypto";
 
@@ -49,7 +50,7 @@ export async function GET(req: NextRequest) {
 
   let user = await db.user.findUnique({ where: { discordId: discord.id } });
   let isNew = false;
-  if (!user && signupEnabled()) {
+  if (!user && (await signupOpen())) {
     // Öffentlicher Betrieb: Konto automatisch anlegen (ohne Passwort, ohne Team-Rechte)
     const base = discord.username.toLowerCase().replace(/[^a-z0-9_.]/g, "").slice(0, 24) || "nutzer";
     let username = base;
@@ -62,7 +63,7 @@ export async function GET(req: NextRequest) {
   }
   if (!user) {
     await recordEvent({ type: "oauth_unlinked", category: "security", module: "Anmeldung", actor: { label: discord.name }, source: "WEB", severity: "WARNING", report: false, summary: t("Discord-Anmeldung ohne verknüpftes Konto"), audit: { action: "login_failed", ip: meta.ip } });
-    return to("/login?error=oauth_unlinked");
+    return to(process.env.DISCORD_SIGNUP_ENABLED === "true" ? "/login?error=signup_closed" : "/login?error=oauth_unlinked");
   }
   if (user.status !== "ACTIVE" || !user.loginEnabled || (user.lockedUntil && user.lockedUntil > new Date())) return to("/login?error=oauth_disabled");
 

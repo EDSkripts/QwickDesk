@@ -4,10 +4,11 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import {
   ArrowRight, ChartNoAxesColumn, Gavel, Hammer, LayoutDashboard, Mail, MousePointerClick, Music, Plus, Radio, ScanFace, ShieldCheck,
-  Sparkles, Ticket, UserPlus, Wand2, Workflow,
+  Sparkles, Ticket, UserPlus, Wand2, Workflow, Wrench,
 } from "lucide-react";
 import { LanguageSwitch } from "@/components/common/language-switch";
 import { Logo, LogoMark } from "@/components/brand/logo";
+import { loadAccess, signupOpen } from "@/lib/server/access-control";
 import { getCurrentUser, homePath } from "@/lib/auth/dal";
 import { inviteUrl } from "@/lib/discord-guilds";
 import { loadOverallStatus } from "@/lib/server/status-data";
@@ -77,17 +78,32 @@ export default async function Landing() {
   if (current) redirect(homePath(current));
   const clientId = process.env.DISCORD_CLIENT_ID?.trim();
   const invite = clientId ? inviteUrl(clientId) : null;
-  const [status, maintenance, partners] = await Promise.all([
+  const [status, maintenance, partners, canSignup, access] = await Promise.all([
     loadOverallStatus().catch(() => null),
     loadMaintenances().then((l) => bannerMaintenance(l)).catch(() => null),
     loadVisiblePartners().catch(() => []),
+    signupOpen(),
+    loadAccess(),
   ]);
+  // Registrierung gesperrt: statt „Registrieren“ zur Anmeldung führen
+  const cta = canSignup ? { href: "/register", label: tt("Kostenlos registrieren") } : { href: "/login", label: tt("Zum Dashboard") };
 
   return (
     <main className="relative min-h-svh overflow-x-hidden bg-black">
       <div aria-hidden className="pointer-events-none absolute inset-x-0 top-0 h-[900px] bg-[radial-gradient(ellipse_at_top,rgb(63_144_255/0.16),transparent_60%)]" />
       <div aria-hidden className="pointer-events-none absolute inset-0 bg-[linear-gradient(rgb(255_255_255/0.025)_1px,transparent_1px),linear-gradient(90deg,rgb(255_255_255/0.025)_1px,transparent_1px)] bg-[size:64px_64px] [mask-image:radial-gradient(ellipse_at_top,black,transparent_70%)]" />
 
+      {access.maintenance && (
+        <div role="status" className="relative z-20 border-b border-warning/30 bg-warning/10 px-4 py-3 text-sm">
+          <div className="mx-auto flex max-w-6xl items-start justify-center gap-2.5">
+            <Wrench className="mt-0.5 size-4 shrink-0 text-warning" />
+            <p className="min-w-0 whitespace-pre-line break-words">
+              <span className="font-medium">{tt("Wartungsarbeiten:")}</span>{" "}
+              {access.message || tt("Wir arbeiten gerade an QwickDesk. Das Dashboard ist bald wieder erreichbar, der Bot läuft auf deinem Server weiter.")}
+            </p>
+          </div>
+        </div>
+      )}
       {maintenance && <MaintenanceNotice m={maintenance} className="relative z-20" />}
 
       <header className="sticky top-0 z-30 border-b border-white/[0.06] bg-black/60 backdrop-blur-xl">
@@ -101,7 +117,7 @@ export default async function Landing() {
             <Link href="/status" className="hidden rounded-full px-3 py-2 text-foreground/70 transition-colors hover:text-foreground sm:inline-flex">Status</Link>
             <LanguageSwitch className="mr-1" />
             <Link href="/login" className="rounded-full px-2 py-2 text-foreground/80 transition-colors hover:text-foreground sm:px-3">{tt("Anmelden")}</Link>
-            <Link href="/register" className="ml-1 shrink-0 rounded-full bg-white px-3 py-2 font-medium text-black transition-transform hover:-translate-y-0.5 sm:px-4">{tt("Registrieren")}</Link>
+            {canSignup && <Link href="/register" className="ml-1 shrink-0 rounded-full bg-white px-3 py-2 font-medium text-black transition-transform hover:-translate-y-0.5 sm:px-4">{tt("Registrieren")}</Link>}
           </nav>
         </div>
       </header>
@@ -128,8 +144,8 @@ export default async function Landing() {
           </Reveal>
           <Reveal delay={240}>
             <div className="mt-9 flex flex-wrap items-center gap-3">
-              <Link href="/register" className="group inline-flex items-center gap-2 rounded-full bg-white px-6 py-3 text-sm font-medium text-black shadow-[0_0_40px_-8px_rgb(91_156_255/0.7)] transition-transform hover:-translate-y-0.5">
-                {tt("Kostenlos registrieren")}
+              <Link href={cta.href} className="group inline-flex items-center gap-2 rounded-full bg-white px-6 py-3 text-sm font-medium text-black shadow-[0_0_40px_-8px_rgb(91_156_255/0.7)] transition-transform hover:-translate-y-0.5">
+                {cta.label}
                 <ArrowRight className="size-4 transition-transform group-hover:translate-x-0.5" />
               </Link>
               {invite && (
@@ -292,8 +308,8 @@ export default async function Landing() {
             <h2 className="relative font-heading text-3xl font-bold tracking-tight sm:text-5xl">{tt("Bereit für QwickDesk?")}</h2>
             <p className="relative mx-auto mt-4 max-w-md text-muted-foreground">{tt("Registrieren, Bot einladen, Module einschalten – in wenigen Minuten startklar.")}</p>
             <div className="relative mt-8 flex flex-wrap justify-center gap-3">
-              <Link href="/register" className="group inline-flex items-center gap-2 rounded-full bg-white px-6 py-3 text-sm font-medium text-black transition-transform hover:-translate-y-0.5">
-                {tt("Kostenlos registrieren")} <ArrowRight className="size-4 transition-transform group-hover:translate-x-0.5" />
+              <Link href={cta.href} className="group inline-flex items-center gap-2 rounded-full bg-white px-6 py-3 text-sm font-medium text-black transition-transform hover:-translate-y-0.5">
+                {cta.label} <ArrowRight className="size-4 transition-transform group-hover:translate-x-0.5" />
               </Link>
               {invite && <a href={invite} className="inline-flex items-center rounded-full border border-white/15 px-6 py-3 text-sm font-medium transition-colors hover:border-white/35">{tt("Bot einladen")}</a>}
             </div>
@@ -308,7 +324,7 @@ export default async function Landing() {
             <Link href="/status" className="hover:text-foreground">Status</Link>
             <Link href="/partner" className="hover:text-foreground">{tt("Partner")}</Link>
             <Link href="/login" className="hover:text-foreground">{tt("Anmelden")}</Link>
-            <Link href="/register" className="hover:text-foreground">{tt("Registrieren")}</Link>
+            {canSignup && <Link href="/register" className="hover:text-foreground">{tt("Registrieren")}</Link>}
             <a href="mailto:info@qwickdesk.de" className="inline-flex items-center gap-1.5 hover:text-foreground"><Mail className="size-3.5" /> info@qwickdesk.de</a>
           </nav>
           <span className="text-xs">© {new Date().getFullYear()} QwickDesk</span>

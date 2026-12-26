@@ -4,7 +4,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Check } from "lucide-react";
 import { getCurrentUser } from "@/lib/auth/dal";
-import { signupEnabled } from "@/lib/auth/discord-oauth";
+import { signupOpen } from "@/lib/server/access-control";
 import { AuthShell } from "../auth-shell";
 import { DiscordIcon } from "../login/login-form";
 
@@ -20,7 +20,7 @@ const VORTEILE = [
 export default async function RegisterPage() {
   if (await getCurrentUser()) redirect("/dashboard");
   const ready =
-    signupEnabled() && process.env.DISCORD_OAUTH_ENABLED === "true" && !!process.env.DISCORD_CLIENT_ID && !!process.env.DISCORD_CLIENT_SECRET;
+    (await signupOpen()) && process.env.DISCORD_OAUTH_ENABLED === "true" && !!process.env.DISCORD_CLIENT_ID && !!process.env.DISCORD_CLIENT_SECRET;
 
   return (
     <AuthShell title={t("Konto erstellen")} subtitle={t("Starte mit QwickDesk in wenigen Sekunden.")}>
@@ -44,7 +44,7 @@ export default async function RegisterPage() {
         </a>
       ) : (
         <p className="mt-7 rounded-xl border border-border bg-muted/30 p-3 text-sm text-muted-foreground">
-          {t("Die Registrierung ist gerade nicht verfügbar. Bitte versuche es später noch einmal.")}
+          {t("Die Registrierung ist gerade geschlossen. Wenn du schon ein Konto hast, kannst du dich wie gewohnt anmelden.")}
         </p>
       )}
 

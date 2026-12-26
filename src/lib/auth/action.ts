@@ -3,7 +3,7 @@ import { t, tr } from "@/lib/i18n";
 import { z } from "zod";
 import { can, type PermissionKey } from "@/lib/permissions";
 import { recordError } from "@/lib/server/events";
-import { getCurrentUser, type CurrentUser } from "./dal";
+import { getCurrentUser, getSessionUser, type CurrentUser } from "./dal";
 import { rateLimit } from "@/lib/server/rate-limit";
 
 export type ActionResult<T = unknown> = { ok: true; data?: T; message?: string } | { ok: false; error: string; fieldErrors?: Record<string, string> };
@@ -25,7 +25,7 @@ export function secureAction<S extends z.ZodType, T>(
 ) {
   return async (raw: z.input<S>): Promise<ActionResult<T>> => {
     const user = await getCurrentUser();
-    if (!user) return { ok: false, error: t("Nicht angemeldet.") };
+    if (!user) return { ok: false, error: (await getSessionUser()) ? t("QwickDesk ist gerade im Wartungsmodus. Bitte versuche es später noch einmal.") : t("Nicht angemeldet.") };
     if (perm) {
       const perms = Array.isArray(perm) ? perm : [perm];
       if (!perms.some((p) => can(user.access, p))) return { ok: false, error: t("Keine Berechtigung für diese Aktion.") };

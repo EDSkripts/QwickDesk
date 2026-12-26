@@ -16,6 +16,7 @@ export const NAVIGATION: NavSection[] = [
     items: [
       { get label() { return t("Serverübersicht"); }, href: "/platform/servers", icon: "Globe", platform: true },
       { get label() { return t("Wartungsarbeiten"); }, href: "/platform/maintenance", icon: "Wrench", platform: true },
+      { get label() { return t("Zugang"); }, href: "/platform/access", icon: "Lock", platform: true },
       { get label() { return t("Partner"); }, href: "/platform/partners", icon: "Handshake", platform: true },
       { get label() { return t("Social-Zugänge"); }, href: "/platform/social", icon: "KeyRound", platform: true },
     ],
