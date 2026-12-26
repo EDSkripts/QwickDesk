@@ -575,6 +575,12 @@
       "namedRegex": "^/partner(?:/)?$"
     },
     {
+      "page": "/platform/access",
+      "regex": "^/platform/access(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/platform/access(?:/)?$"
+    },
+    {
       "page": "/platform/maintenance",
       "regex": "^/platform/maintenance(?:/)?$",
       "routeKeys": {},

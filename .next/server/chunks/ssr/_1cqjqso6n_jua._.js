@@ -1,3 +1,0 @@
-module.exports=[899370,a=>{"use strict";var b=a.i(954757);a.s(["z",0,b])},853437,a=>{"use strict";var b=a.i(26972),c=a.i(427221),d=a.i(689963);let e=b.z.object({name:c.z.string().trim().min(1,"Name der Stufe fehlt").max(40),roleIds:d.z.array(c.z.string().regex(/^\d{17,20}$/)).max(10)}),f=d.z.array(e).max(5);a.s(["R",0,function(a){let b=f.safeParse(a);return b.success?b.data:[]},"o",0,f])},824814,a=>{a.v(b=>Promise.all(["server/chunks/ssr/[root-of-the-server]__09z1ba1tfmpif._.js"].map(b=>a.l(b))).then(()=>b(77926)))},160075,a=>{a.v(b=>Promise.all(["server/chunks/ssr/[externals]__0vy_ecuabtsj3._.js","server/chunks/ssr/[root-of-the-server]__15tqz1zen6tfb._.js"].map(b=>a.l(b))).then(()=>b(12438)))}];
-
-//# sourceMappingURL=_1cqjqso6n_jua._.js.map

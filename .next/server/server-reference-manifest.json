@@ -1,6 +1,6 @@
 {
   "node": {
-    "006229c23f468482a6aadf29055486b5b23a15e437": {
+    "00a76540b99658b598c225ad96230807f27263da0b": {
       "workers": {
         "app/(app)/analytics/page": {
           "moduleId": 959210,
@@ -192,6 +192,10 @@
         },
         "app/(app)/notifications/page": {
           "moduleId": 509183,
+          "async": true
+        },
+        "app/(app)/platform/access/page": {
+          "moduleId": 221518,
           "async": true
         },
         "app/(app)/platform/maintenance/page": {
@@ -270,7 +274,7 @@
       "filename": "src/app/(auth)/actions.ts",
       "exportedName": "logoutAction"
     },
-    "7fefd0f87e5ee3badcf1839a5c22dc9ce27aeb119e": {
+    "7f7af163de74b43a26f12b1b125530230bb8e7f567": {
       "workers": {
         "app/(app)/analytics/page": {
           "moduleId": 959210,
@@ -462,6 +466,10 @@
         },
         "app/(app)/notifications/page": {
           "moduleId": 509183,
+          "async": true
+        },
+        "app/(app)/platform/access/page": {
+          "moduleId": 221518,
           "async": true
         },
         "app/(app)/platform/maintenance/page": {
@@ -540,7 +548,7 @@
       "filename": "src/app/(app)/notifications/actions.ts",
       "exportedName": "markAllNotificationsRead"
     },
-    "7f5fbf560550a7c10006297bbc6f00a54e91e322c0": {
+    "7fa4055e19a6aa0889303f31d346a2b70403ab7c08": {
       "workers": {
         "app/(app)/analytics/page": {
           "moduleId": 959210,
@@ -732,6 +740,10 @@
         },
         "app/(app)/notifications/page": {
           "moduleId": 509183,
+          "async": true
+        },
+        "app/(app)/platform/access/page": {
+          "moduleId": 221518,
           "async": true
         },
         "app/(app)/platform/maintenance/page": {
@@ -810,7 +822,7 @@
       "filename": "src/app/(app)/notifications/actions.ts",
       "exportedName": "markNotificationRead"
     },
-    "7fee2b8c6758909e5d891e8528d7fa1b6abcff0f6a": {
+    "7f54f9e214acd8da7c2ded4dd8dcbd7da3c9c73457": {
       "workers": {
         "app/(app)/analytics/page": {
           "moduleId": 959210,
@@ -1004,6 +1016,10 @@
           "moduleId": 509183,
           "async": true
         },
+        "app/(app)/platform/access/page": {
+          "moduleId": 221518,
+          "async": true
+        },
         "app/(app)/platform/maintenance/page": {
           "moduleId": 860202,
           "async": true
@@ -1080,7 +1096,7 @@
       "filename": "src/app/(app)/servers/actions.ts",
       "exportedName": "leaveServer"
     },
-    "7fc73ccb03d869ecabb5a2bd73990d3eefb94d84cd": {
+    "7fdc56359edb4729eb1cd9a566c28a67c9df0ea22f": {
       "workers": {
         "app/(app)/announcements/page": {
           "moduleId": 933687,
@@ -1090,7 +1106,7 @@
       "filename": "src/app/(app)/announcements/actions.ts",
       "exportedName": "deleteAnnouncement"
     },
-    "7fe7c39fb74b00c5227f817b954911333bcb4e719c": {
+    "7fbd52f3246ebacf54ef39a5e5e87a601289e8d4e2": {
       "workers": {
         "app/(app)/announcements/page": {
           "moduleId": 933687,
@@ -1100,7 +1116,7 @@
       "filename": "src/app/(app)/announcements/actions.ts",
       "exportedName": "markAnnouncementRead"
     },
-    "7f8d4168b7e0506dc37cbe9f8ccab1d662de87b882": {
+    "7fea5e2a67bc3ed7ada577acfa65e1482d3c159dab": {
       "workers": {
         "app/(app)/announcements/page": {
           "moduleId": 933687,
@@ -1110,7 +1126,7 @@
       "filename": "src/app/(app)/announcements/actions.ts",
       "exportedName": "saveAnnouncement"
     },
-    "7f5e63e765549afbbda7dbfe56bd8fc825f7a6b318": {
+    "7f67a0721781411cb1cb4067847a454a611763c09b": {
       "workers": {
         "app/(app)/applications/[number]/page": {
           "moduleId": 214981,
@@ -1120,7 +1136,7 @@
       "filename": "src/app/(app)/applications/actions.ts",
       "exportedName": "addApplicationNoteAction"
     },
-    "7f8ca9d96fb9a3faea9b8d3f92c2798003ec26be94": {
+    "7fc67e131f48fb5520c32d2722f7f86c630319738c": {
       "workers": {
         "app/(app)/applications/[number]/page": {
           "moduleId": 214981,
@@ -1130,7 +1146,7 @@
       "filename": "src/app/(app)/applications/actions.ts",
       "exportedName": "anonymizeApplicationAction"
     },
-    "7f645db8e12de33d7968f65e3017cb10a6db69528c": {
+    "7f20b3b1d9fd70a4e510d74a0217dff4fff80ecdd1": {
       "workers": {
         "app/(app)/applications/[number]/page": {
           "moduleId": 214981,
@@ -1140,7 +1156,7 @@
       "filename": "src/app/(app)/applications/actions.ts",
       "exportedName": "openApplicantTicket"
     },
-    "7fac25618e9236935ea371935a933cfe7a8d3a93d0": {
+    "7f814f8cb7c6f83f00b43594d814517570d5d26f4e": {
       "workers": {
         "app/(app)/applications/[number]/page": {
           "moduleId": 214981,
@@ -1150,7 +1166,7 @@
       "filename": "src/app/(app)/applications/actions.ts",
       "exportedName": "assignApplicationAction"
     },
-    "7f72f945135c8f3da6439e2e4c7ef7a7c7af63b828": {
+    "7f42bd9070f0cd7c4ed9763b269940f760a464b350": {
       "workers": {
         "app/(app)/applications/[number]/page": {
           "moduleId": 214981,
@@ -1160,7 +1176,7 @@
       "filename": "src/app/(app)/applications/actions.ts",
       "exportedName": "deleteApplication"
     },
-    "7fe336c6ff36a83580982b22fce30659773a342d35": {
+    "7f239c2051e9bccd12b43183415f52e28d566be2d9": {
       "workers": {
         "app/(app)/applications/[number]/page": {
           "moduleId": 214981,
@@ -1170,7 +1186,7 @@
       "filename": "src/app/(app)/applications/actions.ts",
       "exportedName": "scheduleInterview"
     },
-    "7f0deef588e940af1c5d760c8a7c8cf1af321a6092": {
+    "7fbbf6a98ecf4ce3234692618ebdaa47dfc2fa945c": {
       "workers": {
         "app/(app)/applications/[number]/page": {
           "moduleId": 214981,
@@ -1180,7 +1196,7 @@
       "filename": "src/app/(app)/applications/actions.ts",
       "exportedName": "setApplicationStatusAction"
     },
-    "7f11cb9a38b2fa536f6964f08c2f5475bdc57ca52c": {
+    "7fc43f23bd5e9672e7196d940f7dbae6d4a8bcb337": {
       "workers": {
         "app/(app)/applications/form/page": {
           "moduleId": 393964,
@@ -1190,7 +1206,7 @@
       "filename": "src/app/(app)/applications/actions.ts",
       "exportedName": "deletePosition"
     },
-    "7fcf6a8e8db6ba684d45c7142ad932a076c21aa7a3": {
+    "7f49d1e72aa4814bb5c709c3746839652c2c6868ca": {
       "workers": {
         "app/(app)/applications/form/page": {
           "moduleId": 393964,
@@ -1200,7 +1216,7 @@
       "filename": "src/app/(app)/applications/actions.ts",
       "exportedName": "deleteQuestion"
     },
-    "7fb44e1877dcce01d13d9f4df5987e4196a97895a1": {
+    "7f9ab86fc7a92c1cdd56de155e4653dd00ba4bd17b": {
       "workers": {
         "app/(app)/applications/form/page": {
           "moduleId": 393964,
@@ -1210,7 +1226,7 @@
       "filename": "src/app/(app)/applications/actions.ts",
       "exportedName": "moveQuestion"
     },
-    "7f0eab8c2093b82e0fff0d28e366df18f7d929e7fe": {
+    "7f54e4ae0e4b798eefe7751feb1c66479b08df45bf": {
       "workers": {
         "app/(app)/applications/form/page": {
           "moduleId": 393964,
@@ -1220,7 +1236,7 @@
       "filename": "src/app/(app)/applications/actions.ts",
       "exportedName": "savePosition"
     },
-    "7fe5230ccd43b4f1dbecde206ece68bb2e5b3b3f1c": {
+    "7ffde48eb6211457a9eb44a58d7dfa8187226cc78e": {
       "workers": {
         "app/(app)/applications/form/page": {
           "moduleId": 393964,
@@ -1230,7 +1246,7 @@
       "filename": "src/app/(app)/applications/actions.ts",
       "exportedName": "saveQuestion"
     },
-    "7f04646d89a33537138d39b1492d85ed4d36d75f29": {
+    "7f03d3ab63f5bd5fb556593ddf3ae749cbaa46e03d": {
       "workers": {
         "app/(app)/applications/panel/page": {
           "moduleId": 626051,
@@ -1336,7 +1352,7 @@
       "filename": "src/app/(app)/bot/actions.ts",
       "exportedName": "deleteAsset"
     },
-    "7ff3442e5e9832bdc7267517b65c07558440c84fc2": {
+    "7f04aec73a505c8520143d3c3708daa3facfe3cb32": {
       "workers": {
         "app/(app)/applications/panel/page": {
           "moduleId": 626051,
@@ -1442,7 +1458,7 @@
       "filename": "src/app/(app)/bot/actions.ts",
       "exportedName": "publishModule"
     },
-    "7f103ddebc2e81c0edb1cf3e116e70778d1942b91f": {
+    "7f7e50b3655c70e1b3cb5ead64aac1704b95992ff3": {
       "workers": {
         "app/(app)/applications/panel/page": {
           "moduleId": 626051,
@@ -1548,7 +1564,7 @@
       "filename": "src/app/(app)/bot/actions.ts",
       "exportedName": "saveModuleConfig"
     },
-    "7f5a6f3285250ce89b17f97fbe55b76b37b392353c": {
+    "7f4fe43bbeb2926735098cfc8b5a30748feaace908": {
       "workers": {
         "app/(app)/applications/panel/page": {
           "moduleId": 626051,
@@ -1654,7 +1670,7 @@
       "filename": "src/app/(app)/bot/actions.ts",
       "exportedName": "syncGuildNow"
     },
-    "7fa8dad3baa48582fc1b36682257748521918f3b9b": {
+    "7f114fb18247a6059ca20cdc7883105e166f893013": {
       "workers": {
         "app/(app)/applications/panel/page": {
           "moduleId": 626051,
@@ -1764,7 +1780,7 @@
       "filename": "src/app/(app)/bot/actions.ts",
       "exportedName": "toggleModule"
     },
-    "7fbc15658fe6e08cdc94b3ef4e80f1c9a5b081691f": {
+    "7f59186115a78b5fe4b6548e25b7a6a8206b53a07e": {
       "workers": {
         "app/(app)/applications/panel/page": {
           "moduleId": 626051,
@@ -1774,7 +1790,7 @@
       "filename": "src/app/(app)/applications/panel/actions.ts",
       "exportedName": "publishApplicationPanel"
     },
-    "7fba3edea0a5f8e4f5827edd423436e5b7729c5b7e": {
+    "7f2490875e0c0ab48d5f611916ef1c3460fb16c269": {
       "workers": {
         "app/(app)/applications/panel/page": {
           "moduleId": 626051,
@@ -1784,7 +1800,7 @@
       "filename": "src/app/(app)/applications/panel/actions.ts",
       "exportedName": "saveApplicationPanel"
     },
-    "7f4ff739312ffa439db2ce4d904c8e3dd894c5e313": {
+    "7fbfc9b2137ceb3fecff28a5beb36b507565906210": {
       "workers": {
         "app/(app)/bot/ai/page": {
           "moduleId": 726862,
@@ -1794,7 +1810,7 @@
       "filename": "src/app/(app)/bot/ai/actions.ts",
       "exportedName": "deleteAiKey"
     },
-    "7f9f9dd9b1615589afda285ad055476a5603740528": {
+    "7f918786fcd295701e1b5d658f74aee3ec4f2b2d61": {
       "workers": {
         "app/(app)/bot/ai/page": {
           "moduleId": 726862,
@@ -1804,7 +1820,7 @@
       "filename": "src/app/(app)/bot/ai/actions.ts",
       "exportedName": "deleteKnowledge"
     },
-    "7f3af59c27265ba58c1df9b59bc0663fd344502536": {
+    "7f158ae48c58bce5810c608dc53c04b7f2399cd775": {
       "workers": {
         "app/(app)/bot/ai/page": {
           "moduleId": 726862,
@@ -1814,7 +1830,7 @@
       "filename": "src/app/(app)/bot/ai/actions.ts",
       "exportedName": "importKnowledgeUrl"
     },
-    "7f52c1d48750177474fff1b2ef762062d9aea94f9e": {
+    "7f000a96b9db9b223f533c3ca3c52e1bd2603b166e": {
       "workers": {
         "app/(app)/bot/ai/page": {
           "moduleId": 726862,
@@ -1824,7 +1840,7 @@
       "filename": "src/app/(app)/bot/ai/actions.ts",
       "exportedName": "refreshKnowledge"
     },
-    "7fba9692cd292a9e7704d613c4fbdcbe8023b896ea": {
+    "7f83348af6f1e7778a48d7984d3d3843abca007a97": {
       "workers": {
         "app/(app)/bot/ai/page": {
           "moduleId": 726862,
@@ -1834,7 +1850,7 @@
       "filename": "src/app/(app)/bot/ai/actions.ts",
       "exportedName": "saveAiKey"
     },
-    "7f8977537564f168f0b8b1edcbae0d7820d435901e": {
+    "7faebc0af3d61ccf86a2afc77f4190cac0c9e9f218": {
       "workers": {
         "app/(app)/bot/ai/page": {
           "moduleId": 726862,
@@ -1844,7 +1860,7 @@
       "filename": "src/app/(app)/bot/ai/actions.ts",
       "exportedName": "saveKnowledge"
     },
-    "7f1064384a0d3d102d303421857d2599e18a0137fd": {
+    "7f3b7502370906e6bd90a52ed3a9d08c22d6b6805a": {
       "workers": {
         "app/(app)/bot/ai/page": {
           "moduleId": 726862,
@@ -1854,7 +1870,7 @@
       "filename": "src/app/(app)/bot/ai/actions.ts",
       "exportedName": "testAi"
     },
-    "7fa6217b2cb99245766d21721b00748a2ee9f5b220": {
+    "7f2abe686fa15cab18dbd30b048d5c4b997e44f6c3": {
       "workers": {
         "app/(app)/bot/ai/page": {
           "moduleId": 726862,
@@ -1864,7 +1880,7 @@
       "filename": "src/app/(app)/bot/ai/actions.ts",
       "exportedName": "toggleKnowledge"
     },
-    "7fd93088734b94d5a6393cc8478e36d7700b78d906": {
+    "7f41a1165c787cd87105b100278bbab6ef66f39089": {
       "workers": {
         "app/(app)/bot/anti-raid/page": {
           "moduleId": 203803,
@@ -1874,7 +1890,7 @@
       "filename": "src/app/(app)/bot/actions.ts",
       "exportedName": "liftLockdown"
     },
-    "7fb6ee8d5deb2ebc0f8fc0f99551e9f0e7378b4607": {
+    "7fca920c33d77080a295938f498e369bbf1e54ca6b": {
       "workers": {
         "app/(app)/bot/captcha/page": {
           "moduleId": 207555,
@@ -1884,7 +1900,7 @@
       "filename": "src/app/(app)/bot/actions.ts",
       "exportedName": "publishCaptchaPanel"
     },
-    "7fe548bd3a606a2ad5984ae131e4247540d8861110": {
+    "7fb2380ddf6de3b1c3459048a2d6b47659d2da08e9": {
       "workers": {
         "app/(app)/bot/commands/page": {
           "moduleId": 50151,
@@ -1894,7 +1910,7 @@
       "filename": "src/app/(app)/bot/commands/actions.ts",
       "exportedName": "deleteCustomCommand"
     },
-    "7f6b0c6c055efa314d2accbf4b7ba1b08874d1c020": {
+    "7f0db4e21bb884345aa7d1043f7b831c8f9d18d31a": {
       "workers": {
         "app/(app)/bot/commands/page": {
           "moduleId": 50151,
@@ -1904,7 +1920,7 @@
       "filename": "src/app/(app)/bot/commands/actions.ts",
       "exportedName": "saveCustomCommand"
     },
-    "7f8145ca6dcb367fa0ca424626d6cd2d3756dec1be": {
+    "7f603c11b297601dbac37d61be0d749b9708182ac8": {
       "workers": {
         "app/(app)/bot/embeds/page": {
           "moduleId": 35035,
@@ -1914,7 +1930,7 @@
       "filename": "src/app/(app)/bot/embeds/actions.ts",
       "exportedName": "deleteEmbed"
     },
-    "7f5e669e56ec9bc1cd13e490b6b458c7f70b9d1721": {
+    "7f0af134109cf1cd65aa2665399ea8f70be140b486": {
       "workers": {
         "app/(app)/bot/embeds/page": {
           "moduleId": 35035,
@@ -1924,7 +1940,7 @@
       "filename": "src/app/(app)/bot/embeds/actions.ts",
       "exportedName": "saveEmbed"
     },
-    "7f4b1608c29d6a865b5561394a203418fe1c662192": {
+    "7fc3f9c72d29459cf759fd2508ea4a6f819b33b6bd": {
       "workers": {
         "app/(app)/bot/general/page": {
           "moduleId": 813644,
@@ -1942,7 +1958,7 @@
       "filename": "src/app/(app)/settings/actions.ts",
       "exportedName": "retryOutbox"
     },
-    "7fe6405841c487ec5eb00cf56a7f029ea82e5f0bdb": {
+    "7f9e28800f9f61966207c94458d97c4e0364f41ee2": {
       "workers": {
         "app/(app)/bot/general/page": {
           "moduleId": 813644,
@@ -1960,7 +1976,7 @@
       "filename": "src/app/(app)/discord/actions.ts",
       "exportedName": "saveBotLocale"
     },
-    "7fa4dde2672336c22cc63c2a5a4d60900891b60a6c": {
+    "7fde1d6490af9d129f6bc321aeea76f78c985e76f4": {
       "workers": {
         "app/(app)/bot/general/page": {
           "moduleId": 813644,
@@ -1978,7 +1994,7 @@
       "filename": "src/app/(app)/discord/actions.ts",
       "exportedName": "refreshGuildCache"
     },
-    "7f1a376a39fa19617213cc9a9a1b1f4bfe4603a05b": {
+    "7fdd337fd548272d3fd9d6e9d07c0241c62da3cf57": {
       "workers": {
         "app/(app)/bot/general/page": {
           "moduleId": 813644,
@@ -1996,7 +2012,7 @@
       "filename": "src/app/(app)/discord/actions.ts",
       "exportedName": "saveDiscordSettings"
     },
-    "7f561f2956da51daae6f9bee58a6c583eae00a3e07": {
+    "7f5ca1957ad3bbc3b2713c59e7423aa9767d3a1bc5": {
       "workers": {
         "app/(app)/bot/general/page": {
           "moduleId": 813644,
@@ -2014,7 +2030,7 @@
       "filename": "src/app/(app)/discord/actions.ts",
       "exportedName": "saveRoleMapping"
     },
-    "7f953175670a41217f9cbfc25b27590e88c469148a": {
+    "7f80be33afce9cc5a411e68124ab3ca9b17f7e8ff4": {
       "workers": {
         "app/(app)/bot/general/page": {
           "moduleId": 813644,
@@ -2032,7 +2048,7 @@
       "filename": "src/app/(app)/discord/actions.ts",
       "exportedName": "triggerFullRoleSync"
     },
-    "7fe144830594a71dbd142acdd18974fc6baa938290": {
+    "7f3bc70b8fbcf4bc0929f468572ef0580ee4089eeb": {
       "workers": {
         "app/(app)/bot/polls/page": {
           "moduleId": 627899,
@@ -2042,7 +2058,7 @@
       "filename": "src/app/(app)/bot/polls/actions.ts",
       "exportedName": "closePoll"
     },
-    "7fbf522d79beb074cce67bbcf8586582047f54f627": {
+    "7fba87ddb876c82bb888da16654cb2af89f4779b2f": {
       "workers": {
         "app/(app)/bot/polls/page": {
           "moduleId": 627899,
@@ -2052,7 +2068,7 @@
       "filename": "src/app/(app)/bot/polls/actions.ts",
       "exportedName": "createPoll"
     },
-    "7fa6cb6763b82f45cb630f180fc2f7b4e0e9b6c369": {
+    "7f0dc48bdd5f29769efef675b663a571289e1039aa": {
       "workers": {
         "app/(app)/bot/polls/page": {
           "moduleId": 627899,
@@ -2062,7 +2078,7 @@
       "filename": "src/app/(app)/bot/polls/actions.ts",
       "exportedName": "deletePoll"
     },
-    "7ffd05de5a4af42284ea90d240a946b6815b373976": {
+    "7f77eb227f2081744f0d2fed881c7b9891828ed649": {
       "workers": {
         "app/(app)/bot/reaction-roles/page": {
           "moduleId": 375098,
@@ -2072,7 +2088,7 @@
       "filename": "src/app/(app)/bot/reaction-roles/actions.ts",
       "exportedName": "deleteReactionPanel"
     },
-    "7f3732be254cdf5f01054d57a9e77d0947001c3730": {
+    "7fa755b6425e838ee7661d0e3a0b69677970350333": {
       "workers": {
         "app/(app)/bot/reaction-roles/page": {
           "moduleId": 375098,
@@ -2082,7 +2098,7 @@
       "filename": "src/app/(app)/bot/reaction-roles/actions.ts",
       "exportedName": "publishReactionPanel"
     },
-    "7fe8071ef069f83381eeedf4a22ebd69516324f1b2": {
+    "7f8c46afb79a807c673ce1b7424d398787d8be2433": {
       "workers": {
         "app/(app)/bot/reaction-roles/page": {
           "moduleId": 375098,
@@ -2092,7 +2108,7 @@
       "filename": "src/app/(app)/bot/reaction-roles/actions.ts",
       "exportedName": "saveReactionPanel"
     },
-    "7f1eb5d63a92fe79269b5eb862d0f9a2a938472d7e": {
+    "7f9577356cfb0e4b023787330afa49dfa37b922bb2": {
       "workers": {
         "app/(app)/bot/reviews/page": {
           "moduleId": 829150,
@@ -2106,7 +2122,7 @@
       "filename": "src/app/(app)/bot/reviews/actions.ts",
       "exportedName": "deleteReview"
     },
-    "7fa3a7e2caf7cbca3cff6ca12dff3817564abf3ca0": {
+    "7f1f61b2b00349e323d94b3b50def3f2ba708f3a07": {
       "workers": {
         "app/(app)/bot/reviews/page": {
           "moduleId": 829150,
@@ -2120,7 +2136,7 @@
       "filename": "src/app/(app)/bot/reviews/actions.ts",
       "exportedName": "publishReviewPanel"
     },
-    "7fbc24748189bc38ca8cbce5540a6eaf51054d8b86": {
+    "7feb0e5fa1aa93ab5aa92be0f613c63db8eb6791f7": {
       "workers": {
         "app/(app)/bot/reviews/page": {
           "moduleId": 829150,
@@ -2134,7 +2150,7 @@
       "filename": "src/app/(app)/bot/reviews/actions.ts",
       "exportedName": "updateReview"
     },
-    "7ffdd8d9d3305e1fb6756a9edbc1342344401f136d": {
+    "7fe0db9a1cc9acff0082a97c911cbcb66ea28f64fb": {
       "workers": {
         "app/(app)/bot/social/page": {
           "moduleId": 523722,
@@ -2144,7 +2160,7 @@
       "filename": "src/app/(app)/bot/social/actions.ts",
       "exportedName": "checkSocialFeeds"
     },
-    "7f178c24ee62fe987e901cfae042297e92f30e5c83": {
+    "7f93f8144206b697347b0088127f931704808c25c9": {
       "workers": {
         "app/(app)/bot/social/page": {
           "moduleId": 523722,
@@ -2154,7 +2170,7 @@
       "filename": "src/app/(app)/bot/social/actions.ts",
       "exportedName": "deleteSocialFeed"
     },
-    "7fed7b2162ec74bd93d50778e9cf1f760f0418bb01": {
+    "7f44f797c8ef713a23c6c456d8075b883e51fc1751": {
       "workers": {
         "app/(app)/bot/social/page": {
           "moduleId": 523722,
@@ -2164,7 +2180,7 @@
       "filename": "src/app/(app)/bot/social/actions.ts",
       "exportedName": "saveSocialFeed"
     },
-    "7f76925d7074de921ca00728762f828b9aa981658d": {
+    "7fe54425b3d18c11589ee7e5f03a1a190ecfffc4bb": {
       "workers": {
         "app/(app)/bot/suggestions/page": {
           "moduleId": 870401,
@@ -2178,7 +2194,7 @@
       "filename": "src/app/(app)/bot/suggestions/actions.ts",
       "exportedName": "decideSuggestion"
     },
-    "7f2b2e1e5b6cca5fa93ab356edfe101c33d689b4e4": {
+    "7ff6a6eca8545bb0ca72d584bf964b705aba35a0b2": {
       "workers": {
         "app/(app)/bot/suggestions/page": {
           "moduleId": 870401,
@@ -2192,7 +2208,7 @@
       "filename": "src/app/(app)/bot/suggestions/actions.ts",
       "exportedName": "deleteSuggestion"
     },
-    "7fd3e9ebbd46c540779caad4bfc1da3008a5ec2b61": {
+    "7f59ad81821ee05409ced4205ca68939c01b350832": {
       "workers": {
         "app/(app)/bot/tickets/page": {
           "moduleId": 332658,
@@ -2202,7 +2218,7 @@
       "filename": "src/app/(app)/discord/actions.ts",
       "exportedName": "deleteTicketCategory"
     },
-    "7f422b970b6e270bc55a864c278f7c4d94578bab1f": {
+    "7f768c98bc672d27716a1f599af954d4939b10a59f": {
       "workers": {
         "app/(app)/bot/tickets/page": {
           "moduleId": 332658,
@@ -2212,7 +2228,7 @@
       "filename": "src/app/(app)/discord/actions.ts",
       "exportedName": "moveTicketCategory"
     },
-    "7f0ce6f2605be1288ee1aa16977e3b74a707f08844": {
+    "7fcb1036fde98ffe02d6587c85e90c64945df82baa": {
       "workers": {
         "app/(app)/bot/tickets/page": {
           "moduleId": 332658,
@@ -2222,7 +2238,7 @@
       "filename": "src/app/(app)/discord/actions.ts",
       "exportedName": "saveTicketCategory"
     },
-    "7f4178f666e73ee67e18ddc319978c699a69e4f209": {
+    "7f39b9a63acf5dd45a94e28cd86fb45a268b9980db": {
       "workers": {
         "app/(app)/bot/tickets/page": {
           "moduleId": 332658,
@@ -2232,7 +2248,7 @@
       "filename": "src/app/(app)/bot/actions.ts",
       "exportedName": "savePanelDesign"
     },
-    "7f9a8423e52ee38f95eab3a8f59288b9af3d0d0177": {
+    "7fc5a0e79dbccca4afa88e0c662ec0b06285670264": {
       "workers": {
         "app/(app)/bot/welcome/page": {
           "moduleId": 488468,
@@ -2242,7 +2258,7 @@
       "filename": "src/app/(app)/bot/welcome/actions.ts",
       "exportedName": "previewWelcomeCard"
     },
-    "7fcf2d6a78794b8c3a53e9152fc7f75fb2028bb052": {
+    "7fa1a57bb432017546bd075bedb042527b3cf2bb75": {
       "workers": {
         "app/(app)/calendar/page": {
           "moduleId": 275615,
@@ -2264,7 +2280,7 @@
       "filename": "src/app/(app)/tickets/actions.ts",
       "exportedName": "addNote"
     },
-    "7f901e0bd7f51a9228f0cca8e79d998dbf1b9286ea": {
+    "7f3860ce97de2f81ff53f83d9a87887ce162673d5f": {
       "workers": {
         "app/(app)/calendar/page": {
           "moduleId": 275615,
@@ -2286,7 +2302,7 @@
       "filename": "src/app/(app)/tickets/actions.ts",
       "exportedName": "assignTicketAction"
     },
-    "7f7611abbc353fe439a771fbcf9599e81769f3e98d": {
+    "7fde5d74e8324a9b38022db359071f3246f7de83be": {
       "workers": {
         "app/(app)/calendar/page": {
           "moduleId": 275615,
@@ -2308,7 +2324,7 @@
       "filename": "src/app/(app)/tickets/actions.ts",
       "exportedName": "claimTicket"
     },
-    "7f53353c36d10cc16c5671114bc01a71beee5314ce": {
+    "7f04c0f9a4dbfd371c8e1a04abbfacbf57c2b8de56": {
       "workers": {
         "app/(app)/calendar/page": {
           "moduleId": 275615,
@@ -2330,7 +2346,7 @@
       "filename": "src/app/(app)/tickets/actions.ts",
       "exportedName": "createTicketAction"
     },
-    "7fc29b933d0961df11a16f2866b8160ac8dec21a01": {
+    "7f6c392fbf59defb0fb36f0df5467db533faf1d2ec": {
       "workers": {
         "app/(app)/calendar/page": {
           "moduleId": 275615,
@@ -2352,7 +2368,7 @@
       "filename": "src/app/(app)/tickets/actions.ts",
       "exportedName": "deleteNote"
     },
-    "7fb3731964ee767743ff273069228211c868841e6b": {
+    "7f243ce5a0d0076cb86c0803b27eed8bc2bbb31eee": {
       "workers": {
         "app/(app)/calendar/page": {
           "moduleId": 275615,
@@ -2374,7 +2390,7 @@
       "filename": "src/app/(app)/tickets/actions.ts",
       "exportedName": "deleteTicket"
     },
-    "7fd99f69a31e54bc11d8511e2c71c399f669a138b1": {
+    "7f147d5540065cf51cac15233f1a7563a60072f2f8": {
       "workers": {
         "app/(app)/calendar/page": {
           "moduleId": 275615,
@@ -2396,7 +2412,7 @@
       "filename": "src/app/(app)/tickets/actions.ts",
       "exportedName": "discardDraftAttachment"
     },
-    "7f61fd68779e801431eb632686f659052ff96a0719": {
+    "7fc0f9d59da2c00c02ffefab0d09192a509c637a87": {
       "workers": {
         "app/(app)/calendar/page": {
           "moduleId": 275615,
@@ -2418,7 +2434,7 @@
       "filename": "src/app/(app)/tickets/actions.ts",
       "exportedName": "manageParticipant"
     },
-    "7fd127d5377b753e50ad6c5b4955db14ef99f62f8c": {
+    "7f91a671725f71986090d4997007961aaf77dcbe9b": {
       "workers": {
         "app/(app)/calendar/page": {
           "moduleId": 275615,
@@ -2440,7 +2456,7 @@
       "filename": "src/app/(app)/tickets/actions.ts",
       "exportedName": "replyTicket"
     },
-    "7f6b7012a8a0d7303dec50f6d59d669d3922a81b62": {
+    "7fbd26549fbba9b1fb133527c37be16407148cf705": {
       "workers": {
         "app/(app)/calendar/page": {
           "moduleId": 275615,
@@ -2462,7 +2478,7 @@
       "filename": "src/app/(app)/tickets/actions.ts",
       "exportedName": "requestTranscript"
     },
-    "7fe7fe2b00fd428c2d24314b97d294b9723abf7fdc": {
+    "7fea2b9837ea84753e5c3afbb8db335801bb4de9be": {
       "workers": {
         "app/(app)/calendar/page": {
           "moduleId": 275615,
@@ -2484,7 +2500,7 @@
       "filename": "src/app/(app)/tickets/actions.ts",
       "exportedName": "setStatusAction"
     },
-    "7fc1bbbe24752bb28d1734f48065199960c2903cbc": {
+    "7f294f17e2b3ad37ed71eb6aea7fb69aca0bcca36f": {
       "workers": {
         "app/(app)/calendar/page": {
           "moduleId": 275615,
@@ -2506,7 +2522,7 @@
       "filename": "src/app/(app)/tickets/actions.ts",
       "exportedName": "setTebexId"
     },
-    "7f2a5bc84923386f35542a9c578d328ab81cd3da4e": {
+    "7f633081fd7bb6fe9d89046a047bd18705f983ff76": {
       "workers": {
         "app/(app)/calendar/page": {
           "moduleId": 275615,
@@ -2528,7 +2544,7 @@
       "filename": "src/app/(app)/tickets/actions.ts",
       "exportedName": "updateTicketMetaAction"
     },
-    "7f00b0dd62ea875e7f0ded16f5c0b335cccf0f4ffa": {
+    "7f3b26cdfb0d9f20494269b0ad3e7fe1bb77899de4": {
       "workers": {
         "app/(app)/calendar/page": {
           "moduleId": 275615,
@@ -2550,7 +2566,7 @@
       "filename": "src/app/(app)/tickets/actions.ts",
       "exportedName": "renameTicketAction"
     },
-    "7fd408ec1a85fb35fd93d66671f01fabf28d784661": {
+    "7f8d3576a5c67e7f5a120052f55155cd52b6ed8f37": {
       "workers": {
         "app/(app)/calendar/page": {
           "moduleId": 275615,
@@ -2572,7 +2588,7 @@
       "filename": "src/app/(app)/tickets/actions.ts",
       "exportedName": "escalateTicket"
     },
-    "7f7f5c14f7fbc741d001e3597e61f3c61eee364835": {
+    "7fbe9365dd4c30998cbefa184ed1bdb6a0ea330ca9": {
       "workers": {
         "app/(app)/calendar/page": {
           "moduleId": 275615,
@@ -2594,7 +2610,7 @@
       "filename": "src/app/(app)/tickets/actions.ts",
       "exportedName": "resetEscalation"
     },
-    "7f55522d914944678a014773a1bc5f414356d7149a": {
+    "7f10c102d12b5d6a58358ca858061c4c104c31fef3": {
       "workers": {
         "app/(app)/calendar/page": {
           "moduleId": 275615,
@@ -2616,7 +2632,7 @@
       "filename": "src/app/(app)/tickets/actions.ts",
       "exportedName": "removeTicketRole"
     },
-    "7f6aec71193c598cf0ec59762aa8384d7a1ecd4a4c": {
+    "7f3636f37d035f91a9b094712c8de2c81302a433a0": {
       "workers": {
         "app/(app)/calendar/page": {
           "moduleId": 275615,
@@ -2630,7 +2646,7 @@
       "filename": "src/app/(app)/calendar/actions.ts",
       "exportedName": "deleteEvent"
     },
-    "7f7873eb9b656a3117cfb65d52c3c2c1750f71a63e": {
+    "7fe13f6fab9b4f295a1b9e4fd989f3c3369dd45530": {
       "workers": {
         "app/(app)/calendar/page": {
           "moduleId": 275615,
@@ -2644,7 +2660,7 @@
       "filename": "src/app/(app)/calendar/actions.ts",
       "exportedName": "moveEvent"
     },
-    "7fcc23c6c52395e927fd9d3df7b1e52541e5a09319": {
+    "7f7766428f2eed67d651d5d31ae5d8541e48162cdc": {
       "workers": {
         "app/(app)/calendar/page": {
           "moduleId": 275615,
@@ -2658,7 +2674,7 @@
       "filename": "src/app/(app)/calendar/actions.ts",
       "exportedName": "quickAddEvent"
     },
-    "7f89e191ff9c1be49bbb4495533774f397d32e6485": {
+    "7fe0fd95e31c78fb38c638f08c1f4d056197f41e60": {
       "workers": {
         "app/(app)/calendar/page": {
           "moduleId": 275615,
@@ -2672,7 +2688,7 @@
       "filename": "src/app/(app)/calendar/actions.ts",
       "exportedName": "respondEvent"
     },
-    "7f5ab6a4954f916879982144bd5344405d8007057f": {
+    "7f7821162a351587bbb5fa73c5ff6bd134683500d7": {
       "workers": {
         "app/(app)/calendar/page": {
           "moduleId": 275615,
@@ -2686,7 +2702,7 @@
       "filename": "src/app/(app)/calendar/actions.ts",
       "exportedName": "saveEvent"
     },
-    "7fd1a989f776916da0d6a5a4ee87e84f5def7c31d3": {
+    "7f165f0140c18880660d0095b5d21f920f7f0b22e8": {
       "workers": {
         "app/(app)/chat/page": {
           "moduleId": 735755,
@@ -2696,7 +2712,7 @@
       "filename": "src/app/(app)/chat/actions.ts",
       "exportedName": "archiveChannel"
     },
-    "7f9c1995ed79b600fb270592697a88d9e7b5c3a37f": {
+    "7f3c39321677bcfc9dcab5a531fc027bd58722d8ed": {
       "workers": {
         "app/(app)/chat/page": {
           "moduleId": 735755,
@@ -2706,7 +2722,7 @@
       "filename": "src/app/(app)/chat/actions.ts",
       "exportedName": "createChannel"
     },
-    "7ffca7e91bdc2337dc54777754dd0bf13a8286142b": {
+    "7f307ede2892ea7f17f042158d07d515f24984981c": {
       "workers": {
         "app/(app)/chat/page": {
           "moduleId": 735755,
@@ -2716,7 +2732,7 @@
       "filename": "src/app/(app)/chat/actions.ts",
       "exportedName": "deleteChat"
     },
-    "7f524dc3cd25ae5bf2df6ae26aa37357b4662504a0": {
+    "7f6104b2c4b53fec7ab5ae36d2594e885b8d640b65": {
       "workers": {
         "app/(app)/chat/page": {
           "moduleId": 735755,
@@ -2726,7 +2742,7 @@
       "filename": "src/app/(app)/chat/actions.ts",
       "exportedName": "editChat"
     },
-    "7f0828c2362cc60735d284dc19f60a09da65f50704": {
+    "7fafa149805bc1becb22e81b51141ca26ab704b4a4": {
       "workers": {
         "app/(app)/chat/page": {
           "moduleId": 735755,
@@ -2736,7 +2752,7 @@
       "filename": "src/app/(app)/chat/actions.ts",
       "exportedName": "sendChat"
     },
-    "7fb76b24dfe196e791a38e9b0ede4173b7bbe3743c": {
+    "7f3ff348d2a4a159a9cb3414179e64d28ac2caa3c9": {
       "workers": {
         "app/(app)/chat/page": {
           "moduleId": 735755,
@@ -2746,7 +2762,7 @@
       "filename": "src/app/(app)/chat/actions.ts",
       "exportedName": "updateChannel"
     },
-    "7fd29f2fc5598081b43ef62663c8059585869888c8": {
+    "7f43991a51953bf655ca8aa5f70d75d75f1e212d72": {
       "workers": {
         "app/(app)/documents/[id]/page": {
           "moduleId": 682700,
@@ -2760,7 +2776,7 @@
       "filename": "src/app/(app)/documents/actions.ts",
       "exportedName": "deleteDocument"
     },
-    "7fc4cd459b5e0c8920e541ab8f11e42233cd2d76e8": {
+    "7ff65f57f894b6bb2399dbb6349905fdb11e1f3956": {
       "workers": {
         "app/(app)/documents/[id]/page": {
           "moduleId": 682700,
@@ -2774,7 +2790,7 @@
       "filename": "src/app/(app)/documents/actions.ts",
       "exportedName": "deleteDocumentAttachment"
     },
-    "7f329b81ec7520c079a6900be1ec712fb5c818f195": {
+    "7f3fe4056be963a3fa394f9500dd34cc21b4a3c681": {
       "workers": {
         "app/(app)/documents/[id]/page": {
           "moduleId": 682700,
@@ -2788,7 +2804,7 @@
       "filename": "src/app/(app)/documents/actions.ts",
       "exportedName": "deleteDocumentCategory"
     },
-    "7f38bcf2cbc77d0578ec105c733501ab7ff0584e3a": {
+    "7fc71b4da1af2ebf90e156917be6fd1a0063ba695c": {
       "workers": {
         "app/(app)/documents/[id]/page": {
           "moduleId": 682700,
@@ -2802,7 +2818,7 @@
       "filename": "src/app/(app)/documents/actions.ts",
       "exportedName": "saveDocument"
     },
-    "7f8a4a85a577ae0f1bd0004ddecbca77313811af1a": {
+    "7fc77c7c4d7f8a920878d38bd62a85eeeff82a21aa": {
       "workers": {
         "app/(app)/documents/[id]/page": {
           "moduleId": 682700,
@@ -2816,7 +2832,7 @@
       "filename": "src/app/(app)/documents/actions.ts",
       "exportedName": "saveDocumentCategory"
     },
-    "7ffc53afe368cd6f55decf6c50209d199c81559ec5": {
+    "7fedc426182a3ceb94f54266384f94799530f3d031": {
       "workers": {
         "app/(app)/downloads/page": {
           "moduleId": 946897,
@@ -2826,7 +2842,7 @@
       "filename": "src/app/(app)/downloads/actions.ts",
       "exportedName": "deleteAppRelease"
     },
-    "7f571e8e778fa7378f5ab06655df416921b6fc7e9b": {
+    "7ffa42c03559495f6e6d28f225e0bdc9b331287ec0": {
       "workers": {
         "app/(app)/messages/page": {
           "moduleId": 338443,
@@ -2836,7 +2852,7 @@
       "filename": "src/app/(app)/messages/actions.ts",
       "exportedName": "deleteMessage"
     },
-    "7f7fd6c4645a26bc543658fe01d2e55c5759f52f0d": {
+    "7fcf213438f4258a13a6f14a50b1a11741684f7fbb": {
       "workers": {
         "app/(app)/messages/page": {
           "moduleId": 338443,
@@ -2846,7 +2862,7 @@
       "filename": "src/app/(app)/messages/actions.ts",
       "exportedName": "markMessageRead"
     },
-    "7f799cabd1142a19e665b7bd415e16ca7bf584ed77": {
+    "7f3ffe89e7dd2a8746522f7cf3f562975130cc10c5": {
       "workers": {
         "app/(app)/messages/page": {
           "moduleId": 338443,
@@ -2856,7 +2872,7 @@
       "filename": "src/app/(app)/messages/actions.ts",
       "exportedName": "sendMessage"
     },
-    "7f1f315900eef7585d7752bb49d50a4cb7ac03b9e2": {
+    "7f356c3bb69f59299c0f70dd264f0c427e8390e2d4": {
       "workers": {
         "app/(app)/moderation/page": {
           "moduleId": 121614,
@@ -2866,7 +2882,7 @@
       "filename": "src/app/(app)/moderation/actions.ts",
       "exportedName": "createModAction"
     },
-    "7f81096a5ddb5565e0a8b3b8f1adf5ea35e18b4805": {
+    "7f1381eaa9e1c12ba4b083222d3010715e2d426a01": {
       "workers": {
         "app/(app)/moderation/page": {
           "moduleId": 121614,
@@ -2876,7 +2892,7 @@
       "filename": "src/app/(app)/moderation/actions.ts",
       "exportedName": "revokeCase"
     },
-    "7fea5fe2542f683e5c960255da29f7db118e8b5097": {
+    "7f5831e3fde07d667e892166fc4a5047efa115fdf6": {
       "workers": {
         "app/(app)/music/page": {
           "moduleId": 444258,
@@ -2886,7 +2902,7 @@
       "filename": "src/app/(app)/music/actions.ts",
       "exportedName": "removeMusicBotToken"
     },
-    "7f3b3fd51c6d44709cd9fab4443d29b584e3caff53": {
+    "7f3bc9211ffe6f4113df9ea48d1ee73f6dd8008fa3": {
       "workers": {
         "app/(app)/music/page": {
           "moduleId": 444258,
@@ -2896,7 +2912,7 @@
       "filename": "src/app/(app)/music/actions.ts",
       "exportedName": "saveMusicBotToken"
     },
-    "7fe491fc4d7f7e63eb1cdc963508ad8ad6c62b59a0": {
+    "7f7f51e8eb4c945d10aa2d65f4e000faf39c074bc5": {
       "workers": {
         "app/(app)/music/page": {
           "moduleId": 444258,
@@ -2906,7 +2922,7 @@
       "filename": "src/app/(app)/music/actions.ts",
       "exportedName": "skipMusicTrack"
     },
-    "7fad3f98f71366928c6f3a33ef6c45fd9028a953cf": {
+    "7fddf58c32e9459472df5eb0392968130e41efb1ba": {
       "workers": {
         "app/(app)/notifications/page": {
           "moduleId": 509183,
@@ -2916,7 +2932,17 @@
       "filename": "src/app/(app)/notifications/actions.ts",
       "exportedName": "deleteReadNotifications"
     },
-    "7f1aad4ba3346356476d53f96439ebcf8c164764bb": {
+    "7fa99e31e77b095885f79e1a8e95825bd3df6982a6": {
+      "workers": {
+        "app/(app)/platform/access/page": {
+          "moduleId": 221518,
+          "async": true
+        }
+      },
+      "filename": "src/app/(app)/platform/access/actions.ts",
+      "exportedName": "updateAccess"
+    },
+    "7fe279881dc72f11da5f5de01103edea457cc9645f": {
       "workers": {
         "app/(app)/platform/maintenance/page": {
           "moduleId": 860202,
@@ -2926,7 +2952,7 @@
       "filename": "src/app/(app)/platform/maintenance/actions.ts",
       "exportedName": "cancelMaintenance"
     },
-    "7f14023820614ee4918e40ce91a06997d8362e6544": {
+    "7fac918a32c3a5c1f57d34959893bbbb5e9bef67ed": {
       "workers": {
         "app/(app)/platform/maintenance/page": {
           "moduleId": 860202,
@@ -2936,7 +2962,7 @@
       "filename": "src/app/(app)/platform/maintenance/actions.ts",
       "exportedName": "completeMaintenance"
     },
-    "7f981c8db1fa058f63d0e015c9166b06c8fc1e7308": {
+    "7f00c227aa23df40cbcbe5c66631435bc696137199": {
       "workers": {
         "app/(app)/platform/maintenance/page": {
           "moduleId": 860202,
@@ -2946,7 +2972,7 @@
       "filename": "src/app/(app)/platform/maintenance/actions.ts",
       "exportedName": "createMaintenance"
     },
-    "7f5b822f2582b302c75c6d1bfc58f15ebae166e48f": {
+    "7f7c616b26242c7c1756c690245e07b06a7c54159f": {
       "workers": {
         "app/(app)/platform/maintenance/page": {
           "moduleId": 860202,
@@ -2956,7 +2982,7 @@
       "filename": "src/app/(app)/platform/maintenance/actions.ts",
       "exportedName": "deleteMaintenance"
     },
-    "7f7cf638dcdc3461bd67ec223cc34ac3d543e00c23": {
+    "7fc0cfbe2f4abe5fa8098e141f43d6334a24d6455b": {
       "workers": {
         "app/(app)/platform/partners/page": {
           "moduleId": 44895,
@@ -2966,7 +2992,7 @@
       "filename": "src/app/(app)/platform/partners/actions.ts",
       "exportedName": "deletePartner"
     },
-    "7f29cb4e688905880c75f871958c7ddf2a5f1e77b5": {
+    "7f9284a9087e6b39e0db0ca81581384dd5901b0a3c": {
       "workers": {
         "app/(app)/platform/partners/page": {
           "moduleId": 44895,
@@ -2976,7 +3002,7 @@
       "filename": "src/app/(app)/platform/partners/actions.ts",
       "exportedName": "movePartner"
     },
-    "7f5f7b0f38fc6ddf4b4fd03720f94f2bdccff391dd": {
+    "7f99f7d46e2043873ee64ced4d7a58fbd43197700d": {
       "workers": {
         "app/(app)/platform/partners/page": {
           "moduleId": 44895,
@@ -2986,7 +3012,7 @@
       "filename": "src/app/(app)/platform/partners/actions.ts",
       "exportedName": "savePartner"
     },
-    "7f03f8d5424ca1e3ca3810bf19d8bcd2c6d3413e0e": {
+    "7f8bc2080cdc99439e0537d6c2a80a5d6894d290fe": {
       "workers": {
         "app/(app)/platform/partners/page": {
           "moduleId": 44895,
@@ -2996,7 +3022,7 @@
       "filename": "src/app/(app)/platform/partners/actions.ts",
       "exportedName": "togglePartner"
     },
-    "7f22fbb8c97b715658915471dd6d074cb8aae2abb1": {
+    "7f2db877cdc3cdb79694be5437dd6b7fc0917e2efb": {
       "workers": {
         "app/(app)/platform/servers/page": {
           "moduleId": 39664,
@@ -3006,7 +3032,7 @@
       "filename": "src/app/(app)/platform/servers/actions.ts",
       "exportedName": "setAllServerModules"
     },
-    "7fb7b16b6d2c763b488c90de686b3424fc1b5803ca": {
+    "7ff06154fac3249f59c6a37624488e5f3b88cfa605": {
       "workers": {
         "app/(app)/platform/servers/page": {
           "moduleId": 39664,
@@ -3016,7 +3042,7 @@
       "filename": "src/app/(app)/platform/servers/actions.ts",
       "exportedName": "setServerFeature"
     },
-    "7fbdf1b5e94d15b7d6ac9dab409185aba7c8b57bc9": {
+    "7f9c053e32a1f4bd9aa830937dea3a220f562b2558": {
       "workers": {
         "app/(app)/platform/social/page": {
           "moduleId": 329900,
@@ -3026,7 +3052,7 @@
       "filename": "src/app/(app)/platform/social/actions.ts",
       "exportedName": "removeSocialApp"
     },
-    "7fe8e0b962ab1b81bc6903fd034aa1035befab2e98": {
+    "7fcb15a5a334260ddd3abe4e0d9fc859e25b05e832": {
       "workers": {
         "app/(app)/platform/social/page": {
           "moduleId": 329900,
@@ -3036,7 +3062,7 @@
       "filename": "src/app/(app)/platform/social/actions.ts",
       "exportedName": "saveSocialApp"
     },
-    "7f9bef88d82a9eddde845c284f331a9638b0dd2bae": {
+    "7fdd17728a83d83ddf5efc200c48d4b6bfc30d5701": {
       "workers": {
         "app/(app)/profile/page": {
           "moduleId": 682113,
@@ -3046,7 +3072,7 @@
       "filename": "src/app/(app)/profile/actions.ts",
       "exportedName": "saveTheme"
     },
-    "7feaeeb5d0551b0a6bdf907a6b4c15ffe3b52115d6": {
+    "7fafb23d8798038168f604b486fb18eae3b600c2a2": {
       "workers": {
         "app/(app)/profile/page": {
           "moduleId": 682113,
@@ -3056,7 +3082,7 @@
       "filename": "src/app/(app)/profile/actions.ts",
       "exportedName": "changePassword"
     },
-    "7fa0794b0d8222e3606dc845335910146983026b56": {
+    "7f5871606bc6b5e2bac718342f9b606934b334748f": {
       "workers": {
         "app/(app)/profile/page": {
           "moduleId": 682113,
@@ -3066,7 +3092,7 @@
       "filename": "src/app/(app)/profile/actions.ts",
       "exportedName": "removeAvatar"
     },
-    "7f55b6597fee089da99988e1593bf70eaf35a8b7e2": {
+    "7fd3214418f6de96e987d8d5aeed8d95039df0918e": {
       "workers": {
         "app/(app)/profile/page": {
           "moduleId": 682113,
@@ -3076,7 +3102,7 @@
       "filename": "src/app/(app)/profile/actions.ts",
       "exportedName": "revokeOtherSessions"
     },
-    "7f1ffe5a38fc4fad037bc59c44a14680ac65dd9c64": {
+    "7fe95a6f524c40a53bea0ee830258ef9810d54a83c": {
       "workers": {
         "app/(app)/profile/page": {
           "moduleId": 682113,
@@ -3086,7 +3112,7 @@
       "filename": "src/app/(app)/profile/actions.ts",
       "exportedName": "revokeSession"
     },
-    "7fe3d525d7b47ed0b2f401033705c551c297c79e62": {
+    "7f33c118abddc085a1ff628547206c6f25e97079ac": {
       "workers": {
         "app/(app)/profile/page": {
           "moduleId": 682113,
@@ -3096,7 +3122,7 @@
       "filename": "src/app/(app)/profile/actions.ts",
       "exportedName": "unlinkDiscord"
     },
-    "7ff8f5043083451973f570009a7251d4d84bd2e1a0": {
+    "7fe32ce5645a66e9b5ca6f2bf13a33a08de1ee737e": {
       "workers": {
         "app/(app)/profile/page": {
           "moduleId": 682113,
@@ -3106,7 +3132,7 @@
       "filename": "src/app/(app)/profile/actions.ts",
       "exportedName": "updateProfile"
     },
-    "7f1275d73c06eb53ca8b008c126e0c5000a04f2569": {
+    "7fd39377d47824c2f6684ced0ac10d71d5067f05ea": {
       "workers": {
         "app/(app)/servers/[guildId]/page": {
           "moduleId": 515737,
@@ -3120,7 +3146,7 @@
       "filename": "src/app/(app)/servers/actions.ts",
       "exportedName": "enterServer"
     },
-    "7f9716de5f0e79aa958b9cafce1576f1483c36b647": {
+    "7fbd7e9a71847ce1ce8899e18f081f8d91f22681e8": {
       "workers": {
         "app/(app)/servers/[guildId]/page": {
           "moduleId": 515737,
@@ -3130,7 +3156,7 @@
       "filename": "src/app/(app)/servers/actions.ts",
       "exportedName": "removeCustomBot"
     },
-    "7fe22121b98658e2c7fdf2e98526b644f4bcf5d114": {
+    "7f6dbdfc1924705342ece554c0d37260022361070a": {
       "workers": {
         "app/(app)/servers/[guildId]/page": {
           "moduleId": 515737,
@@ -3140,7 +3166,7 @@
       "filename": "src/app/(app)/servers/actions.ts",
       "exportedName": "saveCustomBot"
     },
-    "7fdc73882496b171f2938a01805fb26c7686e17c9c": {
+    "7f43b8c326842fb1c05c75225e3b0f3ff6dd0ca070": {
       "workers": {
         "app/(app)/servers/[guildId]/page": {
           "moduleId": 515737,
@@ -3150,7 +3176,7 @@
       "filename": "src/app/(app)/servers/actions.ts",
       "exportedName": "updateCustomBotProfile"
     },
-    "7fcb2ec1069ccca0b0c74331d4a1fe3da8e327b088": {
+    "7ff5a928398a300badf2b946986ce9b2b32d3df3ec": {
       "workers": {
         "app/(app)/servers/[guildId]/page": {
           "moduleId": 515737,
@@ -3160,7 +3186,7 @@
       "filename": "src/app/(app)/servers/actions.ts",
       "exportedName": "retryServerSetup"
     },
-    "7fd2c91af82368ed97cc42782e365e6fee447598fa": {
+    "7f2fcb4fac947e3cbc0a7c1155ceaf16589bba609c": {
       "workers": {
         "app/(app)/settings/page": {
           "moduleId": 677153,
@@ -3170,7 +3196,7 @@
       "filename": "src/app/(app)/settings/actions.ts",
       "exportedName": "retryReports"
     },
-    "7fadcdc4262a795c61a46570f6bd21fafbe2865976": {
+    "7f0c253570568cfc4d310534e9c585d3b6dea366b4": {
       "workers": {
         "app/(app)/settings/page": {
           "moduleId": 677153,
@@ -3180,7 +3206,7 @@
       "filename": "src/app/(app)/settings/actions.ts",
       "exportedName": "saveGeneral"
     },
-    "7f9e64c0d55fbb9eacfd64c26662c0f8f286ac1f22": {
+    "7fa2fcc984bd15e264b4cfd253ec8e6c44c27f0694": {
       "workers": {
         "app/(app)/settings/page": {
           "moduleId": 677153,
@@ -3190,7 +3216,7 @@
       "filename": "src/app/(app)/settings/actions.ts",
       "exportedName": "savePrivacy"
     },
-    "7f276355239318279c3e509a667a5a1b288a0d184d": {
+    "7f6488eb93de07515f053956090a5eb0ced8a29509": {
       "workers": {
         "app/(app)/settings/page": {
           "moduleId": 677153,
@@ -3200,7 +3226,7 @@
       "filename": "src/app/(app)/settings/actions.ts",
       "exportedName": "saveReportCategories"
     },
-    "7fa506ee884ae951d20575f154b96df6ce7277573e": {
+    "7f85e809f2503ca9a4ba2cd7757d8a56932ae374f3": {
       "workers": {
         "app/(app)/settings/page": {
           "moduleId": 677153,
@@ -3210,7 +3236,7 @@
       "filename": "src/app/(app)/settings/actions.ts",
       "exportedName": "saveSecurity"
     },
-    "7f3c691baf7b7150ec7140ae1867db19b9b80651ab": {
+    "7f7db87edeff7e79207d27d91ba65ba4b4883058c7": {
       "workers": {
         "app/(app)/settings/page": {
           "moduleId": 677153,
@@ -3220,7 +3246,7 @@
       "filename": "src/app/(app)/settings/actions.ts",
       "exportedName": "sendTestReport"
     },
-    "7f3b59914ac1be6c9e82be2aadfdf0ef8315e00f41": {
+    "7f2bbf656531e4f120d6be734ac3d2c5a510976016": {
       "workers": {
         "app/(app)/system/status/page": {
           "moduleId": 102294,
@@ -3230,7 +3256,7 @@
       "filename": "src/app/(app)/system/status/actions.ts",
       "exportedName": "addIncidentUpdate"
     },
-    "7f1cd19543a6cb5341e9cc8dc3d2ed5937310e67be": {
+    "7f60684905a87fc4ef226ce31a143fcab3d7bb1f4e": {
       "workers": {
         "app/(app)/system/status/page": {
           "moduleId": 102294,
@@ -3240,7 +3266,7 @@
       "filename": "src/app/(app)/system/status/actions.ts",
       "exportedName": "createIncident"
     },
-    "7fca27dfcd7ddb66ca60b7b4ce48bde2fd84dd4e10": {
+    "7fa6322056d175aaa36f80a599da265fd213fd18be": {
       "workers": {
         "app/(app)/system/status/page": {
           "moduleId": 102294,
@@ -3250,7 +3276,7 @@
       "filename": "src/app/(app)/system/status/actions.ts",
       "exportedName": "deleteIncident"
     },
-    "7fea2d5216555c2bbce9925235838886c3d81e7bf5": {
+    "7f0d5a4c51203af4f5752dfca88fe19f7427cdecad": {
       "workers": {
         "app/(app)/tasks/page": {
           "moduleId": 978773,
@@ -3260,7 +3286,7 @@
       "filename": "src/app/(app)/tasks/actions.ts",
       "exportedName": "addTaskComment"
     },
-    "7fdfdd0151617eace77fd5d31b9e31ee04f636b984": {
+    "7f0d39e5bb3ef2f18aff09015c91ee71265b909d29": {
       "workers": {
         "app/(app)/tasks/page": {
           "moduleId": 978773,
@@ -3270,7 +3296,7 @@
       "filename": "src/app/(app)/tasks/actions.ts",
       "exportedName": "deleteColumn"
     },
-    "7f26885748a5c12c619426918a0a2f39e602173bb3": {
+    "7fa37862582af15726ba6e5fb139ee79c35922a0e0": {
       "workers": {
         "app/(app)/tasks/page": {
           "moduleId": 978773,
@@ -3280,7 +3306,7 @@
       "filename": "src/app/(app)/tasks/actions.ts",
       "exportedName": "deleteTask"
     },
-    "7f5175b2df7294b4c64086753cbab30d21bafca7e3": {
+    "7fbdcee770469208e78e857b7e188a738cbf1720e5": {
       "workers": {
         "app/(app)/tasks/page": {
           "moduleId": 978773,
@@ -3290,7 +3316,7 @@
       "filename": "src/app/(app)/tasks/actions.ts",
       "exportedName": "deleteTaskAttachment"
     },
-    "7fe3f88274e70f2edd7a74e0e871ca5cbc5106f3ca": {
+    "7f160c8ba9fb2d02cf2bb4004441d04fce363ab501": {
       "workers": {
         "app/(app)/tasks/page": {
           "moduleId": 978773,
@@ -3300,7 +3326,7 @@
       "filename": "src/app/(app)/tasks/actions.ts",
       "exportedName": "deleteTaskComment"
     },
-    "7f6d83b169e9f66a2f92da2ec2b81ec12deb93e9b8": {
+    "7fde194c38f79c4919d3b33d06a612b73314ce6ac1": {
       "workers": {
         "app/(app)/tasks/page": {
           "moduleId": 978773,
@@ -3310,7 +3336,7 @@
       "filename": "src/app/(app)/tasks/actions.ts",
       "exportedName": "moveColumn"
     },
-    "7fa2968522be09961703fa98cf7bb2ab4ccfd13c04": {
+    "7fa01306abab682d1608625673449d44a46ad98366": {
       "workers": {
         "app/(app)/tasks/page": {
           "moduleId": 978773,
@@ -3320,7 +3346,7 @@
       "filename": "src/app/(app)/tasks/actions.ts",
       "exportedName": "moveTask"
     },
-    "7f87f4de04a60e8d26b27e1ff9545bc4b744dab736": {
+    "7ff3689a6d427e7d84fc2f1e125405b71274d324b9": {
       "workers": {
         "app/(app)/tasks/page": {
           "moduleId": 978773,
@@ -3330,7 +3356,7 @@
       "filename": "src/app/(app)/tasks/actions.ts",
       "exportedName": "saveColumn"
     },
-    "7fe8135d95d0b1dcd2bcb6f00f18e3aed52dadc7ee": {
+    "7f6e561d9fc5f68c1e59573771bd342188cb7e28a6": {
       "workers": {
         "app/(app)/tasks/page": {
           "moduleId": 978773,
@@ -3340,7 +3366,7 @@
       "filename": "src/app/(app)/tasks/actions.ts",
       "exportedName": "saveTask"
     },
-    "7fe150ab4988dc17fe3e6b4619c47acd34c640a05e": {
+    "7f17e91966953e649f7f62ee8e55434611e075e359": {
       "workers": {
         "app/(app)/tasks/page": {
           "moduleId": 978773,
@@ -3350,7 +3376,7 @@
       "filename": "src/app/(app)/tasks/actions.ts",
       "exportedName": "deleteProject"
     },
-    "7fea6dbec3b21fa66a2f8b1c1d06e60d7578d966dc": {
+    "7fc24e921b7fd4eddfb93ae0764d0d534847800ae9": {
       "workers": {
         "app/(app)/tasks/page": {
           "moduleId": 978773,
@@ -3360,7 +3386,7 @@
       "filename": "src/app/(app)/tasks/actions.ts",
       "exportedName": "saveProject"
     },
-    "7f9d48e2d5d59cbf2f978a32a8d6ea9833f333c68d": {
+    "7fc154dea46db0c6fd397c1a6f64cc98eb934b509a": {
       "workers": {
         "app/(app)/team/[id]/page": {
           "moduleId": 919854,
@@ -3374,7 +3400,7 @@
       "filename": "src/app/(app)/team/actions.ts",
       "exportedName": "createMember"
     },
-    "7f60adf6d31d5474817a5573227fefa15f69a62e18": {
+    "7fb1e39ee58ef1b2c17742e4d322596eacf30ad1e7": {
       "workers": {
         "app/(app)/team/[id]/page": {
           "moduleId": 919854,
@@ -3388,7 +3414,7 @@
       "filename": "src/app/(app)/team/actions.ts",
       "exportedName": "updateMember"
     },
-    "7f8f643ade6a7eaab6546c8f199cb1a4dd6c06a881": {
+    "7f483b14c08164640a44c4560038b4cbf032b44960": {
       "workers": {
         "app/(app)/team/[id]/page": {
           "moduleId": 919854,
@@ -3398,7 +3424,7 @@
       "filename": "src/app/(app)/team/actions.ts",
       "exportedName": "addMemberRecord"
     },
-    "7f6f8cadd4ecc20610802099d426f9dfcaebe792c9": {
+    "7ff2fa742d2cc70bbd2d63256cf6bd16fb58d8db03": {
       "workers": {
         "app/(app)/team/[id]/page": {
           "moduleId": 919854,
@@ -3408,7 +3434,7 @@
       "filename": "src/app/(app)/team/actions.ts",
       "exportedName": "adminResetPassword"
     },
-    "7f6506c45d61410fc6362cf62925980f15089acd19": {
+    "7f7f5d8551fce086d725e70dbd1ed1e5d10be9408f": {
       "workers": {
         "app/(app)/team/[id]/page": {
           "moduleId": 919854,
@@ -3418,7 +3444,7 @@
       "filename": "src/app/(app)/team/actions.ts",
       "exportedName": "adminRevokeSessions"
     },
-    "7f99267c90d98ddcd7f2b9e2258196de1c6d8e57b7": {
+    "7fe284a82fd82882afc866af9faeee0e87edd3c914": {
       "workers": {
         "app/(app)/team/[id]/page": {
           "moduleId": 919854,
@@ -3428,7 +3454,7 @@
       "filename": "src/app/(app)/team/actions.ts",
       "exportedName": "deleteMember"
     },
-    "7f54e4bcbeec9b5f43587191e9b0b1e4d61d9db778": {
+    "7f23454ef09b2ad8cb48d1144d0170cbc7474b5f88": {
       "workers": {
         "app/(app)/team/[id]/page": {
           "moduleId": 919854,
@@ -3438,7 +3464,7 @@
       "filename": "src/app/(app)/team/actions.ts",
       "exportedName": "deleteMemberRecord"
     },
-    "7f1786c0af59f6e1b9213ea1184c331fc2adb0dbea": {
+    "7f5b0fb7c783c8edd46940ff80bc09c0ba955e9940": {
       "workers": {
         "app/(app)/team/[id]/page": {
           "moduleId": 919854,
@@ -3448,7 +3474,7 @@
       "filename": "src/app/(app)/team/actions.ts",
       "exportedName": "setMemberStatus"
     },
-    "7f2b5d34c2b5f72710038073df69d1a54cef9bbd5a": {
+    "7f09772a51055ef0d27723b9e20da25038338488df": {
       "workers": {
         "app/(app)/team/absences/page": {
           "moduleId": 609792,
@@ -3458,7 +3484,7 @@
       "filename": "src/app/(app)/team/absences/actions.ts",
       "exportedName": "cancelAbsence"
     },
-    "7f3d3d234b95cc8b0b60961f2d6756ffcde506f470": {
+    "7fe79567a6fe95149927adfb5d7b2e4b46bac0ab67": {
       "workers": {
         "app/(app)/team/absences/page": {
           "moduleId": 609792,
@@ -3468,7 +3494,7 @@
       "filename": "src/app/(app)/team/absences/actions.ts",
       "exportedName": "requestAbsence"
     },
-    "7f76d754979e458ce4fcfd0527da5937509a9cd847": {
+    "7f05f6b8818d4f6ade64cf8ae21e424823a177c7e1": {
       "workers": {
         "app/(app)/team/absences/page": {
           "moduleId": 609792,
@@ -3478,7 +3504,7 @@
       "filename": "src/app/(app)/team/absences/actions.ts",
       "exportedName": "reviewAbsence"
     },
-    "7fc3b0f1f89d4a6570a4c8ed0c115e75ff0fc8494f": {
+    "7fbc13bc8a08e92ec8dc9add5075688ecbade21090": {
       "workers": {
         "app/(app)/team/departments/page": {
           "moduleId": 998995,
@@ -3488,7 +3514,7 @@
       "filename": "src/app/(app)/team/departments/actions.ts",
       "exportedName": "deleteDepartment"
     },
-    "7f60b341b6ee8077ae60d01450b1a850863fa7011c": {
+    "7fffebc0c1948cf42a04c33eba4dc81cb4ba7ef785": {
       "workers": {
         "app/(app)/team/departments/page": {
           "moduleId": 998995,
@@ -3498,7 +3524,7 @@
       "filename": "src/app/(app)/team/departments/actions.ts",
       "exportedName": "saveDepartment"
     },
-    "7feb2564e32a9627c6b8ad0b8e1f66fda3989223c3": {
+    "7ff4f373e7999aa7b0ff5646363f071edcdf987d46": {
       "workers": {
         "app/(app)/team/roles/page": {
           "moduleId": 874642,
@@ -3508,7 +3534,7 @@
       "filename": "src/app/(app)/team/roles/actions.ts",
       "exportedName": "deleteRole"
     },
-    "7fbd9815dea1c55874a0d06b3ab40ddba63a4fd12e": {
+    "7f294ed53fec66a3aaa0fc65cfcd51bb45a468f247": {
       "workers": {
         "app/(app)/team/roles/page": {
           "moduleId": 874642,
@@ -3518,7 +3544,7 @@
       "filename": "src/app/(app)/team/roles/actions.ts",
       "exportedName": "saveRole"
     },
-    "7f511c6e40424b55f32a37c9c330747b7299c35800": {
+    "7f8178f458a14ce1d150df0e569b22f6da869edeaf": {
       "workers": {
         "app/(app)/team/roles/page": {
           "moduleId": 874642,
@@ -3528,7 +3554,7 @@
       "filename": "src/app/(app)/team/roles/actions.ts",
       "exportedName": "setRolePermissions"
     },
-    "7fbb77184de1248765d0394b3e50ab65abd22a6879": {
+    "7fc9beddef3e82d64d0c682472e18b1728d82e1ab6": {
       "workers": {
         "app/(app)/tickets/templates/page": {
           "moduleId": 112478,
@@ -3538,7 +3564,7 @@
       "filename": "src/app/(app)/tickets/actions.ts",
       "exportedName": "deleteTemplate"
     },
-    "7f3216b05220b2174897b65213d4eee099e286758c": {
+    "7f8612e2c5689ce261df4b6b011dfbb4cd6720abeb": {
       "workers": {
         "app/(app)/tickets/templates/page": {
           "moduleId": 112478,
@@ -3548,7 +3574,7 @@
       "filename": "src/app/(app)/tickets/actions.ts",
       "exportedName": "saveTemplate"
     },
-    "60c4ae823625c2ce55286b9d173737e78b3deb1ff4": {
+    "60e89a119037b90dd42c30130a64a811e665a4bc97": {
       "workers": {
         "app/(auth)/forgot-password/page": {
           "moduleId": 800894,
@@ -3558,7 +3584,7 @@
       "filename": "src/app/(auth)/actions.ts",
       "exportedName": "forgotPasswordAction"
     },
-    "6081bf69af163886295d73b48c8019c34ac58fea6f": {
+    "60fd251ab69f0b9c839399f537364348409a84f311": {
       "workers": {
         "app/(auth)/login/page": {
           "moduleId": 218540,
@@ -3572,7 +3598,7 @@
       "filename": "src/app/(auth)/actions.ts",
       "exportedName": "loginAction"
     },
-    "6058a13394f5b6438dbb164056d6942fbd30088a88": {
+    "60b7182978a5ff98cbb7746acf2d0e042558091cc3": {
       "workers": {
         "app/(auth)/reset-password/page": {
           "moduleId": 663445,
@@ -3582,7 +3608,7 @@
       "filename": "src/app/(auth)/actions.ts",
       "exportedName": "resetPasswordAction"
     },
-    "601ec6fb9feba9d079403d3b867d1c0b84de0e8ac1": {
+    "60d94811bd4f12ee7fbcea659f1c63c29843c48924": {
       "workers": {
         "app/bewerben/page": {
           "moduleId": 464798,
@@ -3594,5 +3620,5 @@
     }
   },
   "edge": {},
-  "encryptionKey": "eQSoAP+BIq316aIog+T1R20KHuc1cUdfIy0j6dAJWdo="
+  "encryptionKey": "NlWm1nDk4/04ay9Mtm0xFmBVBPjVP5s3yn63XCKzzl4="
 }

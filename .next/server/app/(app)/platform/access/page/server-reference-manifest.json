@@ -1,0 +1,55 @@
+{
+  "node": {
+    "00a76540b99658b598c225ad96230807f27263da0b": {
+      "workers": {
+        "app/(app)/platform/access/page": {
+          "moduleId": 221518,
+          "async": true
+        }
+      },
+      "exportedName": "logoutAction",
+      "filename": "src/app/(auth)/actions.ts"
+    },
+    "7f7af163de74b43a26f12b1b125530230bb8e7f567": {
+      "workers": {
+        "app/(app)/platform/access/page": {
+          "moduleId": 221518,
+          "async": true
+        }
+      },
+      "exportedName": "markAllNotificationsRead",
+      "filename": "src/app/(app)/notifications/actions.ts"
+    },
+    "7fa4055e19a6aa0889303f31d346a2b70403ab7c08": {
+      "workers": {
+        "app/(app)/platform/access/page": {
+          "moduleId": 221518,
+          "async": true
+        }
+      },
+      "exportedName": "markNotificationRead",
+      "filename": "src/app/(app)/notifications/actions.ts"
+    },
+    "7f54f9e214acd8da7c2ded4dd8dcbd7da3c9c73457": {
+      "workers": {
+        "app/(app)/platform/access/page": {
+          "moduleId": 221518,
+          "async": true
+        }
+      },
+      "exportedName": "leaveServer",
+      "filename": "src/app/(app)/servers/actions.ts"
+    },
+    "7fa99e31e77b095885f79e1a8e95825bd3df6982a6": {
+      "workers": {
+        "app/(app)/platform/access/page": {
+          "moduleId": 221518,
+          "async": true
+        }
+      },
+      "exportedName": "updateAccess",
+      "filename": "src/app/(app)/platform/access/actions.ts"
+    }
+  },
+  "edge": {}
+}

@@ -47,6 +47,7 @@
   "/(app)/moderation/page": "/moderation",
   "/(app)/music/page": "/music",
   "/(app)/notifications/page": "/notifications",
+  "/(app)/platform/access/page": "/platform/access",
   "/(app)/platform/maintenance/page": "/platform/maintenance",
   "/(app)/platform/partners/page": "/platform/partners",
   "/(app)/platform/servers/page": "/platform/servers",

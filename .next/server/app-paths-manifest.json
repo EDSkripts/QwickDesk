@@ -47,6 +47,7 @@
   "/(app)/moderation/page": "app/(app)/moderation/page.js",
   "/(app)/music/page": "app/(app)/music/page.js",
   "/(app)/notifications/page": "app/(app)/notifications/page.js",
+  "/(app)/platform/access/page": "app/(app)/platform/access/page.js",
   "/(app)/platform/maintenance/page": "app/(app)/platform/maintenance/page.js",
   "/(app)/platform/partners/page": "app/(app)/platform/partners/page.js",
   "/(app)/platform/servers/page": "app/(app)/platform/servers/page.js",
