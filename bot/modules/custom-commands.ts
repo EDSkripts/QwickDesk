@@ -1,4 +1,5 @@
 import { createHash } from "node:crypto";
+import { t } from "@/lib/i18n";
 import { EmbedBuilder, MessageFlags, SlashCommandBuilder, type ChatInputCommandInteraction, type GuildMember } from "discord.js";
 import { db } from "@/lib/server/db";
 import { fillTemplate } from "@/lib/bot/modules";
@@ -16,7 +17,7 @@ let lastHash = "";
 /** Registriert eingebaute + eigene Slash-Befehle am Server – nur wenn sich etwas geändert hat. */
 export async function syncCommands(force = false) {
   const g = await getGuild();
-  if (!g) return "kein Server";
+  if (!g) return t("kein Server");
   const custom = enabled("customCommands") ? await db.customCommand.findMany({ where: { enabled: true }, orderBy: { name: "asc" } }) : [];
   const body = [
     ...COMMANDS,
@@ -27,10 +28,10 @@ export async function syncCommands(force = false) {
       .map((c) => new SlashCommandBuilder().setName(c.name).setDescription(c.description.slice(0, 100)).setDMPermission(false).toJSON()),
   ];
   const hash = createHash("sha1").update(JSON.stringify(body)).digest("hex");
-  if (!force && hash === lastHash) return "unverändert";
+  if (!force && hash === lastHash) return t("unverändert");
   await g.commands.set(body);
   lastHash = hash;
-  return `${body.length} Befehle registriert (${custom.length} eigene)`;
+  return t("{0} Befehle registriert ({1} eigene)", body.length, custom.length);
 }
 
 export async function handle(i: ChatInputCommandInteraction) {
@@ -39,7 +40,7 @@ export async function handle(i: ChatInputCommandInteraction) {
   if (!c || !c.enabled) return false;
   const member = i.member as GuildMember | null;
   if (c.allowedRoleIds.length && !c.allowedRoleIds.some((r) => member?.roles.cache.has(r))) {
-    await i.reply({ content: "Dieser Befehl ist nur für bestimmte Rollen freigegeben.", flags: MessageFlags.Ephemeral });
+    await i.reply({ content: t("Dieser Befehl ist nur für bestimmte Rollen freigegeben."), flags: MessageFlags.Ephemeral });
     return true;
   }
   const vars = {

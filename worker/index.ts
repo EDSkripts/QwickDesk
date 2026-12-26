@@ -1,4 +1,6 @@
+import { setProcessLocale } from "@/lib/i18n/register";
 import "dotenv/config";
+import { t as tt } from "@/lib/i18n";
 import { installDnsResilience } from "@/lib/server/dns-resilience";
 import { db } from "@/lib/server/db";
 import { recordError, recordEvent, SYSTEM_ACTOR } from "@/lib/server/events";
@@ -28,6 +30,9 @@ const DAY = 86_400_000;
 let stopping = false;
 
 async function beat() {
+  // Sprache des Servers für Benachrichtigungen (Änderungen im Dashboard kommen so ohne Neustart an)
+  const s = await db.discordSettings.findUnique({ where: { id: "default" }, select: { botLocale: true } });
+  setProcessLocale(s?.botLocale);
   const value = { heartbeat: new Date().toISOString(), pid: process.pid };
   await db.setting.upsert({ where: { key: "worker" }, create: { key: "worker", value }, update: { value } });
 }
@@ -57,7 +62,7 @@ export async function sendReminders(now = new Date()) {
     if (!won.count) continue;
     const userIds = occ.participants.filter((p) => p.status !== "DECLINED").map((p) => p.userId);
     if (!userIds.length && occ.creatorId) userIds.push(occ.creatorId);
-    await notifyUsers(userIds, { type: "event", title: `Erinnerung: ${occ.title}`, body: `Beginnt ${fmtDateTime(start)}`, link: `/calendar?date=${start.toISOString().slice(0, 10)}&event=${occ.id}` });
+    await notifyUsers(userIds, { type: "event", title: tt("Erinnerung: {0}", occ.title), body: tt("Beginnt {0}", fmtDateTime(start)), link: `/calendar?date=${start.toISOString().slice(0, 10)}&event=${occ.id}` });
     if (occ.notifyDiscord && occ.visibility === "TEAM") {
       await enqueueDiscord("event.reminder", { eventId: occ.id, occurrence: start.toISOString() }, `reminder:${occ.id}:${start.toISOString()}`);
     }
@@ -91,12 +96,12 @@ export async function ticketEventPings(now = new Date()) {
       data: { ticketPingFor: start },
     });
     if (!won.count || !occ.ticket) continue;
-    const when = occ.allDay ? "ganztägig" : fmtBerlin(start);
+    const when = occ.allDay ? tt("ganztägig") : fmtBerlin(start);
     await db.ticketMessage.create({
-      data: { ticketId: occ.ticket.id, source: "SYSTEM", authorName: "System", isStaff: true, syncStatus: "NOT_REQUIRED", content: `Termin heute: ${occ.title} (${when}) – Ersteller und Bearbeiter wurden gepingt.` },
+      data: { ticketId: occ.ticket.id, source: "SYSTEM", authorName: "System", isStaff: true, syncStatus: "NOT_REQUIRED", content: tt("Termin heute: {0} ({1}) – Ersteller und Bearbeiter wurden gepingt.", occ.title, when) },
     });
     if (occ.ticket.assigneeId) {
-      await notifyUsers([occ.ticket.assigneeId], { type: "event", title: `Heute: ${occ.title}`, body: `${ticketNo(occ.ticket.number)} · ${when}`, link: `/tickets/${occ.ticket.number}` });
+      await notifyUsers([occ.ticket.assigneeId], { type: "event", title: tt("Heute: {0}", occ.title), body: `${ticketNo(occ.ticket.number)} · ${when}`, link: `/tickets/${occ.ticket.number}` });
     }
     await enqueueDiscord("ticket.event_ping", { ticketId: occ.ticket.id, title: occ.title, start: start.toISOString(), allDay: occ.allDay }, `ticket-ping:${occ.id}:${start.toISOString()}`);
     sent++;
@@ -113,7 +118,7 @@ export async function autoArchiveTickets(now = new Date()) {
   let n = 0;
   for (const t of due) {
     if (!autoArchiveDue(t.closedAt, minutes, now)) continue;
-    await setTicketStatus({ ticketId: t.id, status: "ARCHIVED", actor: { id: null, label: "Automatisch" }, source: "SYSTEM" });
+    await setTicketStatus({ ticketId: t.id, status: "ARCHIVED", actor: { id: null, label: tt("Automatisch") }, source: "SYSTEM" });
     n++;
   }
   return n;
@@ -159,7 +164,7 @@ export async function retention(now = new Date()) {
   if (total > 0) {
     await recordEvent({
       type: "retention_run", category: "system", module: "Worker", actor: SYSTEM_ACTOR, source: "SYSTEM", report: false,
-      summary: `Aufbewahrungsfristen angewendet (${total} Datensätze bereinigt)`, audit: { action: "retention", newValue: result },
+      summary: tt("Aufbewahrungsfristen angewendet ({0} Datensätze bereinigt)", total), audit: { action: "retention", newValue: result },
     });
   }
   return result;
@@ -179,18 +184,18 @@ function every(ms: number, name: string, fn: () => Promise<unknown>) {
 async function main() {
   await db.$queryRaw`SELECT 1`;
   console.log(`[worker] gestartet (PID ${process.pid}) – Webhook ${process.env.DISCORD_WEBHOOK_URL ? "konfiguriert" : "NICHT konfiguriert (Reports werden übersprungen)"}`);
-  await recordEvent({ type: "worker_started", category: "system", module: "Worker", actor: SYSTEM_ACTOR, source: "SYSTEM", summary: "Worker gestartet", report: false });
+  await recordEvent({ type: "worker_started", category: "system", module: "Worker", actor: SYSTEM_ACTOR, source: "SYSTEM", summary: tt("Worker gestartet"), report: false });
   const timers = [
     every(30_000, "Heartbeat", beat),
-    every(5_000, "Webhook-Queue", async () => { while (!stopping && (await processWebhookQueue(10)).sent === 10); }),
-    every(60_000, "Erinnerungen", sendReminders),
-    every(60_000, "Ticket-Termine", ticketEventPings),
-    every(15_000, "Ticket-Archiv", autoArchiveTickets),
-    every(60 * 60_000, "Aufbewahrung", retention),
+    every(5_000, tt("Webhook-Queue"), async () => { while (!stopping && (await processWebhookQueue(10)).sent === 10); }),
+    every(60_000, tt("Erinnerungen"), sendReminders),
+    every(60_000, tt("Ticket-Termine"), ticketEventPings),
+    every(15_000, tt("Ticket-Archiv"), autoArchiveTickets),
+    every(60 * 60_000, tt("Aufbewahrung"), retention),
   ];
   if (!process.env.TENANT_GUILD) {
-    timers.push(every(60_000, "Statusseite", () => recordStatusChecks()));
-    timers.push(every(24 * 60 * 60_000, "Status-Verlauf", () => cleanupStatusHistory()));
+    timers.push(every(60_000, tt("Statusseite"), () => recordStatusChecks()));
+    timers.push(every(24 * 60 * 60_000, tt("Status-Verlauf"), () => cleanupStatusHistory()));
   }
   const stop = async (sig: string) => {
     stopping = true;

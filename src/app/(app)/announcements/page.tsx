@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { t } from "@/lib/i18n";
 import { Megaphone, Pin } from "lucide-react";
 import { hasPerm, requirePermission } from "@/lib/auth/dal";
 import { db } from "@/lib/server/db";
@@ -9,7 +10,7 @@ import { sp, type PageArgs } from "@/lib/types";
 import { cn } from "@/lib/utils";
 import { AnnouncementActions, CreateAnnouncementButton, MarkRead } from "./announcement-client";
 
-export const metadata: Metadata = { title: "Ankündigungen" };
+export const metadata: Metadata = { get title() { return t("Ankündigungen"); } };
 
 export default async function AnnouncementsPage({ searchParams }: PageArgs) {
   const user = await requirePermission("announcements.view");
@@ -30,20 +31,20 @@ export default async function AnnouncementsPage({ searchParams }: PageArgs) {
     <>
       <MarkRead ids={unread} />
       <PageHeader
-        kicker="Kommunikation"
-        title="Ankündigungen"
-        description={unread.length ? `${unread.length} neue Ankündigung${unread.length === 1 ? "" : "en"}` : "Alles gelesen"}
+        kicker={t("Kommunikation")}
+        title={t("Ankündigungen")}
+        description={unread.length ? t("{0} neue Ankündigung{1}", unread.length, unread.length === 1 ? "" : "en") : t("Alles gelesen")}
         actions={manage && (
           <div className="flex gap-2">
             <a href={showAll ? "/announcements" : "/announcements?all=1"} className="inline-flex h-9 items-center rounded-lg border px-3 text-sm text-muted-foreground hover:text-foreground">
-              {showAll ? "Nur aktuelle" : "Alle inkl. geplant/abgelaufen"}
+              {showAll ? t("Nur aktuelle") : t("Alle inkl. geplant/abgelaufen")}
             </a>
             <CreateAnnouncementButton />
           </div>
         )}
       />
       {items.length === 0 ? (
-        <div className="nx-card"><EmptyState icon={Megaphone} title="Keine Ankündigungen" description="Hier erscheinen interne Mitteilungen an das Team." /></div>
+        <div className="nx-card"><EmptyState icon={Megaphone} title={t("Keine Ankündigungen")} description={t("Hier erscheinen interne Mitteilungen an das Team.")} /></div>
       ) : (
         <div className="space-y-4">
           {items.map((a) => {
@@ -58,14 +59,14 @@ export default async function AnnouncementsPage({ searchParams }: PageArgs) {
                       {a.pinned && <Pin className="size-4 text-brand" />}
                       <h2 className="text-base font-semibold">{a.title}</h2>
                       {a.priority !== "NORMAL" && <Pill tone={a.priority === "CRITICAL" ? "danger" : "warning"} dot>{LABELS.announcementPriority[a.priority]}</Pill>}
-                      {isNew && <Pill tone="brand">Neu</Pill>}
-                      {scheduled && <Pill tone="violet">geplant {fmtDateTime(a.publishedAt)}</Pill>}
-                      {expired && <Pill>abgelaufen</Pill>}
+                      {isNew && <Pill tone="brand">{t("Neu")}</Pill>}
+                      {scheduled && <Pill tone="violet">{t("geplant")} {fmtDateTime(a.publishedAt)}</Pill>}
+                      {expired && <Pill>{t("abgelaufen")}</Pill>}
                     </div>
                     <div className="mt-1.5 flex items-center gap-2 text-xs text-muted-foreground">
                       <UserAvatar userId={a.author?.id} name={displayName(a.author)} hasAvatar={!!a.author?.avatarPath} className="size-5 text-[9px]" />
                       {displayName(a.author)} · <span title={fmtDateTime(a.publishedAt)}>{fmtRelative(a.publishedAt)}</span>
-                      {manage && <> · gelesen von {a._count.reads}/{totalTeam}</>}
+                      {manage && <> {t("· gelesen von")} {a._count.reads}/{totalTeam}</>}
                     </div>
                   </div>
                   {manage && (

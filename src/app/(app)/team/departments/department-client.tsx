@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { t } from "@/lib/i18n";
 import { Check, Pencil, Plus, Search, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -23,30 +24,30 @@ export function DepartmentDialog({ leads, value }: { leads: { id: string; name: 
   return (
     <>
       {value ? (
-        <Button size="icon-sm" variant="ghost" onClick={openDialog} aria-label="Bearbeiten"><Pencil /></Button>
+        <Button size="icon-sm" variant="ghost" onClick={openDialog} aria-label={t("Bearbeiten")}><Pencil /></Button>
       ) : (
-        <Button className="rounded-full" onClick={openDialog}><Plus /> Abteilung</Button>
+        <Button className="rounded-full" onClick={openDialog}><Plus /> {t("Abteilung")}</Button>
       )}
       <FormDialog
         open={open}
         onOpenChange={setOpen}
-        title={value ? "Abteilung bearbeiten" : "Neue Abteilung"}
+        title={value ? t("Abteilung bearbeiten") : t("Neue Abteilung")}
         pending={pending}
         onSubmit={(fd) => run(() => saveDepartment({ ...(formObject(fd) as object), id: value?.id, leadIds } as never), { onSuccess: () => setOpen(false) })}
       >
         <FormRow label="Name *"><Input name="name" required defaultValue={value?.name} /></FormRow>
-        <FormRow label="Beschreibung"><Textarea name="description" rows={3} defaultValue={value?.description ?? ""} /></FormRow>
-        <FormRow label="Farbe"><Input type="color" name="color" defaultValue={value?.color ?? "#3b82f6"} className="h-9 w-[120px] p-1" /></FormRow>
-        <FormRow label={`Leitung${leadIds.length ? ` (${leadIds.length} ausgewählt)` : ""}`} hint="Eine Abteilung kann von mehreren Personen gemeinsam geleitet werden.">
+        <FormRow label={t("Beschreibung")}><Textarea name="description" rows={3} defaultValue={value?.description ?? ""} /></FormRow>
+        <FormRow label={t("Farbe")}><Input type="color" name="color" defaultValue={value?.color ?? "#3b82f6"} className="h-9 w-[120px] p-1" /></FormRow>
+        <FormRow label={t("Leitung{0}", leadIds.length ? t(" ({0} ausgewählt)", leadIds.length) : "")} hint={t("Eine Abteilung kann von mehreren Personen gemeinsam geleitet werden.")}>
           <div className="rounded-lg border">
             {leads.length > 6 && (
               <div className="flex items-center gap-2 border-b px-2.5">
                 <Search className="size-3.5 text-muted-foreground" />
-                <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Mitglied suchen …" className="h-9 flex-1 bg-transparent text-sm outline-none placeholder:text-muted-foreground" />
+                <input value={q} onChange={(e) => setQ(e.target.value)} placeholder={t("Mitglied suchen …")} className="h-9 flex-1 bg-transparent text-sm outline-none placeholder:text-muted-foreground" />
               </div>
             )}
-            <div role="group" aria-label="Leitung auswählen" className="max-h-48 overflow-y-auto p-1">
-              {shown.length === 0 && <p className="px-2 py-3 text-center text-xs text-muted-foreground">Keine Treffer</p>}
+            <div role="group" aria-label={t("Leitung auswählen")} className="max-h-48 overflow-y-auto p-1">
+              {shown.length === 0 && <p className="px-2 py-3 text-center text-xs text-muted-foreground">{t("Keine Treffer")}</p>}
               {shown.map((l) => {
                 const on = leadIds.includes(l.id);
                 return (
@@ -73,13 +74,13 @@ export function DepartmentDelete({ id, name }: { id: string; name: string }) {
   const { run, pending } = useAction();
   return (
     <ConfirmDialogTrigger
-      title={`„${name}“ löschen?`}
-      description="Mitglieder bleiben erhalten, verlieren aber die Zuordnung zu dieser Abteilung."
-      confirmLabel="Löschen"
+      title={t("„{0}“ löschen?", name)}
+      description={t("Mitglieder bleiben erhalten, verlieren aber die Zuordnung zu dieser Abteilung.")}
+      confirmLabel={t("Löschen")}
       pending={pending}
       onConfirm={() => run(() => deleteDepartment({ id }))}
     >
-      <Button size="icon-sm" variant="ghost" aria-label="Löschen"><Trash2 /></Button>
+      <Button size="icon-sm" variant="ghost" aria-label={t("Löschen")}><Trash2 /></Button>
     </ConfirmDialogTrigger>
   );
 }

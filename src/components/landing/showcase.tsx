@@ -1,4 +1,5 @@
 import Image from "next/image";
+import { t } from "@/lib/i18n";
 import {
   AudioLines, Bell, Bot, ChartNoAxesColumn, Gavel, HandHeart, Headphones, MousePointerClick, Music, Radio, ScanFace, ScrollText,
   ShieldAlert, Sparkles, Ticket, UserPlus, Workflow, type LucideIcon,
@@ -9,10 +10,10 @@ import styles from "./landing.module.css";
 /** Logo-Kugel mit Umlaufbahnen und schwebenden Ereignissen aus Discord. */
 export function HeroVisual() {
   const chips: { text: string; icon: LucideIcon; cls: string; d: string }[] = [
-    { text: "Ticket #128 erstellt", icon: Ticket, cls: "left-[-4%] top-[14%]", d: "0s" },
-    { text: "Raid abgewehrt", icon: ShieldAlert, cls: "right-[-6%] top-[30%]", d: "1.4s" },
-    { text: "Willkommen, Lena!", icon: HandHeart, cls: "left-[2%] bottom-[18%]", d: "2.6s" },
-    { text: "Jetzt läuft: Radio", icon: Music, cls: "right-[0%] bottom-[8%]", d: "3.8s" },
+    { text: t("Ticket #128 erstellt"), icon: Ticket, cls: "left-[-4%] top-[14%]", d: "0s" },
+    { text: t("Raid abgewehrt"), icon: ShieldAlert, cls: "right-[-6%] top-[30%]", d: "1.4s" },
+    { text: t("Willkommen, Lena!"), icon: HandHeart, cls: "left-[2%] bottom-[18%]", d: "2.6s" },
+    { text: t("Jetzt läuft: Radio"), icon: Music, cls: "right-[0%] bottom-[8%]", d: "3.8s" },
   ];
   return (
     <div className="relative mx-auto aspect-square w-full max-w-[520px]" aria-hidden>
@@ -41,18 +42,18 @@ export function HeroVisual() {
 export const MARQUEE: { label: string; icon: LucideIcon }[] = [
   { label: "Tickets", icon: Ticket },
   { label: "Captcha", icon: ScanFace },
-  { label: "Anti-Raid", icon: ShieldAlert },
+  { get label() { return t("Anti-Raid"); }, icon: ShieldAlert },
   { label: "Moderation", icon: Gavel },
-  { label: "Begrüßung", icon: HandHeart },
-  { label: "Reaktionsrollen", icon: MousePointerClick },
-  { label: "Statistik-Kanäle", icon: ChartNoAxesColumn },
-  { label: "Temporäre Kanäle", icon: AudioLines },
-  { label: "Musik-Bot", icon: Music },
-  { label: "Social Media", icon: Radio },
-  { label: "Server-Log", icon: ScrollText },
-  { label: "Automatisierungen", icon: Workflow },
-  { label: "Einladungen", icon: UserPlus },
-  { label: "Support-Warteraum", icon: Headphones },
+  { get label() { return t("Begrüßung"); }, icon: HandHeart },
+  { get label() { return t("Reaktionsrollen"); }, icon: MousePointerClick },
+  { get label() { return t("Statistik-Kanäle"); }, icon: ChartNoAxesColumn },
+  { get label() { return t("Temporäre Kanäle"); }, icon: AudioLines },
+  { get label() { return t("Musik-Bot"); }, icon: Music },
+  { get label() { return t("Social Media"); }, icon: Radio },
+  { get label() { return t("Server-Log"); }, icon: ScrollText },
+  { get label() { return t("Automatisierungen"); }, icon: Workflow },
+  { get label() { return t("Einladungen"); }, icon: UserPlus },
+  { get label() { return t("Support-Warteraum"); }, icon: Headphones },
 ];
 
 export function Marquee() {
@@ -81,17 +82,17 @@ export function TicketMock() {
         <span className="rounded bg-[#5865f2] px-1 text-[10px] font-semibold text-white">APP</span>
       </div>
       <div className="mt-2 rounded border-l-4 border-[#3f90ff] bg-[#232428] p-3">
-        <p className="text-sm font-semibold text-white">🎫 Support & Anliegen</p>
-        <p className="mt-1 text-xs leading-relaxed text-[#dbdee1]">Wähle unten eine Kategorie, um ein privates Ticket mit unserem Team zu eröffnen.</p>
+        <p className="text-sm font-semibold text-white">{t("🎫 Support & Anliegen")}</p>
+        <p className="mt-1 text-xs leading-relaxed text-[#dbdee1]">{t("Wähle unten eine Kategorie, um ein privates Ticket mit unserem Team zu eröffnen.")}</p>
       </div>
       <div className="mt-2 flex flex-wrap gap-1.5">
-        {["❓ Fragen", "🛠️ Technischer Support", "🤝 Partnerschaften"].map((b) => (
+        {[t("❓ Fragen"), t("🛠️ Technischer Support"), t("🤝 Partnerschaften")].map((b) => (
           <span key={b} className="rounded bg-[#4e5058] px-2.5 py-1 text-xs text-white">{b}</span>
         ))}
       </div>
       <div className="mt-3 flex items-center gap-2 text-xs text-[#b5bac1]">
         <span className={styles.typing}><span /><span /><span /></span>
-        Support-Team schreibt …
+        {t("Support-Team schreibt …")}
       </div>
     </div>
   );
@@ -100,12 +101,12 @@ export function TicketMock() {
 /** Nachbau der Bot-Einstellungen im Dashboard – die Schalter gehen nacheinander an. */
 export function DashboardMock() {
   const mods: { label: string; icon: LucideIcon; d: string }[] = [
-    { label: "Begrüßung", icon: HandHeart, d: "0s" },
+    { label: t("Begrüßung"), icon: HandHeart, d: "0s" },
     { label: "Captcha", icon: ScanFace, d: "0.6s" },
-    { label: "Anti-Raid", icon: ShieldAlert, d: "1.2s" },
-    { label: "Statistiken", icon: ChartNoAxesColumn, d: "1.8s" },
-    { label: "Sprachkanäle", icon: AudioLines, d: "2.4s" },
-    { label: "Social Media", icon: Bell, d: "3s" },
+    { label: t("Anti-Raid"), icon: ShieldAlert, d: "1.2s" },
+    { label: t("Statistiken"), icon: ChartNoAxesColumn, d: "1.8s" },
+    { label: t("Sprachkanäle"), icon: AudioLines, d: "2.4s" },
+    { label: t("Social Media"), icon: Bell, d: "3s" },
   ];
   return (
     <div className="overflow-hidden rounded-2xl border border-white/10 bg-[#070b14] shadow-[0_30px_120px_-20px_rgb(63_144_255/0.35)]">
@@ -130,11 +131,11 @@ export function DashboardMock() {
 
 export const COMING_SOON: { label: string; icon: LucideIcon }[] = [
   { label: "KI-Assistent", icon: Sparkles },
-  { label: "Bewerbungen", icon: UserPlus },
-  { label: "Umfragen", icon: ChartNoAxesColumn },
-  { label: "Vorschläge", icon: Bell },
-  { label: "Bewertungen", icon: HandHeart },
-  { label: "Eigene Befehle", icon: Workflow },
+  { get label() { return t("Bewerbungen"); }, icon: UserPlus },
+  { get label() { return t("Umfragen"); }, icon: ChartNoAxesColumn },
+  { get label() { return t("Vorschläge"); }, icon: Bell },
+  { get label() { return t("Bewertungen"); }, icon: HandHeart },
+  { get label() { return t("Eigene Befehle"); }, icon: Workflow },
   { label: "Honeypot", icon: ShieldAlert },
 ];
 

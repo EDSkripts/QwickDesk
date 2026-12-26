@@ -1,10 +1,12 @@
 import type { Metadata } from "next";
+import { t as tt } from "@/lib/i18n";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import {
   ArrowRight, ChartNoAxesColumn, Gavel, Hammer, LayoutDashboard, Mail, MousePointerClick, Music, Plus, Radio, ScanFace, ShieldCheck,
   Sparkles, Ticket, UserPlus, Wand2, Workflow,
 } from "lucide-react";
+import { LanguageSwitch } from "@/components/common/language-switch";
 import { Logo, LogoMark } from "@/components/brand/logo";
 import { getCurrentUser, homePath } from "@/lib/auth/dal";
 import { inviteUrl } from "@/lib/discord-guilds";
@@ -19,46 +21,46 @@ import { loadVisiblePartners } from "@/lib/server/partners";
 import { cn } from "@/lib/utils";
 
 export const metadata: Metadata = {
-  title: "QwickDesk – der Community-Bot für Discord",
-  description: "Tickets, Moderation, Captcha, Begrüßung, Musik und Statistiken für deinen Discord-Server – alles in einem Bot, bequem im Web-Dashboard eingestellt.",
+  get title() { return tt("QwickDesk – der Community-Bot für Discord"); },
+  get description() { return tt("Tickets, Moderation, Captcha, Begrüßung, Musik und Statistiken für deinen Discord-Server – alles in einem Bot, bequem im Web-Dashboard eingestellt."); },
 };
 
 const FEATURES = [
   {
-    icon: ShieldCheck, title: "Sicherheit", text: "Schütze deinen Server rund um die Uhr – automatisch.",
-    points: ["Captcha-Verifizierung für neue Mitglieder", "Anti-Raid & Spam-Schutz mit Lockdown", "Moderation mit Verwarnungen und Fallakte", "Wortfilter und Server-Log"],
+    icon: ShieldCheck, get title() { return tt("Sicherheit"); }, get text() { return tt("Schütze deinen Server rund um die Uhr – automatisch."); },
+    get points() { return [tt("Captcha-Verifizierung für neue Mitglieder"), tt("Anti-Raid & Spam-Schutz mit Lockdown"), tt("Moderation mit Verwarnungen und Fallakte"), tt("Wortfilter und Server-Log")]; },
   },
   {
-    icon: Sparkles, title: "Community", text: "Mehr Leben und Ordnung auf deinem Server.",
-    points: ["Begrüßung mit Willkommensbild", "Rollen per Knopf selbst wählen", "Statistik-Kanäle mit Live-Zahlen", "Temporäre Sprachkanäle"],
+    icon: Sparkles, title: "Community", get text() { return tt("Mehr Leben und Ordnung auf deinem Server."); },
+    get points() { return [tt("Begrüßung mit Willkommensbild"), tt("Rollen per Knopf selbst wählen"), tt("Statistik-Kanäle mit Live-Zahlen"), tt("Temporäre Sprachkanäle")]; },
   },
   {
-    icon: Music, title: "Musik", text: "Ein eigener Musik-Bot, der einfach läuft.",
-    points: ["Eigene Playlist oder Radiosender", "Dauerhaft im Sprachkanal", "„Jetzt läuft“ mit Überspringen-Knopf", "Lautstärke im Chat steuerbar"],
+    icon: Music, get title() { return tt("Musik"); }, get text() { return tt("Ein eigener Musik-Bot, der einfach läuft."); },
+    get points() { return [tt("Eigene Playlist oder Radiosender"), tt("Dauerhaft im Sprachkanal"), tt("„Jetzt läuft“ mit Überspringen-Knopf"), tt("Lautstärke im Chat steuerbar")]; },
   },
   {
-    icon: Workflow, title: "Automatisierung", text: "Wiederkehrendes erledigt der Bot für dich.",
-    points: ["Auto-Antworten auf Schlüsselwörter", "Geplante Nachrichten", "Gestaltete Embed-Nachrichten", "Social-Media-Benachrichtigungen"],
+    icon: Workflow, get title() { return tt("Automatisierung"); }, get text() { return tt("Wiederkehrendes erledigt der Bot für dich."); },
+    get points() { return [tt("Auto-Antworten auf Schlüsselwörter"), tt("Geplante Nachrichten"), tt("Gestaltete Embed-Nachrichten"), tt("Social-Media-Benachrichtigungen")]; },
   },
 ] as const;
 
 const STEPS = [
-  { icon: UserPlus, title: "Registrieren", text: "Melde dich mit deinem Discord-Konto an – ohne extra Passwort." },
-  { icon: MousePointerClick, title: "Bot einladen", text: "Wähle deinen Server und lade QwickDesk mit einem Klick ein." },
-  { icon: Wand2, title: "Module einschalten", text: "Schalte im Dashboard ein, was du brauchst – fertig." },
+  { icon: UserPlus, get title() { return tt("Registrieren"); }, get text() { return tt("Melde dich mit deinem Discord-Konto an – ohne extra Passwort."); } },
+  { icon: MousePointerClick, get title() { return tt("Bot einladen"); }, get text() { return tt("Wähle deinen Server und lade QwickDesk mit einem Klick ein."); } },
+  { icon: Wand2, get title() { return tt("Module einschalten"); }, get text() { return tt("Schalte im Dashboard ein, was du brauchst – fertig."); } },
 ] as const;
 
 const FAQ = [
-  { q: "Was ist QwickDesk?", a: "QwickDesk ist ein Discord-Bot mit Web-Dashboard. Du stellst Tickets, Moderation, Begrüßung, Musik, Statistiken und vieles mehr bequem im Browser ein, statt Befehle auswendig zu lernen." },
-  { q: "Was kostet QwickDesk?", a: "Die Registrierung ist kostenlos. Du brauchst nur ein Discord-Konto und einen Server, auf dem du Verwaltungsrechte hast." },
-  { q: "Brauche ich Programmierkenntnisse?", a: "Nein. Alles wird über Schalter, Auswahllisten und Textfelder eingestellt. Bei vielen Modulen siehst du vorher eine Vorschau, wie es in Discord aussieht." },
-  { q: "Wie lade ich den Bot ein?", a: "Registriere dich mit Discord, wähle unter „Meine Server“ deinen Server und klicke auf „Bot einladen“. Danach schaltest du die gewünschten Module im Dashboard ein." },
-  { q: "Welche Rechte braucht der Bot?", a: "Beim Einladen zeigt dir Discord, welche Rechte der Bot anfragt. Er braucht sie für Tickets, Rollen und Moderation. Du kannst sie in Discord jederzeit anpassen." },
-  { q: "Kann ich mehrere Server verwalten?", a: "Ja. Unter „Meine Server“ siehst du alle Server, die du verwalten darfst, und wechselst mit einem Klick zwischen ihnen." },
-  { q: "Wie werden meine Daten gespeichert?", a: "Jeder Server bekommt seine eigene Datenbank. Zugangsdaten wie Tokens bleiben auf dem Server und werden im Dashboard nie angezeigt." },
-  { q: "Was bedeutet „In Arbeit“ bei einem Modul?", a: "Einige Module wie KI-Assistent, Bewerbungen oder Umfragen stellen wir gerade fertig. Wir schalten sie Schritt für Schritt frei – bis dahin steht im Dashboard „In Arbeit“." },
-  { q: "Was passiert bei Störungen oder Wartungen?", a: "Auf unserer Statusseite siehst du jederzeit, ob alle Dienste laufen. Geplante Wartungsarbeiten kündigen wir dort, im Dashboard und auf unserem Discord vorher an." },
-  { q: "Wo bekomme ich Hilfe?", a: "Schreib uns an info@qwickdesk.de oder eröffne ein Ticket auf unserem Discord-Server." },
+  { get q() { return tt("Was ist QwickDesk?"); }, get a() { return tt("QwickDesk ist ein Discord-Bot mit Web-Dashboard. Du stellst Tickets, Moderation, Begrüßung, Musik, Statistiken und vieles mehr bequem im Browser ein, statt Befehle auswendig zu lernen."); } },
+  { get q() { return tt("Was kostet QwickDesk?"); }, get a() { return tt("Die Registrierung ist kostenlos. Du brauchst nur ein Discord-Konto und einen Server, auf dem du Verwaltungsrechte hast."); } },
+  { get q() { return tt("Brauche ich Programmierkenntnisse?"); }, get a() { return tt("Nein. Alles wird über Schalter, Auswahllisten und Textfelder eingestellt. Bei vielen Modulen siehst du vorher eine Vorschau, wie es in Discord aussieht."); } },
+  { get q() { return tt("Wie lade ich den Bot ein?"); }, get a() { return tt("Registriere dich mit Discord, wähle unter „Meine Server“ deinen Server und klicke auf „Bot einladen“. Danach schaltest du die gewünschten Module im Dashboard ein."); } },
+  { get q() { return tt("Welche Rechte braucht der Bot?"); }, get a() { return tt("Beim Einladen zeigt dir Discord, welche Rechte der Bot anfragt. Er braucht sie für Tickets, Rollen und Moderation. Du kannst sie in Discord jederzeit anpassen."); } },
+  { get q() { return tt("Kann ich mehrere Server verwalten?"); }, get a() { return tt("Ja. Unter „Meine Server“ siehst du alle Server, die du verwalten darfst, und wechselst mit einem Klick zwischen ihnen."); } },
+  { get q() { return tt("Wie werden meine Daten gespeichert?"); }, get a() { return tt("Jeder Server bekommt seine eigene Datenbank. Zugangsdaten wie Tokens bleiben auf dem Server und werden im Dashboard nie angezeigt."); } },
+  { get q() { return tt("Was bedeutet „In Arbeit“ bei einem Modul?"); }, get a() { return tt("Einige Module wie KI-Assistent, Bewerbungen oder Umfragen stellen wir gerade fertig. Wir schalten sie Schritt für Schritt frei – bis dahin steht im Dashboard „In Arbeit“."); } },
+  { get q() { return tt("Was passiert bei Störungen oder Wartungen?"); }, get a() { return tt("Auf unserer Statusseite siehst du jederzeit, ob alle Dienste laufen. Geplante Wartungsarbeiten kündigen wir dort, im Dashboard und auf unserem Discord vorher an."); } },
+  { get q() { return tt("Wo bekomme ich Hilfe?"); }, get a() { return tt("Schreib uns an info@qwickdesk.de oder eröffne ein Ticket auf unserem Discord-Server."); } },
 ] as const;
 
 const STATUS_DOT = {
@@ -90,15 +92,16 @@ export default async function Landing() {
 
       <header className="sticky top-0 z-30 border-b border-white/[0.06] bg-black/60 backdrop-blur-xl">
         <div className="mx-auto flex w-full max-w-6xl items-center justify-between gap-2 px-4 py-3 sm:px-5">
-          <Link href="/" aria-label="QwickDesk Startseite" className="shrink-0"><LogoMark className="size-9 min-[400px]:hidden" /><Logo tagline={null} className="hidden min-[400px]:inline-flex" /></Link>
+          <Link href="/" aria-label={tt("QwickDesk Startseite")} className="shrink-0"><LogoMark className="size-9 min-[400px]:hidden" /><Logo tagline={null} className="hidden min-[400px]:inline-flex" /></Link>
           <nav className="flex items-center gap-1 text-sm">
-            <a href="#funktionen" className="hidden rounded-full px-3 py-2 text-foreground/70 transition-colors hover:text-foreground md:inline-flex">Funktionen</a>
-            <a href="#so-gehts" className="hidden rounded-full px-3 py-2 text-foreground/70 transition-colors hover:text-foreground md:inline-flex">So geht’s</a>
+            <a href="#funktionen" className="hidden rounded-full px-3 py-2 text-foreground/70 transition-colors hover:text-foreground md:inline-flex">{tt("Funktionen")}</a>
+            <a href="#so-gehts" className="hidden rounded-full px-3 py-2 text-foreground/70 transition-colors hover:text-foreground md:inline-flex">{tt("So geht’s")}</a>
             <a href="#faq" className="hidden rounded-full px-3 py-2 text-foreground/70 transition-colors hover:text-foreground md:inline-flex">FAQ</a>
-            <Link href="/partner" className="hidden rounded-full px-3 py-2 text-foreground/70 transition-colors hover:text-foreground lg:inline-flex">Partner</Link>
+            <Link href="/partner" className="hidden rounded-full px-3 py-2 text-foreground/70 transition-colors hover:text-foreground lg:inline-flex">{tt("Partner")}</Link>
             <Link href="/status" className="hidden rounded-full px-3 py-2 text-foreground/70 transition-colors hover:text-foreground sm:inline-flex">Status</Link>
-            <Link href="/login" className="rounded-full px-2 py-2 text-foreground/80 transition-colors hover:text-foreground sm:px-3">Anmelden</Link>
-            <Link href="/register" className="ml-1 shrink-0 rounded-full bg-white px-3 py-2 font-medium text-black transition-transform hover:-translate-y-0.5 sm:px-4">Registrieren</Link>
+            <LanguageSwitch className="mr-1" />
+            <Link href="/login" className="rounded-full px-2 py-2 text-foreground/80 transition-colors hover:text-foreground sm:px-3">{tt("Anmelden")}</Link>
+            <Link href="/register" className="ml-1 shrink-0 rounded-full bg-white px-3 py-2 font-medium text-black transition-transform hover:-translate-y-0.5 sm:px-4">{tt("Registrieren")}</Link>
           </nav>
         </div>
       </header>
@@ -109,29 +112,29 @@ export default async function Landing() {
           <Reveal>
             <Link href="/status" className="inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/[0.03] px-3.5 py-1.5 text-xs text-muted-foreground transition-colors hover:border-white/25 hover:text-foreground">
               <span className={cn("size-2 rounded-full", STATUS_DOT[status?.level ?? "unknown"])} />
-              {status?.label ?? "Systemstatus"}
+              {status?.label ?? tt("Systemstatus")}
             </Link>
           </Reveal>
           <Reveal delay={80}>
             <h1 className="mt-6 font-heading text-[40px] font-bold leading-[1.04] tracking-[-0.03em] sm:text-[52px] lg:text-[62px]">
-              Dein Discord.<br />
-              <span className="whitespace-nowrap bg-gradient-to-r from-[#3f90ff] via-[#5b9cff] to-cyan-300 bg-clip-text text-transparent">Ein Dashboard.</span>
+              {tt("Dein Discord.")}<br />
+              <span className="whitespace-nowrap bg-gradient-to-r from-[#3f90ff] via-[#5b9cff] to-cyan-300 bg-clip-text text-transparent">{tt("Ein Dashboard.")}</span>
             </h1>
           </Reveal>
           <Reveal delay={160}>
             <p className="mt-6 max-w-lg text-pretty text-[17px] leading-relaxed text-muted-foreground">
-              QwickDesk ist der All-in-One-Bot für deine Community: Tickets, Moderation, Captcha, Begrüßung, Musik und Statistiken – alles in einem Bot, bequem im Browser eingestellt. Ohne eine Zeile Code.
+              {tt("QwickDesk ist der All-in-One-Bot für deine Community: Tickets, Moderation, Captcha, Begrüßung, Musik und Statistiken – alles in einem Bot, bequem im Browser eingestellt. Ohne eine Zeile Code.")}
             </p>
           </Reveal>
           <Reveal delay={240}>
             <div className="mt-9 flex flex-wrap items-center gap-3">
               <Link href="/register" className="group inline-flex items-center gap-2 rounded-full bg-white px-6 py-3 text-sm font-medium text-black shadow-[0_0_40px_-8px_rgb(91_156_255/0.7)] transition-transform hover:-translate-y-0.5">
-                Kostenlos registrieren
+                {tt("Kostenlos registrieren")}
                 <ArrowRight className="size-4 transition-transform group-hover:translate-x-0.5" />
               </Link>
               {invite && (
                 <a href={invite} className="inline-flex items-center gap-2 rounded-full border border-white/12 px-6 py-3 text-sm font-medium text-foreground/90 transition-colors hover:border-white/30">
-                  Bot einladen
+                  {tt("Bot einladen")}
                 </a>
               )}
             </div>
@@ -150,13 +153,13 @@ export default async function Landing() {
       <section id="funktionen" className="relative z-10 mx-auto w-full max-w-6xl scroll-mt-24 px-5 pt-28">
         <div className="grid items-center gap-12 md:grid-cols-2">
           <Reveal>
-            <span className="inline-flex items-center gap-2 text-sm font-medium text-[#5b9cff]"><Ticket className="size-4" /> Tickets & Support</span>
-            <h2 className="mt-3 font-heading text-3xl font-bold tracking-tight sm:text-4xl">Support ohne Chaos.</h2>
+            <span className="inline-flex items-center gap-2 text-sm font-medium text-[#5b9cff]"><Ticket className="size-4" /> {tt("Tickets & Support")}</span>
+            <h2 className="mt-3 font-heading text-3xl font-bold tracking-tight sm:text-4xl">{tt("Support ohne Chaos.")}</h2>
             <p className="mt-4 text-pretty leading-relaxed text-muted-foreground">
-              Mitglieder öffnen per Klick ein privates Ticket – sortiert nach Kategorien. Dein Team antwortet in Discord oder im Dashboard, jedes Ticket wird als Transkript archiviert. Mit Support-Warteraum, Öffnungszeiten und Antwortvorlagen.
+              {tt("Mitglieder öffnen per Klick ein privates Ticket – sortiert nach Kategorien. Dein Team antwortet in Discord oder im Dashboard, jedes Ticket wird als Transkript archiviert. Mit Support-Warteraum, Öffnungszeiten und Antwortvorlagen.")}
             </p>
             <ul className="mt-6 grid gap-2 text-sm text-foreground/85 sm:grid-cols-2">
-              {["Eigene Kategorien und Limits", "Transkripte zum Nachlesen", "Support-Rollen und Zuweisung", "Warteraum mit Benachrichtigung"].map((p) => (
+              {[tt("Eigene Kategorien und Limits"), tt("Transkripte zum Nachlesen"), tt("Support-Rollen und Zuweisung"), tt("Warteraum mit Benachrichtigung")].map((p) => (
                 <li key={p} className="flex items-center gap-2"><span className="size-1.5 rounded-full bg-[#3f90ff]" />{p}</li>
               ))}
             </ul>
@@ -173,8 +176,8 @@ export default async function Landing() {
       {/* Funktionen */}
       <section className="relative z-10 mx-auto w-full max-w-6xl px-5 pt-28">
         <Reveal className="mx-auto max-w-2xl text-center">
-          <h2 className="font-heading text-3xl font-bold tracking-tight sm:text-4xl">Alles, was dein Server braucht.</h2>
-          <p className="mt-4 text-muted-foreground">Schalte nur ein, was du wirklich brauchst. Jedes Modul lässt sich einzeln einstellen.</p>
+          <h2 className="font-heading text-3xl font-bold tracking-tight sm:text-4xl">{tt("Alles, was dein Server braucht.")}</h2>
+          <p className="mt-4 text-muted-foreground">{tt("Schalte nur ein, was du wirklich brauchst. Jedes Modul lässt sich einzeln einstellen.")}</p>
         </Reveal>
         <div className="mt-12 grid gap-4 sm:grid-cols-2">
           {FEATURES.map((f, i) => (
@@ -193,7 +196,7 @@ export default async function Landing() {
         </div>
         <Reveal className="mt-6">
           <div className="flex flex-wrap items-center gap-2 rounded-2xl border border-dashed border-white/10 px-5 py-4">
-            <span className="mr-2 inline-flex items-center gap-2 text-sm text-muted-foreground"><Hammer className="size-4 text-warning" /> Bald verfügbar:</span>
+            <span className="mr-2 inline-flex items-center gap-2 text-sm text-muted-foreground"><Hammer className="size-4 text-warning" /> {tt("Bald verfügbar:")}</span>
             {COMING_SOON.map(({ label, icon: Icon }) => (
               <span key={label} className="inline-flex items-center gap-1.5 rounded-full border border-white/[0.08] px-3 py-1 text-xs text-foreground/70"><Icon className="size-3.5" />{label}</span>
             ))}
@@ -205,13 +208,13 @@ export default async function Landing() {
       <section className="relative z-10 mx-auto w-full max-w-6xl px-5 pt-28">
         <div className="grid items-center gap-12 md:grid-cols-[1fr_1.1fr]">
           <Reveal>
-            <span className="inline-flex items-center gap-2 text-sm font-medium text-[#5b9cff]"><LayoutDashboard className="size-4" /> Web-Dashboard</span>
-            <h2 className="mt-3 font-heading text-3xl font-bold tracking-tight sm:text-4xl">Einstellen statt programmieren.</h2>
+            <span className="inline-flex items-center gap-2 text-sm font-medium text-[#5b9cff]"><LayoutDashboard className="size-4" /> {tt("Web-Dashboard")}</span>
+            <h2 className="mt-3 font-heading text-3xl font-bold tracking-tight sm:text-4xl">{tt("Einstellen statt programmieren.")}</h2>
             <p className="mt-4 text-pretty leading-relaxed text-muted-foreground">
-              Jedes Modul schaltest du mit einem Klick an. Kanäle und Rollen wählst du aus einer Liste, Texte schreibst du direkt im Browser. Der Bot übernimmt Änderungen innerhalb weniger Sekunden.
+              {tt("Jedes Modul schaltest du mit einem Klick an. Kanäle und Rollen wählst du aus einer Liste, Texte schreibst du direkt im Browser. Der Bot übernimmt Änderungen innerhalb weniger Sekunden.")}
             </p>
             <div className="mt-6 flex flex-wrap gap-2 text-xs text-muted-foreground">
-              {[{ i: ScanFace, t: "Vorschau vor dem Posten" }, { i: Gavel, t: "Protokoll aller Änderungen" }, { i: ChartNoAxesColumn, t: "Statistiken" }, { i: Radio, t: "Live-Status" }].map(({ i: I, t }) => (
+              {[{ i: ScanFace, t: tt("Vorschau vor dem Posten") }, { i: Gavel, t: tt("Protokoll aller Änderungen") }, { i: ChartNoAxesColumn, t: tt("Statistiken") }, { i: Radio, t: tt("Live-Status") }].map(({ i: I, t }) => (
                 <span key={t} className="inline-flex items-center gap-1.5 rounded-full border border-white/[0.08] px-3 py-1"><I className="size-3.5 text-[#5b9cff]" />{t}</span>
               ))}
             </div>
@@ -223,7 +226,7 @@ export default async function Landing() {
       {/* So geht's */}
       <section id="so-gehts" className="relative z-10 mx-auto w-full max-w-6xl scroll-mt-24 px-5 pt-28">
         <Reveal className="text-center">
-          <h2 className="font-heading text-3xl font-bold tracking-tight sm:text-4xl">In drei Schritten startklar.</h2>
+          <h2 className="font-heading text-3xl font-bold tracking-tight sm:text-4xl">{tt("In drei Schritten startklar.")}</h2>
         </Reveal>
         <div className="relative mt-14">
           <div aria-hidden className={cn("absolute left-[16%] right-[16%] top-7 hidden h-px md:block", lineClass)} />
@@ -245,8 +248,8 @@ export default async function Landing() {
       {/* FAQ */}
       <section id="faq" className="relative z-10 mx-auto w-full max-w-3xl scroll-mt-24 px-5 pt-28">
         <Reveal className="text-center">
-          <h2 className="font-heading text-3xl font-bold tracking-tight sm:text-4xl">Häufige Fragen</h2>
-          <p className="mt-3 text-muted-foreground">Deine Frage ist nicht dabei? Schreib uns an <a href="mailto:info@qwickdesk.de" className="text-[#5b9cff] hover:underline">info@qwickdesk.de</a>.</p>
+          <h2 className="font-heading text-3xl font-bold tracking-tight sm:text-4xl">{tt("Häufige Fragen")}</h2>
+          <p className="mt-3 text-muted-foreground">{tt("Deine Frage ist nicht dabei? Schreib uns an")} <a href="mailto:info@qwickdesk.de" className="text-[#5b9cff] hover:underline">info@qwickdesk.de</a>.</p>
         </Reveal>
         <div className="mt-10 space-y-3">
           {FAQ.map((f, i) => (
@@ -267,15 +270,15 @@ export default async function Landing() {
       {partners.length > 0 && (
         <section id="partner" className="relative z-10 scroll-mt-24 pt-28">
           <Reveal className="mx-auto w-full max-w-6xl px-5 text-center">
-            <h2 className="font-heading text-3xl font-bold tracking-tight sm:text-4xl">Unsere Partner</h2>
-            <p className="mt-3 text-muted-foreground">Communitys und Projekte, mit denen wir zusammenarbeiten.</p>
+            <h2 className="font-heading text-3xl font-bold tracking-tight sm:text-4xl">{tt("Unsere Partner")}</h2>
+            <p className="mt-3 text-muted-foreground">{tt("Communitys und Projekte, mit denen wir zusammenarbeiten.")}</p>
           </Reveal>
           <div className="mt-10">
             <PartnerMarquee partners={partners} />
           </div>
           <div className="mt-6 text-center">
             <Link href="/partner" className="group inline-flex items-center gap-1.5 text-sm text-[#5b9cff] hover:underline">
-              Alle Partner ansehen <ArrowRight className="size-3.5 transition-transform group-hover:translate-x-0.5" />
+              {tt("Alle Partner ansehen")} <ArrowRight className="size-3.5 transition-transform group-hover:translate-x-0.5" />
             </Link>
           </div>
         </section>
@@ -286,13 +289,13 @@ export default async function Landing() {
         <Reveal>
           <div className="relative overflow-hidden rounded-3xl border border-[#3f90ff]/25 bg-gradient-to-br from-[#0b1a33] via-[#070d1a] to-black px-6 py-14 text-center sm:px-12">
             <div aria-hidden className="absolute left-1/2 top-0 h-64 w-[700px] -translate-x-1/2 bg-[radial-gradient(closest-side,rgb(63_144_255/0.3),transparent)]" />
-            <h2 className="relative font-heading text-3xl font-bold tracking-tight sm:text-5xl">Bereit für QwickDesk?</h2>
-            <p className="relative mx-auto mt-4 max-w-md text-muted-foreground">Registrieren, Bot einladen, Module einschalten – in wenigen Minuten startklar.</p>
+            <h2 className="relative font-heading text-3xl font-bold tracking-tight sm:text-5xl">{tt("Bereit für QwickDesk?")}</h2>
+            <p className="relative mx-auto mt-4 max-w-md text-muted-foreground">{tt("Registrieren, Bot einladen, Module einschalten – in wenigen Minuten startklar.")}</p>
             <div className="relative mt-8 flex flex-wrap justify-center gap-3">
               <Link href="/register" className="group inline-flex items-center gap-2 rounded-full bg-white px-6 py-3 text-sm font-medium text-black transition-transform hover:-translate-y-0.5">
-                Kostenlos registrieren <ArrowRight className="size-4 transition-transform group-hover:translate-x-0.5" />
+                {tt("Kostenlos registrieren")} <ArrowRight className="size-4 transition-transform group-hover:translate-x-0.5" />
               </Link>
-              {invite && <a href={invite} className="inline-flex items-center rounded-full border border-white/15 px-6 py-3 text-sm font-medium transition-colors hover:border-white/35">Bot einladen</a>}
+              {invite && <a href={invite} className="inline-flex items-center rounded-full border border-white/15 px-6 py-3 text-sm font-medium transition-colors hover:border-white/35">{tt("Bot einladen")}</a>}
             </div>
           </div>
         </Reveal>
@@ -303,9 +306,9 @@ export default async function Landing() {
           <Logo tagline={null} />
           <nav className="flex flex-wrap items-center justify-center gap-x-5 gap-y-2">
             <Link href="/status" className="hover:text-foreground">Status</Link>
-            <Link href="/partner" className="hover:text-foreground">Partner</Link>
-            <Link href="/login" className="hover:text-foreground">Anmelden</Link>
-            <Link href="/register" className="hover:text-foreground">Registrieren</Link>
+            <Link href="/partner" className="hover:text-foreground">{tt("Partner")}</Link>
+            <Link href="/login" className="hover:text-foreground">{tt("Anmelden")}</Link>
+            <Link href="/register" className="hover:text-foreground">{tt("Registrieren")}</Link>
             <a href="mailto:info@qwickdesk.de" className="inline-flex items-center gap-1.5 hover:text-foreground"><Mail className="size-3.5" /> info@qwickdesk.de</a>
           </nav>
           <span className="text-xs">© {new Date().getFullYear()} QwickDesk</span>

@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { t } from "@/lib/i18n";
 import { Suspense, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { Bell, LogOut, Menu, Palette, Settings, UserRound } from "lucide-react";
@@ -17,6 +18,7 @@ import { fmtRelative } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { logoutAction } from "@/app/(auth)/actions";
 import { markAllNotificationsRead, markNotificationRead } from "@/app/(app)/notifications/actions";
+import { LanguageSwitch } from "@/components/common/language-switch";
 import { SidebarBrand, SidebarNav } from "./sidebar";
 import { TopNav } from "./top-nav";
 
@@ -28,16 +30,18 @@ export function Header({ user, sections, badges, notifications }: { user: Header
   return (
     <header className="sticky top-0 z-30 px-3 pt-3 sm:px-6 sm:pt-4">
       <div className="mv-pill mx-auto flex h-14 w-full max-w-[1400px] items-center gap-2 pl-5 pr-2">
-        <Button variant="ghost" size="icon" className="-ml-2 xl:hidden" onClick={() => setOpen(true)} aria-label="Navigation öffnen">
+        <Button variant="ghost" size="icon" className="-ml-2 xl:hidden" onClick={() => setOpen(true)} aria-label={t("Navigation öffnen")}>
           <Menu />
         </Button>
-        <Link href="/dashboard" className="mr-3 shrink-0" aria-label="Zur Übersicht">
+        <Link href="/dashboard" className="mr-3 shrink-0" aria-label={t("Zur Übersicht")}>
           <Logo tagline={null} />
         </Link>
         <Sheet open={open} onOpenChange={setOpen}>
           <SheetContent side="left" className="w-[290px] gap-0 border-sidebar-border bg-sidebar p-0">
             <SheetTitle className="sr-only">Navigation</SheetTitle>
             <SidebarBrand />
+            {/* Auf dem Handy ist oben kein Platz für den Umschalter */}
+            <div className="px-4 pb-3 sm:hidden"><LanguageSwitch /></div>
             <div className="overflow-y-auto">
               <Suspense>
                 <SidebarNav sections={sections} badges={badges} onNavigate={() => setOpen(false)} />
@@ -52,6 +56,7 @@ export function Header({ user, sections, badges, notifications }: { user: Header
 
         <div className="flex-1" />
 
+        <LanguageSwitch className="mr-1 hidden sm:inline-flex" />
         <NotificationBell notifications={notifications} unread={badges.notifications ?? 0} />
 
         <DropdownMenu>
@@ -70,22 +75,22 @@ export function Header({ user, sections, badges, notifications }: { user: Header
             <DropdownMenuSeparator />
             <DropdownMenuItem asChild>
               <Link href="/profile">
-                <UserRound /> Mein Profil
+                <UserRound /> {t("Mein Profil")}
               </Link>
             </DropdownMenuItem>
             <DropdownMenuItem asChild>
               <Link href="/profile#design">
-                <Palette /> Farben anpassen
+                <Palette /> {t("Farben anpassen")}
               </Link>
             </DropdownMenuItem>
             <DropdownMenuItem asChild>
               <Link href="/profile#sessions">
-                <Settings /> Sessions & Sicherheit
+                <Settings /> {t("Sessions & Sicherheit")}
               </Link>
             </DropdownMenuItem>
             <DropdownMenuSeparator />
             <DropdownMenuItem variant="destructive" onSelect={() => logoutAction()}>
-              <LogOut /> Abmelden
+              <LogOut /> {t("Abmelden")}
             </DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>
@@ -100,26 +105,26 @@ function NotificationBell({ notifications, unread }: { notifications: Notif[]; u
   return (
     <Popover>
       <PopoverTrigger asChild>
-        <Button variant="ghost" size="icon" className="mv-chip relative size-10 hover:bg-white/[0.1]" aria-label="Benachrichtigungen">
+        <Button variant="ghost" size="icon" className="mv-chip relative size-10 hover:bg-white/[0.1]" aria-label={t("Benachrichtigungen")}>
           <Bell />
           {unread > 0 && <span className="absolute right-1.5 top-1.5 size-2 rounded-full bg-brand ring-2 ring-background" />}
         </Button>
       </PopoverTrigger>
       <PopoverContent align="end" sideOffset={12} className="w-[360px] rounded-2xl p-0">
         <div className="flex items-center justify-between border-b px-4 py-3">
-          <span className="text-sm font-medium">Benachrichtigungen</span>
+          <span className="text-sm font-medium">{t("Benachrichtigungen")}</span>
           {unread > 0 && (
             <button
               disabled={pending}
               className="text-xs text-muted-foreground hover:text-foreground"
               onClick={() => start(async () => { await markAllNotificationsRead({}); router.refresh(); })}
             >
-              Alle als gelesen markieren
+              {t("Alle als gelesen markieren")}
             </button>
           )}
         </div>
         <ul className="max-h-[380px] overflow-y-auto">
-          {notifications.length === 0 && <li className="px-4 py-10 text-center text-sm text-muted-foreground">Keine Benachrichtigungen</li>}
+          {notifications.length === 0 && <li className="px-4 py-10 text-center text-sm text-muted-foreground">{t("Keine Benachrichtigungen")}</li>}
           {notifications.map((n) => (
             <li key={n.id}>
               <Link
@@ -138,7 +143,7 @@ function NotificationBell({ notifications, unread }: { notifications: Notif[]; u
           ))}
         </ul>
         <Link href="/notifications" className="block border-t px-4 py-2.5 text-center text-xs text-muted-foreground hover:text-foreground">
-          Alle anzeigen
+          {t("Alle anzeigen")}
         </Link>
       </PopoverContent>
     </Popover>

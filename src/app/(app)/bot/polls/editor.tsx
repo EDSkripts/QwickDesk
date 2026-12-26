@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { t } from "@/lib/i18n";
 import { Plus, Square, Trash2, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -25,8 +26,8 @@ export function PollsEditor({ initial, polls, channels, roles }: { initial: Modu
   return (
     <div className="grid gap-5 xl:grid-cols-[minmax(0,1fr)_420px]">
       <div className="space-y-5">
-        <Panel title="Umfragen" description="Abstimmung per Button in Discord – Ergebnisse aktualisieren sich live.">
-          {polls.length === 0 ? <EmptyState title="Noch keine Umfragen" description="Erstelle rechts deine erste Umfrage oder nutze /umfrage in Discord." /> : (
+        <Panel title={t("Umfragen")} description={t("Abstimmung per Button in Discord – Ergebnisse aktualisieren sich live.")}>
+          {polls.length === 0 ? <EmptyState title={t("Noch keine Umfragen")} description={t("Erstelle rechts deine erste Umfrage oder nutze /umfrage in Discord.")} /> : (
             <ul className="space-y-4">
               {polls.map((p) => {
                 const total = p.counts.reduce((a, b) => a + b, 0);
@@ -37,15 +38,15 @@ export function PollsEditor({ initial, polls, channels, roles }: { initial: Modu
                       <div>
                         <div className="font-medium">{p.question}</div>
                         <div className="mt-0.5 flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
-                          <Pill tone={ended ? "neutral" : p.published ? "success" : "warning"}>{ended ? "beendet" : p.published ? "läuft" : "wartet auf Bot"}</Pill>
-                          {p.multiple && <Pill>Mehrfachauswahl</Pill>}
-                          {p.voters} Teilnehmende · von {p.createdByTag} · {fmtRelative(new Date(p.createdAt))}
-                          {!ended && p.endsAt && <> · endet {fmtRelative(new Date(p.endsAt))}</>}
+                          <Pill tone={ended ? "neutral" : p.published ? "success" : "warning"}>{ended ? "beendet" : p.published ? t("läuft") : t("wartet auf Bot")}</Pill>
+                          {p.multiple && <Pill>{t("Mehrfachauswahl")}</Pill>}
+                          {p.voters} {t("Teilnehmende · von")} {p.createdByTag} · {fmtRelative(new Date(p.createdAt))}
+                          {!ended && p.endsAt && <> {t("· endet")} {fmtRelative(new Date(p.endsAt))}</>}
                         </div>
                       </div>
                       <div className="flex gap-1">
-                        {!ended && <Button size="sm" variant="secondary" disabled={pending} onClick={() => run(() => closePoll({ id: p.id }))}><Square /> Beenden</Button>}
-                        <ConfirmButton title="Umfrage löschen?" description="Auch die Nachricht in Discord wird gelöscht." variant="ghost" size="icon-sm" pending={pending} onConfirm={() => run(() => deletePoll({ id: p.id }))}><Trash2 /></ConfirmButton>
+                        {!ended && <Button size="sm" variant="secondary" disabled={pending} onClick={() => run(() => closePoll({ id: p.id }))}><Square /> {t("Beenden")}</Button>}
+                        <ConfirmButton title={t("Umfrage löschen?")} description={t("Auch die Nachricht in Discord wird gelöscht.")} variant="ghost" size="icon-sm" pending={pending} onConfirm={() => run(() => deletePoll({ id: p.id }))}><Trash2 /></ConfirmButton>
                       </div>
                     </div>
                     <div className="mt-3 space-y-2">
@@ -65,36 +66,36 @@ export function PollsEditor({ initial, polls, channels, roles }: { initial: Modu
             </ul>
           )}
         </Panel>
-        <Panel title="Einstellungen">
+        <Panel title={t("Einstellungen")}>
           <div className="grid gap-4 lg:grid-cols-2">
-            <FormRow label="Standardkanal"><ChannelSelect value={cfg.defaultChannelId} onChange={(v) => set({ defaultChannelId: v })} channels={channels} /></FormRow>
-            <FormRow label="Wer darf /umfrage in Discord nutzen?" hint="Zusätzlich alle mit dem Recht Bot-Einstellungen"><RoleMulti value={cfg.managerRoleIds} onChange={(v) => set({ managerRoleIds: v })} roles={roles} /></FormRow>
+            <FormRow label={t("Standardkanal")}><ChannelSelect value={cfg.defaultChannelId} onChange={(v) => set({ defaultChannelId: v })} channels={channels} /></FormRow>
+            <FormRow label={t("Wer darf /umfrage in Discord nutzen?")} hint={t("Zusätzlich alle mit dem Recht Bot-Einstellungen")}><RoleMulti value={cfg.managerRoleIds} onChange={(v) => set({ managerRoleIds: v })} roles={roles} /></FormRow>
           </div>
           <div className="mt-4"><SaveBar onSave={save} pending={savePending} dirty={dirty} onPublish={publish} publishing={publishing} hint={publishHint} /></div>
         </Panel>
       </div>
 
       <div className="xl:sticky xl:top-20 xl:self-start">
-        <Panel title="Neue Umfrage">
+        <Panel title={t("Neue Umfrage")}>
           <div className="space-y-4">
-            <FormRow label="Frage"><Input value={form.question} onChange={(e) => setForm({ ...form, question: e.target.value })} maxLength={250} placeholder="Welches Mod-Projekt als Nächstes?" /></FormRow>
+            <FormRow label={t("Frage")}><Input value={form.question} onChange={(e) => setForm({ ...form, question: e.target.value })} maxLength={250} placeholder={t("Welches Mod-Projekt als Nächstes?")} /></FormRow>
             <div className="space-y-2">
-              <div className="text-sm font-medium">Antworten</div>
+              <div className="text-sm font-medium">{t("Antworten")}</div>
               {form.options.map((o, i) => (
                 <div key={i} className="flex gap-2">
-                  <Input value={o} onChange={(e) => setForm({ ...form, options: form.options.map((x, j) => (j === i ? e.target.value : x)) })} maxLength={80} placeholder={`Antwort ${i + 1}`} />
-                  {form.options.length > 2 && <Button size="icon" variant="ghost" aria-label="Entfernen" onClick={() => setForm({ ...form, options: form.options.filter((_, j) => j !== i) })}><X /></Button>}
+                  <Input value={o} onChange={(e) => setForm({ ...form, options: form.options.map((x, j) => (j === i ? e.target.value : x)) })} maxLength={80} placeholder={t("Antwort {0}", i + 1)} />
+                  {form.options.length > 2 && <Button size="icon" variant="ghost" aria-label={t("Entfernen")} onClick={() => setForm({ ...form, options: form.options.filter((_, j) => j !== i) })}><X /></Button>}
                 </div>
               ))}
-              {form.options.length < 10 && <Button size="sm" variant="ghost" onClick={() => setForm({ ...form, options: [...form.options, ""] })}><Plus /> Antwort</Button>}
+              {form.options.length < 10 && <Button size="sm" variant="ghost" onClick={() => setForm({ ...form, options: [...form.options, ""] })}><Plus /> {t("Antwort")}</Button>}
             </div>
-            <FormRow label="Kanal"><ChannelSelect value={form.channelId} onChange={(v) => setForm({ ...form, channelId: v })} channels={channels} /></FormRow>
-            <NumberField label="Laufzeit" value={form.durationH} onChange={(v) => setForm({ ...form, durationH: v })} min={0} max={720} suffix="Std." hint="0 = bis manuell beendet" />
-            <ToggleRow label="Mehrfachauswahl erlauben" checked={form.multiple} onChange={(v) => setForm({ ...form, multiple: v })} />
+            <FormRow label={t("Kanal")}><ChannelSelect value={form.channelId} onChange={(v) => setForm({ ...form, channelId: v })} channels={channels} /></FormRow>
+            <NumberField label={t("Laufzeit")} value={form.durationH} onChange={(v) => setForm({ ...form, durationH: v })} min={0} max={720} suffix={t("Std.")} hint={t("0 = bis manuell beendet")} />
+            <ToggleRow label={t("Mehrfachauswahl erlauben")} checked={form.multiple} onChange={(v) => setForm({ ...form, multiple: v })} />
             <Button className="w-full" disabled={pending || !form.channelId} onClick={() => run(
               () => createPoll({ ...form, channelId: form.channelId ?? "", options: form.options.map((o) => o.trim()).filter(Boolean) }),
               { onSuccess: () => setForm({ ...form, question: "", options: ["", ""] }) },
-            )}>Umfrage posten</Button>
+            )}>{t("Umfrage posten")}</Button>
           </div>
         </Panel>
       </div>

@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { t } from "@/lib/i18n";
 import { notFound } from "next/navigation";
 import { requireUser } from "@/lib/auth/dal";
 import { isPlatformAdmin } from "@/lib/server/features";
@@ -6,7 +7,7 @@ import { loadStoredSocialApps, socialApp, socialRedirectUri, SOCIAL_APP_KEYS } f
 import { PageHeader } from "@/components/common/page";
 import { SocialAppsAdmin, type AppState } from "./social-client";
 
-export const metadata: Metadata = { title: "Social-Media-Zugänge" };
+export const metadata: Metadata = { get title() { return t("Social-Media-Zugänge"); } };
 export const dynamic = "force-dynamic";
 
 export default async function SocialAppsPage() {
@@ -27,9 +28,9 @@ export default async function SocialAppsPage() {
   return (
     <>
       <PageHeader
-        kicker="QwickDesk-Team"
-        title="Social-Media-Zugänge"
-        description="Einmal hinterlegt, nutzen alle Server diese Zugänge. Server-Besitzer geben danach nur noch den Kanalnamen ein (Twitch) oder klicken auf „Verbinden“ (Instagram, TikTok)."
+        kicker={t("QwickDesk-Team")}
+        title={t("Social-Media-Zugänge")}
+        description={t("Einmal hinterlegt, nutzen alle Server diese Zugänge. Server-Besitzer geben danach nur noch den Kanalnamen ein (Twitch) oder klicken auf „Verbinden“ (Instagram, TikTok).")}
       />
       <SocialAppsAdmin apps={apps} />
     </>

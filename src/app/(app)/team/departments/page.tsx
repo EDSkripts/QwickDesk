@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { t } from "@/lib/i18n";
 import Link from "next/link";
 import { Building2 } from "lucide-react";
 import { hasPerm, requirePermission } from "@/lib/auth/dal";
@@ -8,7 +9,7 @@ import { UserAvatar } from "@/components/common/user-avatar";
 import { displayName } from "@/lib/format";
 import { DepartmentDialog, DepartmentDelete } from "./department-client";
 
-export const metadata: Metadata = { title: "Abteilungen" };
+export const metadata: Metadata = { get title() { return t("Abteilungen"); } };
 
 export default async function DepartmentsPage() {
   const user = await requirePermission("team.view");
@@ -28,9 +29,9 @@ export default async function DepartmentsPage() {
 
   return (
     <>
-      <PageHeader kicker="Team" title="Abteilungen" description="Struktur des Teams mit Leitung und Mitgliedern." actions={canManage && <DepartmentDialog leads={leadOptions} />} />
+      <PageHeader kicker="Team" title={t("Abteilungen")} description={t("Struktur des Teams mit Leitung und Mitgliedern.")} actions={canManage && <DepartmentDialog leads={leadOptions} />} />
       {departments.length === 0 ? (
-        <div className="nx-card"><EmptyState icon={Building2} title="Noch keine Abteilungen" description="Lege Abteilungen an, um dein Team zu strukturieren." /></div>
+        <div className="nx-card"><EmptyState icon={Building2} title={t("Noch keine Abteilungen")} description={t("Lege Abteilungen an, um dein Team zu strukturieren.")} /></div>
       ) : (
         <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
           {departments.map((d) => (
@@ -39,7 +40,7 @@ export default async function DepartmentsPage() {
                 <span className="mt-1 size-3 rounded-full" style={{ background: d.color }} />
                 <div className="min-w-0 flex-1">
                   <h2 className="font-medium">{d.name}</h2>
-                  <p className="mt-0.5 line-clamp-2 text-sm text-muted-foreground">{d.description || "Keine Beschreibung"}</p>
+                  <p className="mt-0.5 line-clamp-2 text-sm text-muted-foreground">{d.description || t("Keine Beschreibung")}</p>
                 </div>
                 {canManage && (
                   <div className="flex gap-1">
@@ -55,12 +56,12 @@ export default async function DepartmentsPage() {
                       <UserAvatar userId={m.user.id} name={displayName(m.user)} hasAvatar={!!m.user.avatarPath} className="size-7 ring-2 ring-card" />
                     </Link>
                   ))}
-                  {d.members.length === 0 && <span className="text-xs text-muted-foreground">Keine Mitglieder</span>}
+                  {d.members.length === 0 && <span className="text-xs text-muted-foreground">{t("Keine Mitglieder")}</span>}
                 </div>
-                <span className="text-xs text-muted-foreground">{d._count.members} Mitglieder</span>
+                <span className="text-xs text-muted-foreground">{d._count.members} {t("Mitglieder")}</span>
               </div>
               <div className="mt-3 flex flex-wrap items-center gap-x-2 gap-y-1.5 text-xs text-muted-foreground">
-                {d.leads.length > 1 ? "Leitungen:" : "Leitung:"}
+                {d.leads.length > 1 ? t("Leitungen:") : t("Leitung:")}
                 {d.leads.length === 0 && <span className="text-foreground/90">—</span>}
                 {d.leads.map((l) => (
                   <span key={l.id} className="inline-flex items-center gap-1.5 text-foreground/90">

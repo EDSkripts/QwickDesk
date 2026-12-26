@@ -1,4 +1,5 @@
 import "server-only";
+import { t } from "@/lib/i18n";
 import { createHash, randomBytes } from "node:crypto";
 import { createReadStream } from "node:fs";
 import { appendFile, mkdir, open, readFile, rename, rm, stat, writeFile } from "node:fs/promises";
@@ -44,21 +45,21 @@ export function newUploadId() {
   return randomBytes(12).toString("hex");
 }
 const tmpFile = (uploadId: string) => {
-  if (!/^[a-f0-9]{24}$/.test(uploadId)) throw new AppUploadError("Ungültige Upload-ID");
+  if (!/^[a-f0-9]{24}$/.test(uploadId)) throw new AppUploadError(t("Ungültige Upload-ID"));
   return path.join(TMP, uploadId);
 };
 
 /** Hängt einen Teil an. Teile müssen in Reihenfolge kommen (index = bisherige Größe / CHUNK_BYTES). */
 export async function appendChunk(uploadId: string, index: number, data: Uint8Array) {
-  if (data.byteLength > CHUNK_BYTES) throw new AppUploadError("Teil zu groß");
+  if (data.byteLength > CHUNK_BYTES) throw new AppUploadError(t("Teil zu groß"));
   await mkdir(TMP, { recursive: true });
   const file = tmpFile(uploadId);
   const size = index === 0 ? 0 : await stat(file).then((s) => s.size).catch(() => -1);
   if (index === 0) await rm(file, { force: true });
-  else if (size !== index * CHUNK_BYTES) throw new AppUploadError("Upload-Teile in falscher Reihenfolge – bitte neu starten");
+  else if (size !== index * CHUNK_BYTES) throw new AppUploadError(t("Upload-Teile in falscher Reihenfolge – bitte neu starten"));
   if (size + data.byteLength > MAX_APP_BYTES) {
     await rm(file, { force: true });
-    throw new AppUploadError(`Datei größer als ${Math.round(MAX_APP_BYTES / 1024 / 1024)} MB`);
+    throw new AppUploadError(t("Datei größer als {0} MB", Math.round(MAX_APP_BYTES / 1024 / 1024)));
   }
   await appendFile(file, data);
 }
@@ -84,7 +85,7 @@ async function verifyContent(platform: AppPlatform, file: string) {
     linux: () => head[0] === 0x7f && head.subarray(1, 4).toString() === "ELF",
     macos: async () => (await readHead(file, 512, true)).subarray(0, 4).toString() === "koly", // UDIF-Trailer
   }[platform];
-  if (!(await ok())) throw new AppUploadError(`Die Datei ist kein gültiges ${APP_PLATFORMS[platform].fileLabel}.`);
+  if (!(await ok())) throw new AppUploadError(t("Die Datei ist kein gültiges {0}.", APP_PLATFORMS[platform].fileLabel));
 }
 
 /** Schließt einen Upload ab: Typ prüfen, Prüfsumme bilden, alte Version ersetzen. */
@@ -93,7 +94,7 @@ export async function finishUpload(opts: { uploadId: string; platform: AppPlatfo
   const src = tmpFile(opts.uploadId);
   try {
     const ext = path.extname(opts.filename).toLowerCase();
-    if (ext !== def.ext.toLowerCase()) throw new AppUploadError(`Erwartet wird eine ${def.ext}-Datei.`);
+    if (ext !== def.ext.toLowerCase()) throw new AppUploadError(t("Erwartet wird eine {0}-Datei.", def.ext));
     await verifyContent(opts.platform, src);
 
     const hash = createHash("sha256");

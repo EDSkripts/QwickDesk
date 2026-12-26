@@ -1,4 +1,5 @@
 import "server-only";
+import { t } from "@/lib/i18n";
 import { createHmac } from "node:crypto";
 import { safeEqual } from "./crypto";
 
@@ -14,7 +15,7 @@ export const INSTALL_TOKEN_TTL_S = 30 * 60;
 
 function key() {
   const raw = process.env.APP_ENCRYPTION_KEY;
-  if (!raw) throw new Error("APP_ENCRYPTION_KEY ist nicht gesetzt");
+  if (!raw) throw new Error(t("APP_ENCRYPTION_KEY ist nicht gesetzt"));
   // eigener, abgeleiteter Schlüssel – nicht derselbe wie für die Secret-Verschlüsselung
   return createHmac("sha256", Buffer.from(raw, "base64")).update("nexora:install-token:v1").digest();
 }

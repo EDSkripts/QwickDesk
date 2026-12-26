@@ -1,4 +1,5 @@
 import type { Prisma, Severity, Source } from "@/generated/prisma/client";
+import { t } from "@/lib/i18n";
 import { db, type DbClient } from "./db";
 import { getSetting, type ReportCategory } from "./settings";
 
@@ -120,7 +121,7 @@ export async function recordEvent(input: EventInput, client: DbClient = db) {
       source: input.source,
       summary: scrubSensitive(input.summary),
       fields,
-      result: input.result ?? "Erfolgreich",
+      result: input.result ?? t("Erfolgreich"),
       ...(shouldReport ? { webhook: { create: {} } } : {}),
     },
   });
@@ -140,7 +141,7 @@ export async function recordError(module: string, error: unknown, context?: stri
       source: "SYSTEM",
       severity: "ERROR",
       summary: context ? `${context}: ${message}` : message,
-      result: "Fehlgeschlagen",
+      result: t("Fehlgeschlagen"),
     });
   } catch (inner) {
     console.error("[events] Fehler konnte nicht protokolliert werden", inner);

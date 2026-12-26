@@ -2,6 +2,7 @@ import {
   ActionRowBuilder, ButtonBuilder, ButtonStyle, EmbedBuilder, MessageFlags, StringSelectMenuBuilder,
   type ButtonInteraction, type GuildMember, type MessageReaction, type PartialMessageReaction, type PartialUser, type StringSelectMenuInteraction, type User,
 } from "discord.js";
+import { t } from "@/lib/i18n";
 import { db } from "@/lib/server/db";
 import { recordError } from "@/lib/server/events";
 import { getGuild } from "../context";
@@ -14,7 +15,7 @@ const entriesOf = (p: { entries: unknown }) => (p.entries as Entry[]) ?? [];
 function buildMessage(p: { id: string; mode: string; title: string; description: string; color: string; exclusive: boolean; entries: unknown }) {
   const entries = entriesOf(p);
   const embed = new EmbedBuilder().setColor(hex(p.color)).setTitle(p.title).setDescription(p.description || null);
-  if (p.mode === "REACTIONS") embed.addFields({ name: "Rollen", value: entries.map((e) => `${e.emoji} → <@&${e.roleId}>`).join("\n").slice(0, 1024) });
+  if (p.mode === "REACTIONS") embed.addFields({ name: t("Rollen"), value: entries.map((e) => `${e.emoji} → <@&${e.roleId}>`).join("\n").slice(0, 1024) });
   const components: ActionRowBuilder<ButtonBuilder | StringSelectMenuBuilder>[] = [];
   if (p.mode === "BUTTONS") {
     for (let i = 0; i < entries.length; i += 5) {
@@ -27,7 +28,7 @@ function buildMessage(p: { id: string; mode: string; title: string; description:
     }
   }
   if (p.mode === "SELECT") {
-    const menu = new StringSelectMenuBuilder().setCustomId(`rr:sel:${p.id}`).setPlaceholder("Rollen auswählen …")
+    const menu = new StringSelectMenuBuilder().setCustomId(`rr:sel:${p.id}`).setPlaceholder(t("Rollen auswählen …"))
       .setMinValues(0).setMaxValues(p.exclusive ? 1 : entries.length)
       .addOptions(entries.map((e) => ({ label: e.label.slice(0, 100), value: e.roleId, description: e.description || undefined, emoji: emojiOf(e.emoji) })));
     components.push(new ActionRowBuilder<StringSelectMenuBuilder>().addComponents(menu));
@@ -37,9 +38,9 @@ function buildMessage(p: { id: string; mode: string; title: string; description:
 
 export async function publish(panelId: string) {
   const p = await db.reactionRolePanel.findUnique({ where: { id: panelId } });
-  if (!p) return "Panel gelöscht";
+  if (!p) return t("Panel gelöscht");
   const ch = await textChannel(p.channelId);
-  if (!ch) throw new Error("Kanal für Reaktionsrollen nicht gefunden oder kein Textkanal");
+  if (!ch) throw new Error(t("Kanal für Reaktionsrollen nicht gefunden oder kein Textkanal"));
   const payload = buildMessage(p);
   let msg = p.messageId ? await ch.messages.fetch(p.messageId).catch(() => null) : null;
   if (msg) await msg.edit(payload);
@@ -49,7 +50,7 @@ export async function publish(panelId: string) {
     for (const e of entriesOf(p)) await msg.react(e.emoji.trim()).catch((err) => recordError("bot", err, `Reaktion ${e.emoji} hinzufügen`));
   }
   await db.reactionRolePanel.update({ where: { id: p.id }, data: { messageId: msg.id } });
-  return "veröffentlicht";
+  return t("veröffentlicht");
 }
 
 async function apply(member: GuildMember, panel: { exclusive: boolean; entries: unknown }, wanted: string[], toggled?: string) {
@@ -63,26 +64,26 @@ async function apply(member: GuildMember, panel: { exclusive: boolean; entries: 
     add = wanted.filter((id) => ids.includes(id) && !has(id));
     remove = ids.filter((id) => !wanted.includes(id) && has(id));
   }
-  if (add.length) await member.roles.add(add, "Reaktionsrollen");
-  if (remove.length) await member.roles.remove(remove, "Reaktionsrollen");
+  if (add.length) await member.roles.add(add, t("Reaktionsrollen"));
+  if (remove.length) await member.roles.remove(remove, t("Reaktionsrollen"));
   return { add, remove };
 }
 
 const summary = ({ add, remove }: { add: string[]; remove: string[] }) =>
-  [add.length ? `✅ Erhalten: ${add.map((r) => `<@&${r}>`).join(", ")}` : "", remove.length ? `➖ Entfernt: ${remove.map((r) => `<@&${r}>`).join(", ")}` : ""].filter(Boolean).join("\n") || "Keine Änderung.";
+  [add.length ? t("✅ Erhalten: {0}", add.map((r) => `<@&${r}>`).join(", ")) : "", remove.length ? t("➖ Entfernt: {0}", remove.map((r) => `<@&${r}>`).join(", ")) : ""].filter(Boolean).join("\n") || t("Keine Änderung.");
 
 export async function onButton(i: ButtonInteraction, panelId: string, roleId: string) {
-  if (!enabled("reactionRoles")) return i.reply({ content: "Reaktionsrollen sind derzeit deaktiviert.", flags: MessageFlags.Ephemeral });
+  if (!enabled("reactionRoles")) return i.reply({ content: t("Reaktionsrollen sind derzeit deaktiviert."), flags: MessageFlags.Ephemeral });
   const p = await db.reactionRolePanel.findUnique({ where: { id: panelId } });
-  if (!p || !i.inCachedGuild()) return i.reply({ content: "Dieses Panel existiert nicht mehr.", flags: MessageFlags.Ephemeral });
+  if (!p || !i.inCachedGuild()) return i.reply({ content: t("Dieses Panel existiert nicht mehr."), flags: MessageFlags.Ephemeral });
   const r = await apply(i.member, p, [], roleId);
   return i.reply({ content: summary(r), flags: MessageFlags.Ephemeral, allowedMentions: { parse: [] } });
 }
 
 export async function onSelect(i: StringSelectMenuInteraction, panelId: string) {
-  if (!enabled("reactionRoles")) return i.reply({ content: "Reaktionsrollen sind derzeit deaktiviert.", flags: MessageFlags.Ephemeral });
+  if (!enabled("reactionRoles")) return i.reply({ content: t("Reaktionsrollen sind derzeit deaktiviert."), flags: MessageFlags.Ephemeral });
   const p = await db.reactionRolePanel.findUnique({ where: { id: panelId } });
-  if (!p || !i.inCachedGuild()) return i.reply({ content: "Dieses Panel existiert nicht mehr.", flags: MessageFlags.Ephemeral });
+  if (!p || !i.inCachedGuild()) return i.reply({ content: t("Dieses Panel existiert nicht mehr."), flags: MessageFlags.Ephemeral });
   const r = await apply(i.member, p, i.values);
   return i.reply({ content: summary(r), flags: MessageFlags.Ephemeral, allowedMentions: { parse: [] } });
 }
@@ -98,14 +99,14 @@ export async function onReaction(reaction: MessageReaction | PartialMessageReact
   const member = g ? await g.members.fetch(user.id).catch(() => null) : null;
   if (!member) return;
   if (added) {
-    await member.roles.add(entry.roleId, "Reaktionsrollen");
+    await member.roles.add(entry.roleId, t("Reaktionsrollen"));
     if (p.exclusive) {
       const others = entriesOf(p).filter((e) => e.roleId !== entry.roleId);
-      await member.roles.remove(others.map((e) => e.roleId).filter((id) => member.roles.cache.has(id)), "Reaktionsrollen").catch(() => undefined);
+      await member.roles.remove(others.map((e) => e.roleId).filter((id) => member.roles.cache.has(id)), t("Reaktionsrollen")).catch(() => undefined);
       const msg = reaction.message.partial ? await reaction.message.fetch() : reaction.message;
       for (const o of others) await msg.reactions.cache.get(reactionKey(o.emoji))?.users.remove(user.id).catch(() => undefined);
     }
   } else {
-    await member.roles.remove(entry.roleId, "Reaktionsrollen");
+    await member.roles.remove(entry.roleId, t("Reaktionsrollen"));
   }
 }

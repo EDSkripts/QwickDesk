@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { t } from "@/lib/i18n";
 import { parseEscalation } from "@/lib/ticket-escalation";
 import { db } from "@/lib/server/db";
 import { loadGuildCache } from "@/lib/server/discord-cache";
@@ -6,7 +7,7 @@ import { PageHeader } from "@/components/common/page";
 import { TicketPanelEditor } from "./panel-editor";
 import { parseSupportHours } from "@/lib/support-hours";
 
-export const metadata: Metadata = { title: "Ticket-Panel" };
+export const metadata: Metadata = { get title() { return t("Ticket-Panel"); } };
 
 const OPEN = ["OPEN", "IN_PROGRESS", "WAITING"] as const;
 
@@ -19,9 +20,9 @@ export default async function TicketPanelPage() {
   ]);
   return (
     <>
-      <PageHeader kicker="Bot-Einstellungen" title="Ticket-Panel" description="Die Nachricht, über die User in Discord Tickets eröffnen – mit Kategorien, Hinweisen, Live-Auslastung und Banner." />
+      <PageHeader kicker={t("Bot-Einstellungen")} title={t("Ticket-Panel")} description={t("Die Nachricht, über die User in Discord Tickets eröffnen – mit Kategorien, Hinweisen, Live-Auslastung und Banner.")} />
       <TicketPanelEditor
-        serverName={guild?.name ?? "Mein Server"}
+        serverName={guild?.name ?? t("Mein Server")}
         published={!!s?.panelMessageId}
         panelUpdatedAt={s?.panelUpdatedAt?.toISOString() ?? null}
         panel={{

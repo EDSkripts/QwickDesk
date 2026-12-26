@@ -1,4 +1,5 @@
 import { ChannelType, PermissionFlagsBits, type VoiceState } from "discord.js";
+import { t as tt } from "@/lib/i18n";
 import { db } from "@/lib/server/db";
 import { fillTemplate } from "@/lib/bot/modules";
 import { recordError } from "@/lib/server/events";
@@ -27,11 +28,11 @@ export async function onVoiceState(oldS: VoiceState, newS: VoiceState) {
       permissionOverwrites: hub.ownerCanManage
         ? [{ id: m.id, allow: [PermissionFlagsBits.ManageChannels, PermissionFlagsBits.MoveMembers, PermissionFlagsBits.Connect] }]
         : [],
-      reason: `Temporärer Kanal für ${m.user.username}`,
+      reason: tt("Temporärer Kanal für {0}", m.user.username),
     });
     await db.tempChannel.create({ data: { channelId: ch.id, ownerId: m.id, hubId: hub.id } });
     await m.voice.setChannel(ch).catch(async () => {
-      await ch.delete("Mitglied hat den Hub verlassen").catch(() => undefined);
+      await ch.delete(tt("Mitglied hat den Hub verlassen")).catch(() => undefined);
       await db.tempChannel.delete({ where: { channelId: ch.id } }).catch(() => undefined);
     });
   } finally {
@@ -45,7 +46,7 @@ async function cleanup(channelId: string) {
   const g = await getGuild();
   const ch = g?.channels.cache.get(channelId);
   if (ch && ch.isVoiceBased() && ch.members.size > 0) return;
-  if (ch) await ch.delete("Temporärer Kanal leer").catch(() => undefined);
+  if (ch) await ch.delete(tt("Temporärer Kanal leer")).catch(() => undefined);
   await db.tempChannel.delete({ where: { channelId } }).catch(() => undefined);
 }
 

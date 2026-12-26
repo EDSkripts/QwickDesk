@@ -1,4 +1,5 @@
 import { existsSync } from "node:fs";
+import { t as tt } from "@/lib/i18n";
 import { mainDb } from "@/lib/server/db";
 import { recordEvent, SYSTEM_ACTOR } from "@/lib/server/events";
 import {
@@ -31,19 +32,19 @@ async function timed<T>(fn: () => Promise<T>) {
 async function checkHttp(url: string, slowMs: number, external = false): Promise<Check> {
   try {
     const { value: res, ms } = await timed(() => fetch(url, { signal: AbortSignal.timeout(10_000), cache: "no-store" }));
-    if (!res.ok) return { state: external ? "degraded" : "down", message: `Antwort ${res.status}`, latencyMs: ms };
-    return { state: ms > slowMs ? "degraded" : "ok", message: ms > slowMs ? "Antwortet langsam" : null, latencyMs: ms };
+    if (!res.ok) return { state: external ? "degraded" : "down", message: tt("Antwort {0}", res.status), latencyMs: ms };
+    return { state: ms > slowMs ? "degraded" : "ok", message: ms > slowMs ? tt("Antwortet langsam") : null, latencyMs: ms };
   } catch {
-    return { state: external ? "degraded" : "down", message: "Nicht erreichbar" };
+    return { state: external ? "degraded" : "down", message: tt("Nicht erreichbar") };
   }
 }
 
 async function checkDatabase(): Promise<Check> {
   try {
     const { ms } = await timed(() => mainDb.$queryRaw`SELECT 1`);
-    return { state: ms > 1_000 ? "degraded" : "ok", message: ms > 1_000 ? "Antwortet langsam" : null, latencyMs: ms };
+    return { state: ms > 1_000 ? "degraded" : "ok", message: ms > 1_000 ? tt("Antwortet langsam") : null, latencyMs: ms };
   } catch {
-    return { state: "down", message: "Nicht erreichbar" };
+    return { state: "down", message: tt("Nicht erreichbar") };
   }
 }
 
@@ -52,9 +53,9 @@ async function checkBot(id: "music", now: Date): Promise<Check> {
   const s = await mainDb.botStatus.findUnique({ where: { id } });
   if (!s) return null;
   const fresh = !!s.lastHeartbeat && now.getTime() - s.lastHeartbeat.getTime() < HEARTBEAT_MAX_MS;
-  if (!fresh) return { state: "down", message: s.lastError ? "Offline" : "Keine Rückmeldung" };
+  if (!fresh) return { state: "down", message: s.lastError ? "Offline" : tt("Keine Rückmeldung") };
   if (!s.online) return { state: "down", message: "Offline" };
-  return { state: s.ping && s.ping > 1_000 ? "degraded" : "ok", message: s.ping && s.ping > 1_000 ? "Hohe Verzögerung zu Discord" : null, latencyMs: s.ping ?? null };
+  return { state: s.ping && s.ping > 1_000 ? "degraded" : "ok", message: s.ping && s.ping > 1_000 ? tt("Hohe Verzögerung zu Discord") : null, latencyMs: s.ping ?? null };
 }
 
 /** Herzschlag in den Einstellungen (Worker/Server-Dienst). Ohne Eintrag ist der Dienst hier nicht im Einsatz. */
@@ -62,7 +63,7 @@ async function checkHeartbeat(key: string, now: Date): Promise<Check> {
   const row = await mainDb.setting.findUnique({ where: { key } });
   const hb = (row?.value as { heartbeat?: string } | null)?.heartbeat;
   if (!hb) return null;
-  return now.getTime() - new Date(hb).getTime() < HEARTBEAT_MAX_MS ? { state: "ok" } : { state: "down", message: "Keine Rückmeldung" };
+  return now.getTime() - new Date(hb).getTime() < HEARTBEAT_MAX_MS ? { state: "ok" } : { state: "down", message: tt("Keine Rückmeldung") };
 }
 
 async function runChecks(now: Date): Promise<Partial<Record<ServiceKey, Check>>> {
@@ -115,12 +116,12 @@ async function openAutoIncident(key: ServiceKey, message: string | null, now: Da
   const label = serviceLabel(key);
   await mainDb.statusIncident.create({
     data: {
-      title: `${label}: Störung`, impact: key === "web" || key === "database" ? "MAJOR" : "MINOR",
+      title: tt("{0}: Störung", label), impact: key === "web" || key === "database" ? "MAJOR" : "MINOR",
       phase: "INVESTIGATING", services: [key], auto: true, startedAt: now,
-      updates: { create: { phase: "INVESTIGATING", message: `Unsere Überwachung meldet, dass „${label}“ seit einigen Minuten nicht richtig funktioniert${message ? ` (${message})` : ""}. Wir prüfen das.`, createdAt: now } },
+      updates: { create: { phase: "INVESTIGATING", message: tt("Unsere Überwachung meldet, dass „{0}“ seit einigen Minuten nicht richtig funktioniert{1}. Wir prüfen das.", label, message ? ` (${message})` : ""), createdAt: now } },
     },
   });
-  await recordEvent({ type: "status_incident", category: "system", module: "Statusseite", actor: SYSTEM_ACTOR, source: "SYSTEM", severity: "ERROR", summary: `Störung erkannt: ${label}${message ? ` – ${message}` : ""}` }, mainDb).catch(() => undefined);
+  await recordEvent({ type: "status_incident", category: "system", module: "Statusseite", actor: SYSTEM_ACTOR, source: "SYSTEM", severity: "ERROR", summary: tt("Störung erkannt: {0}{1}", label, message ? ` – ${message}` : "") }, mainDb).catch(() => undefined);
 }
 
 async function closeAutoIncidents(key: ServiceKey, now: Date) {
@@ -129,9 +130,9 @@ async function closeAutoIncidents(key: ServiceKey, now: Date) {
   for (const i of open.filter((x) => (x.services as string[]).includes(key))) {
     await mainDb.statusIncident.update({
       where: { id: i.id },
-      data: { phase: "RESOLVED", resolvedAt: now, updates: { create: { phase: "RESOLVED", message: `„${label}“ funktioniert wieder normal.`, createdAt: now } } },
+      data: { phase: "RESOLVED", resolvedAt: now, updates: { create: { phase: "RESOLVED", message: tt("„{0}“ funktioniert wieder normal.", label), createdAt: now } } },
     });
-    await recordEvent({ type: "status_incident", category: "system", module: "Statusseite", actor: SYSTEM_ACTOR, source: "SYSTEM", severity: "SUCCESS", summary: `Störung behoben: ${label}` }, mainDb).catch(() => undefined);
+    await recordEvent({ type: "status_incident", category: "system", module: "Statusseite", actor: SYSTEM_ACTOR, source: "SYSTEM", severity: "SUCCESS", summary: tt("Störung behoben: {0}", label) }, mainDb).catch(() => undefined);
   }
 }
 

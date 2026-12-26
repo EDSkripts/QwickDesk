@@ -1,6 +1,7 @@
 "use server";
 
 import { cookies } from "next/headers";
+import { t } from "@/lib/i18n";
 import { z } from "zod";
 import { ActionError, secureAction } from "@/lib/auth/action";
 import { actorOf } from "@/lib/auth/dal";
@@ -23,13 +24,13 @@ async function discordBot<T>(token: string, path: string, init?: RequestInit): P
       signal: AbortSignal.timeout(10_000),
     });
   } catch {
-    throw new ActionError("Discord ist gerade nicht erreichbar. Bitte in einer Minute erneut versuchen.");
+    throw new ActionError(t("Discord ist gerade nicht erreichbar. Bitte in einer Minute erneut versuchen."));
   }
-  if (res.status === 401) throw new ActionError("Discord lehnt den Token ab – bitte im Developer Portal einen neuen Token erzeugen.");
-  if (res.status === 429) throw new ActionError("Discord bremst gerade (zu viele Änderungen). Bitte später erneut versuchen.");
+  if (res.status === 401) throw new ActionError(t("Discord lehnt den Token ab – bitte im Developer Portal einen neuen Token erzeugen."));
+  if (res.status === 429) throw new ActionError(t("Discord bremst gerade (zu viele Änderungen). Bitte später erneut versuchen."));
   if (!res.ok) {
     const body = (await res.json().catch(() => null)) as { message?: string; errors?: unknown } | null;
-    throw new ActionError(`Discord meldet einen Fehler (${res.status})${body?.message ? `: ${body.message}` : ""}.`);
+    throw new ActionError(t("Discord meldet einen Fehler ({0}){1}.", res.status, body?.message ? `: ${body.message}` : ""));
   }
   return (await res.json()) as T;
 }
@@ -37,12 +38,12 @@ async function discordBot<T>(token: string, path: string, init?: RequestInit): P
 /** „Eigener Bot“ ist noch in Arbeit: nur für Server, die das QwickDesk-Team freigeschaltet hat (oder für das Team selbst zum Testen). */
 async function requireCustomBotAccess(userId: string, guildId: string) {
   if ((await hasGuildFeature(guildId, "customBot")) || (await isPlatformAdmin(userId))) return;
-  throw new ActionError("„Eigener Bot“ ist für diesen Server noch nicht freigeschaltet.");
+  throw new ActionError(t("„Eigener Bot“ ist für diesen Server noch nicht freigeschaltet."));
 }
 
 async function requireManaged(userId: string, guildId: string) {
   const g = await managedGuild(userId, guildId);
-  if (!g) throw new ActionError("Du darfst diesen Server nicht verwalten (laut deiner letzten Discord-Anmeldung).");
+  if (!g) throw new ActionError(t("Du darfst diesen Server nicht verwalten (laut deiner letzten Discord-Anmeldung)."));
   return g;
 }
 
@@ -50,30 +51,30 @@ async function requireManaged(userId: string, guildId: string) {
 export const saveCustomBot = secureAction(null, z.object({ guildId: guildIdSchema, token: z.string().trim().min(1).max(200) }), async ({ guildId, token }, user) => {
   await requireCustomBotAccess(user.id, guildId);
   await requireManaged(user.id, guildId);
-  if (!TOKEN_RE.test(token)) throw new ActionError("Das sieht nicht nach einem gültigen Bot-Token aus.");
+  if (!TOKEN_RE.test(token)) throw new ActionError(t("Das sieht nicht nach einem gültigen Bot-Token aus."));
 
   const me = await discordBot<{ id: string; username: string; avatar: string | null; bot?: boolean }>(token, "/users/@me");
-  if (!me.bot) throw new ActionError("Das ist kein Bot-Konto.");
+  if (!me.bot) throw new ActionError(t("Das ist kein Bot-Konto."));
   const app = await discordBot<{ id: string }>(token, "/oauth2/applications/@me");
 
   // Nicht den Haupt-Bot oder einen Bot eines anderen Servers verwenden
   const main = await db.discordSettings.findUnique({ where: { id: "default" }, select: { botTokenEnc: true, musicBotTokenEnc: true } });
   for (const enc of [main?.botTokenEnc, main?.musicBotTokenEnc]) {
     if (enc) {
-      try { if (decryptSecret(enc).split(".")[0] === token.split(".")[0]) throw new ActionError("Dieser Bot wird bereits vom System selbst verwendet."); }
+      try { if (decryptSecret(enc).split(".")[0] === token.split(".")[0]) throw new ActionError(t("Dieser Bot wird bereits vom System selbst verwendet.")); }
       catch (e) { if (e instanceof ActionError) throw e; }
     }
   }
   const other = await db.customBot.findFirst({ where: { botUserId: me.id, guildId: { not: guildId } }, select: { guildId: true } });
-  if (other) throw new ActionError("Dieser Bot ist bereits für einen anderen Server hinterlegt.");
+  if (other) throw new ActionError(t("Dieser Bot ist bereits für einen anderen Server hinterlegt."));
 
   const data = { applicationId: app.id, botUserId: me.id, name: me.username, avatarHash: me.avatar, tokenEnc: encryptSecret(token), enabled: true, status: "PENDING", lastError: null };
   await db.customBot.upsert({ where: { guildId }, create: { guildId, createdById: user.id, ...data }, update: data });
   await recordEvent({
     type: "custom_bot_saved", category: "bot", module: "Eigener Bot", actor: actorOf(user), source: "WEB",
-    summary: `Eigener Bot „${me.username}“ für Server ${guildId} hinterlegt`, audit: { action: "update", entityType: "CustomBot", entityId: guildId, newValue: { name: me.username, botUserId: me.id } },
+    summary: t("Eigener Bot „{0}“ für Server {1} hinterlegt", me.username, guildId), audit: { action: "update", entityType: "CustomBot", entityId: guildId, newValue: { name: me.username, botUserId: me.id } },
   });
-  return { ok: true, message: `Bot „${me.username}“ gespeichert.` };
+  return { ok: true, message: t("Bot „{0}“ gespeichert.", me.username) };
 });
 
 const AVATAR_RE = /^data:image\/(png|jpeg|gif|webp);base64,[A-Za-z0-9+/=]+$/;
@@ -90,20 +91,20 @@ export const updateCustomBotProfile = secureAction(
     await requireCustomBotAccess(user.id, guildId);
     await requireManaged(user.id, guildId);
     const bot = await db.customBot.findUnique({ where: { guildId } });
-    if (!bot) throw new ActionError("Für diesen Server ist kein eigener Bot hinterlegt.");
-    if (!username && !avatar) throw new ActionError("Nichts zu ändern.");
+    if (!bot) throw new ActionError(t("Für diesen Server ist kein eigener Bot hinterlegt."));
+    if (!username && !avatar) throw new ActionError(t("Nichts zu ändern."));
     const body: Record<string, string> = {};
     if (username && username !== bot.name) body.username = username;
     if (avatar) body.avatar = avatar;
-    if (!Object.keys(body).length) return { ok: true, message: "Keine Änderung." };
+    if (!Object.keys(body).length) return { ok: true, message: t("Keine Änderung.") };
     const me = await discordBot<{ username: string; avatar: string | null }>(decryptSecret(bot.tokenEnc), "/users/@me", { method: "PATCH", body: JSON.stringify(body) });
     await db.customBot.update({ where: { guildId }, data: { name: me.username, avatarHash: me.avatar } });
     await recordEvent({
       type: "custom_bot_profile", category: "bot", module: "Eigener Bot", actor: actorOf(user), source: "WEB",
-      summary: `Eigener Bot für Server ${guildId}: ${[body.username && "Name", body.avatar && "Logo"].filter(Boolean).join(" und ")} geändert`,
+      summary: t("Eigener Bot für Server {0}: {1} geändert", guildId, [body.username && "Name", body.avatar && "Logo"].filter(Boolean).join(" und ")),
       audit: { action: "update", entityType: "CustomBot", entityId: guildId, newValue: { name: me.username, avatarChanged: !!body.avatar } },
     });
-    return { ok: true, message: "Bei Discord aktualisiert." };
+    return { ok: true, message: t("Bei Discord aktualisiert.") };
   },
 );
 
@@ -113,9 +114,9 @@ export const removeCustomBot = secureAction(null, z.object({ guildId: guildIdSch
   await db.customBot.deleteMany({ where: { guildId } });
   await recordEvent({
     type: "custom_bot_removed", category: "bot", module: "Eigener Bot", actor: actorOf(user), source: "WEB",
-    summary: `Eigener Bot für Server ${guildId} entfernt`, audit: { action: "delete", entityType: "CustomBot", entityId: guildId },
+    summary: t("Eigener Bot für Server {0} entfernt", guildId), audit: { action: "delete", entityType: "CustomBot", entityId: guildId },
   });
-  return { ok: true, message: "Eigener Bot entfernt – der Server nutzt wieder den QwickDesk-Bot." };
+  return { ok: true, message: t("Eigener Bot entfernt – der Server nutzt wieder den QwickDesk-Bot.") };
 });
 
 /**
@@ -129,14 +130,14 @@ export const enterServer = secureAction(null, z.object({ guildId: guildIdSchema 
     db.customBot.findUnique({ where: { guildId }, select: { guildId: true } }),
   ]);
   const botPresent = !!guild && !guild.leftAt;
-  if (!botPresent && !own) throw new ActionError("Lade zuerst den QwickDesk-Bot ein oder hinterlege einen eigenen Bot.");
+  if (!botPresent && !own) throw new ActionError(t("Lade zuerst den QwickDesk-Bot ein oder hinterlege einen eigenen Bot."));
   // Server-Eintrag sicherstellen (bei eigenem Bot ist der QwickDesk-Bot evtl. nicht auf dem Server)
   const row = guild ?? (await db.guild.create({ data: { id: guildId, name: g.name, iconHash: g.iconHash, leftAt: new Date() } }));
   if (!row.tenantReadyAt && !row.tenantRequestedAt) {
     await db.guild.update({ where: { id: guildId }, data: { tenantRequestedAt: new Date(), tenantError: null } });
     await recordEvent({
       type: "tenant_requested", category: "bot", module: "Server", actor: actorOf(user), source: "WEB",
-      summary: `Eigene Datenbank für „${g.name}“ angefordert`, audit: { action: "create", entityType: "Guild", entityId: guildId },
+      summary: t("Eigene Datenbank für „{0}“ angefordert", g.name), audit: { action: "create", entityType: "Guild", entityId: guildId },
     });
   }
   if (!row.tenantReadyAt) return { ok: true, data: { ready: false } };
@@ -154,5 +155,5 @@ export const leaveServer = secureAction(null, z.object({}), async () => {
 export const retryServerSetup = secureAction(null, z.object({ guildId: guildIdSchema }), async ({ guildId }, user) => {
   await requireManaged(user.id, guildId);
   await db.guild.updateMany({ where: { id: guildId, tenantReadyAt: null }, data: { tenantRequestedAt: new Date(), tenantError: null } });
-  return { ok: true, message: "Einrichtung wird erneut versucht." };
+  return { ok: true, message: t("Einrichtung wird erneut versucht.") };
 });

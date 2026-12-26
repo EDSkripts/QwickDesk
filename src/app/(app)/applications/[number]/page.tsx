@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { t } from "@/lib/i18n";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowLeft, CalendarClock, Download, FileText, Paperclip } from "lucide-react";
@@ -11,7 +12,7 @@ import { ApplicationNotes, ApplicationSidebar } from "./application-client";
 
 export async function generateMetadata({ params }: PageArgs<{ number: string }>): Promise<Metadata> {
   const { number } = await params;
-  return { title: `Bewerbung B-${number.padStart(4, "0")}` };
+  return { title: t("Bewerbung B-{0}", number.padStart(4, "0")) };
 }
 
 export default async function ApplicationDetailPage({ params }: PageArgs<{ number: string }>) {
@@ -38,21 +39,21 @@ export default async function ApplicationDetailPage({ params }: PageArgs<{ numbe
   return (
     <>
       <div className="mb-6">
-        <Link href="/applications" className="mb-3 inline-flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground"><ArrowLeft className="size-4" /> Alle Bewerbungen</Link>
+        <Link href="/applications" className="mb-3 inline-flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground"><ArrowLeft className="size-4" /> {t("Alle Bewerbungen")}</Link>
         <div className="flex flex-wrap items-center gap-3">
           <span className="nx-num text-sm text-muted-foreground">{applicationNo(app.number)}</span>
           <h1 className="text-xl font-semibold tracking-tight sm:text-2xl">{app.applicantName}</h1>
           <StatusPill status={app.status} label={LABELS.applicationStatus[app.status]} />
           <Pill>{app.jobPosition.name}</Pill>
-          {app.anonymizedAt && <Pill tone="warning">anonymisiert</Pill>}
+          {app.anonymizedAt && <Pill tone="warning">{t("anonymisiert")}</Pill>}
         </div>
       </div>
 
       <div className="grid gap-5 xl:grid-cols-[minmax(0,1fr)_340px]">
         <div className="min-w-0 space-y-5">
-          <Panel title="Antworten" description={`Eingegangen ${fmtDateTime(app.submittedAt)} über ${LABELS.source[app.source]}`}>
+          <Panel title={t("Antworten")} description={t("Eingegangen {0} über {1}", fmtDateTime(app.submittedAt), LABELS.source[app.source])}>
             {app.answers.length === 0 ? (
-              <p className="text-sm text-muted-foreground">{app.anonymizedAt ? "Antworten wurden aus Datenschutzgründen gelöscht." : "Keine Antworten vorhanden."}</p>
+              <p className="text-sm text-muted-foreground">{app.anonymizedAt ? t("Antworten wurden aus Datenschutzgründen gelöscht.") : t("Keine Antworten vorhanden.")}</p>
             ) : (
               <dl className="space-y-5">
                 {app.answers.map((a) => (
@@ -66,7 +67,7 @@ export default async function ApplicationDetailPage({ params }: PageArgs<{ numbe
           </Panel>
 
           {app.attachments.length > 0 && (
-            <Panel title="Anhänge" description={`${app.attachments.length} ${app.attachments.length === 1 ? "Datei" : "Dateien"} vom Bewerber`}>
+            <Panel title={t("Anhänge")} description={t("{0} {1} vom Bewerber", app.attachments.length, app.attachments.length === 1 ? t("Datei") : t("Dateien"))}>
               <ul className="space-y-4">
                 {app.attachments.map((f) => {
                   const url = `/api/files/${f.id}`;
@@ -78,7 +79,7 @@ export default async function ApplicationDetailPage({ params }: PageArgs<{ numbe
                           <a href={url} target="_blank" rel="noopener" className="truncate font-medium hover:underline">{f.filename}</a>
                           <span className="shrink-0 text-xs text-muted-foreground">{fileSize(f.size)}</span>
                         </span>
-                        <a href={`${url}?download`} className="inline-flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground"><Download className="size-3.5" /> Herunterladen</a>
+                        <a href={`${url}?download`} className="inline-flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground"><Download className="size-3.5" /> {t("Herunterladen")}</a>
                       </div>
                       {f.mimeType.startsWith("image/") && (
                         // eslint-disable-next-line @next/next/no-img-element
@@ -93,7 +94,7 @@ export default async function ApplicationDetailPage({ params }: PageArgs<{ numbe
             </Panel>
           )}
 
-          <Panel title="Verlauf & Notizen">
+          <Panel title={t("Verlauf & Notizen")}>
             <ApplicationNotes applicationId={app.id} canAdd={hasPerm(user, "applications.edit") && !app.anonymizedAt} />
             <ol className="mt-4 space-y-3">
               {app.reviews.map((r) => (
@@ -103,14 +104,14 @@ export default async function ApplicationDetailPage({ params }: PageArgs<{ numbe
                     {r.type === "STATUS_CHANGE" && r.toStatus && (
                       <>{r.fromStatus && <StatusPill status={r.fromStatus} label={LABELS.applicationStatus[r.fromStatus]} />} → <StatusPill status={r.toStatus} label={LABELS.applicationStatus[r.toStatus]} /></>
                     )}
-                    {r.type === "NOTE" && <Pill>Notiz</Pill>}
-                    {r.type === "ASSIGNMENT" && <Pill>Zuweisung</Pill>}
+                    {r.type === "NOTE" && <Pill>{t("Notiz")}</Pill>}
+                    {r.type === "ASSIGNMENT" && <Pill>{t("Zuweisung")}</Pill>}
                     <span>{fmtRelative(r.createdAt)} · {LABELS.source[r.source]}</span>
                   </div>
                   {r.content && <p className="whitespace-pre-wrap break-words">{r.content}</p>}
                 </li>
               ))}
-              {app.reviews.length === 0 && <li className="text-sm text-muted-foreground">Noch kein Verlauf.</li>}
+              {app.reviews.length === 0 && <li className="text-sm text-muted-foreground">{t("Noch kein Verlauf.")}</li>}
             </ol>
           </Panel>
         </div>
@@ -121,18 +122,18 @@ export default async function ApplicationDetailPage({ params }: PageArgs<{ numbe
             staff={staff.map((s) => ({ id: s.id, name: displayName(s) }))}
             perms={{ edit: hasPerm(user, "applications.edit"), decide: hasPerm(user, "applications.decide"), ticket: hasPerm(user, "applications.edit") && hasPerm(user, "tickets.edit") }}
           />
-          <Panel title="Bewerber">
+          <Panel title={t("Bewerber")}>
             <div className="grid gap-3 text-sm">
               <Field label="Name"><span>{app.applicantName}</span></Field>
               <Field label="Discord">{app.applicantDiscordTag ? <span>@{app.applicantDiscordTag}</span> : <span className="text-muted-foreground">—</span>}</Field>
-              {app.applicantDiscordId && <Field label="Discord-ID"><span className="nx-num">{app.applicantDiscordId}</span></Field>}
-              {app.decidedAt && <Field label="Entscheidung"><span>{fmtDateTime(app.decidedAt)}{app.decidedBy && ` · ${displayName(app.decidedBy)}`}</span></Field>}
-              {app.decision && <Field label="Begründung"><span className="whitespace-pre-wrap">{app.decision}</span></Field>}
-              {app.retentionUntil && !app.anonymizedAt && <Field label="Automatische Anonymisierung"><span>{fmtDateTime(app.retentionUntil)}</span></Field>}
+              {app.applicantDiscordId && <Field label={t("Discord-ID")}><span className="nx-num">{app.applicantDiscordId}</span></Field>}
+              {app.decidedAt && <Field label={t("Entscheidung")}><span>{fmtDateTime(app.decidedAt)}{app.decidedBy && ` · ${displayName(app.decidedBy)}`}</span></Field>}
+              {app.decision && <Field label={t("Begründung")}><span className="whitespace-pre-wrap">{app.decision}</span></Field>}
+              {app.retentionUntil && !app.anonymizedAt && <Field label={t("Automatische Anonymisierung")}><span>{fmtDateTime(app.retentionUntil)}</span></Field>}
             </div>
           </Panel>
           {app.events.length > 0 && (
-            <Panel title="Gespräche">
+            <Panel title={t("Gespräche")}>
               <ul className="space-y-2 text-sm">
                 {app.events.map((e) => (
                   <li key={e.id}>

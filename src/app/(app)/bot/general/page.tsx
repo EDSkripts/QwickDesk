@@ -1,17 +1,19 @@
 import type { Metadata } from "next";
+import { t } from "@/lib/i18n";
 import { requirePermission } from "@/lib/auth/dal";
 import { loadGuildCache } from "@/lib/server/discord-cache";
 import { PageHeader } from "@/components/common/page";
-import { DiscordSettingsForm } from "../../discord/discord-client";
+import { BotLanguageForm, DiscordSettingsForm } from "../../discord/discord-client";
 
-export const metadata: Metadata = { title: "Discord-Einstellungen" };
+export const metadata: Metadata = { get title() { return t("Discord-Einstellungen"); } };
 
 export default async function DiscordSettingsPage() {
   await requirePermission("bot.configure");
   const { settings: s, channels, roles, guildId } = await loadGuildCache();
   return (
     <>
-      <PageHeader kicker="Bot-Einstellungen" title="Kanäle & Rollen" description="Kanäle, Rollen und Benachrichtigungen des Bots." />
+      <PageHeader kicker={t("Bot-Einstellungen")} title={t("Kanäle & Rollen")} description={t("Kanäle, Rollen und Benachrichtigungen des Bots.")} />
+      <div className="mb-5"><BotLanguageForm value={s?.botLocale === "de" ? "de" : "en"} /></div>
       <DiscordSettingsForm
         channels={channels} roles={roles}
         s={{

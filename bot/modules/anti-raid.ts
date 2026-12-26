@@ -1,4 +1,5 @@
 import { ChannelType, EmbedBuilder, PermissionFlagsBits, type GuildMember, type Message } from "discord.js";
+import { t as tt } from "@/lib/i18n";
 import { recordError, recordEvent, SYSTEM_ACTOR } from "@/lib/server/events";
 import { getGuild } from "../context";
 import { isGuildAdmin, memberHasRole } from "../perms";
@@ -29,10 +30,10 @@ export async function onMemberJoin(m: GuildMember) {
   if (c.accountAge.enabled) {
     const days = (now - m.user.createdTimestamp) / 86_400_000;
     if (days < c.accountAge.minDays) {
-      await alert("🆕 Sehr neues Konto", `<@${m.id}> (${m.user.username}) – Konto ist ${days.toFixed(1)} Tage alt (Minimum ${c.accountAge.minDays}).`, 0xf5a524);
+      await alert(tt("🆕 Sehr neues Konto"), tt("<@{0}> ({1}) – Konto ist {2} Tage alt (Minimum {3}).", m.id, m.user.username, days.toFixed(1), c.accountAge.minDays), 0xf5a524);
       if (c.accountAge.action === "KICK" && m.kickable) {
-        await m.send(`Dein Konto ist zu neu, um **${m.guild.name}** beizutreten. Bitte versuche es in ein paar Tagen erneut.`).catch(() => undefined);
-        await m.kick(`Anti-Raid: Konto jünger als ${c.accountAge.minDays} Tage`);
+        await m.send(tt("Dein Konto ist zu neu, um **{0}** beizutreten. Bitte versuche es in ein paar Tagen erneut.", m.guild.name)).catch(() => undefined);
+        await m.kick(tt("Anti-Raid: Konto jünger als {0} Tage", c.accountAge.minDays));
         return true;
       }
     }
@@ -40,7 +41,7 @@ export async function onMemberJoin(m: GuildMember) {
 
   if (!c.raid.enabled) return false;
   if (now < raidUntil) {
-    if (c.raid.action !== "ALERT" && m.kickable) { await m.kick("Anti-Raid: Beitritt während eines Raids"); return true; }
+    if (c.raid.action !== "ALERT" && m.kickable) { await m.kick(tt("Anti-Raid: Beitritt während eines Raids")); return true; }
     return false;
   }
   joins.push({ id: m.id, at: now });
@@ -49,12 +50,12 @@ export async function onMemberJoin(m: GuildMember) {
 
   raidUntil = now + Math.max(c.raid.lockdownMinutes, 5) * 60_000;
   const suspects = joins.splice(0).map((j) => j.id);
-  await recordEvent({ type: "raid_detected", category: "security", module: "Anti-Raid", actor: SYSTEM_ACTOR, source: "DISCORD", severity: "SECURITY", summary: `Raid erkannt: ${suspects.length} Beitritte in ${c.raid.windowSec} s` });
-  await alert("🚨 Raid erkannt", `${suspects.length} Beitritte in ${c.raid.windowSec} Sekunden.\nReaktion: **${{ ALERT: "nur Alarm", KICK: "neue Mitglieder werden gekickt", LOCKDOWN: `Lockdown für ${c.raid.lockdownMinutes} Min.` }[c.raid.action]}**`);
+  await recordEvent({ type: "raid_detected", category: "security", module: "Anti-Raid", actor: SYSTEM_ACTOR, source: "DISCORD", severity: "SECURITY", summary: tt("Raid erkannt: {0} Beitritte in {1} s", suspects.length, c.raid.windowSec) });
+  await alert(tt("🚨 Raid erkannt"), tt("{0} Beitritte in {1} Sekunden.\nReaktion: **{2}**", suspects.length, c.raid.windowSec, { ALERT: tt("nur Alarm"), KICK: tt("neue Mitglieder werden gekickt"), LOCKDOWN: tt("Lockdown für {0} Min.", c.raid.lockdownMinutes) }[c.raid.action]));
   if (c.raid.action !== "ALERT") {
     for (const id of suspects) {
       const mm = await m.guild.members.fetch(id).catch(() => null);
-      if (mm?.kickable) await mm.kick("Anti-Raid: Raid-Welle").catch(() => undefined);
+      if (mm?.kickable) await mm.kick(tt("Anti-Raid: Raid-Welle")).catch(() => undefined);
     }
   }
   if (c.raid.action === "LOCKDOWN") await lockdown(c.raid.lockdownMinutes).catch((e) => recordError("bot", e, "Lockdown"));
@@ -75,7 +76,7 @@ async function lockdown(minutes: number) {
     if (!("permissionOverwrites" in ch) || saved.some((s) => s.id === ch.id)) continue;
     const ow = ch.permissionOverwrites.cache.get(everyone.id);
     saved.push({ id: ch.id, allow: ow?.allow.has(PermissionFlagsBits.SendMessages) ? true : ow?.deny.has(PermissionFlagsBits.SendMessages) ? false : null });
-    await ch.permissionOverwrites.edit(everyone, { SendMessages: false }, { reason: "Anti-Raid: Lockdown" }).catch(() => undefined);
+    await ch.permissionOverwrites.edit(everyone, { SendMessages: false }, { reason: tt("Anti-Raid: Lockdown") }).catch(() => undefined);
   }
   await setBotState("lockdown", { until: Date.now() + minutes * 60_000, channels: saved } satisfies Lock);
 }
@@ -83,16 +84,16 @@ async function lockdown(minutes: number) {
 /** Hebt den Lockdown auf – bei force sofort, sonst nur wenn abgelaufen (minütlich geprüft). */
 export async function unlock(force = false) {
   const lock = await getBotState<Lock | null>("lockdown", null);
-  if (!lock || (!force && lock.until > Date.now())) return "kein Lockdown aktiv";
+  if (!lock || (!force && lock.until > Date.now())) return tt("kein Lockdown aktiv");
   const g = await getGuild();
-  if (!g) return "Server nicht verfügbar";
+  if (!g) return tt("Server nicht verfügbar");
   for (const s of lock.channels) {
     const ch = g.channels.cache.get(s.id);
-    if (ch && "permissionOverwrites" in ch) await ch.permissionOverwrites.edit(g.roles.everyone, { SendMessages: s.allow }, { reason: "Anti-Raid: Lockdown beendet" }).catch(() => undefined);
+    if (ch && "permissionOverwrites" in ch) await ch.permissionOverwrites.edit(g.roles.everyone, { SendMessages: s.allow }, { reason: tt("Anti-Raid: Lockdown beendet") }).catch(() => undefined);
   }
   await setBotState("lockdown", null);
   raidUntil = 0;
-  await alert("✅ Lockdown beendet", `${lock.channels.length} Kanäle sind wieder freigegeben.`, 0x2fc77a);
+  await alert(tt("✅ Lockdown beendet"), tt("{0} Kanäle sind wieder freigegeben.", lock.channels.length), 0x2fc77a);
   return "aufgehoben";
 }
 
@@ -104,7 +105,7 @@ export async function onMessage(m: Message<true>) {
     const count = m.mentions.users.size + m.mentions.roles.size + (m.mentions.everyone ? 5 : 0);
     if (count >= c.mentions.max && !(await exempt(m.member))) {
       await m.delete().catch(() => undefined);
-      await perform({ targetId: m.author.id, type: "TIMEOUT", durationMin: c.mentions.timeoutMin, reason: `Anti-Raid: Massen-Erwähnung (${count})`, moderator: { id: null, tag: "Anti-Raid" }, source: "SYSTEM" }).catch((e) => recordError("bot", e, "Mention-Schutz"));
+      await perform({ targetId: m.author.id, type: "TIMEOUT", durationMin: c.mentions.timeoutMin, reason: tt("Anti-Raid: Massen-Erwähnung ({0})", count), moderator: { id: null, tag: tt("Anti-Raid") }, source: "SYSTEM" }).catch((e) => recordError("bot", e, "Mention-Schutz"));
       return true;
     }
   }
@@ -118,7 +119,7 @@ export async function onMessage(m: Message<true>) {
       const recent = await m.channel.messages.fetch({ limit: 30 }).catch(() => null);
       const own = recent ? [...recent.values()].filter((x) => x.author.id === m.author.id && x.createdTimestamp > now - 60_000) : [];
       if (own.length && "bulkDelete" in m.channel) await m.channel.bulkDelete(own, true).catch(() => undefined);
-      await perform({ targetId: m.author.id, type: "TIMEOUT", durationMin: c.spam.timeoutMin, reason: `Anti-Raid: Spam (${list.length} Nachrichten in ${c.spam.windowSec} s)`, moderator: { id: null, tag: "Anti-Raid" }, source: "SYSTEM" }).catch((e) => recordError("bot", e, "Spam-Schutz"));
+      await perform({ targetId: m.author.id, type: "TIMEOUT", durationMin: c.spam.timeoutMin, reason: tt("Anti-Raid: Spam ({0} Nachrichten in {1} s)", list.length, c.spam.windowSec), moderator: { id: null, tag: tt("Anti-Raid") }, source: "SYSTEM" }).catch((e) => recordError("bot", e, "Spam-Schutz"));
       return true;
     }
   }

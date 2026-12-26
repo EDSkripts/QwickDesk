@@ -1,4 +1,6 @@
 import Link from "next/link";
+import { t } from "@/lib/i18n";
+import { LanguageSwitch } from "@/components/common/language-switch";
 import { Logo } from "@/components/brand/logo";
 
 export function AuthShell({ title, subtitle, children }: { title: string; subtitle?: string; children: React.ReactNode }) {
@@ -16,8 +18,9 @@ export function AuthShell({ title, subtitle, children }: { title: string; subtit
           {subtitle && <p className="mt-1.5 text-sm text-muted-foreground">{subtitle}</p>}
           <div className="mt-7">{children}</div>
         </div>
-        <p className="mt-6 text-center text-xs text-muted-foreground/70">
-          QwickDesk – der All-in-One-Bot für deine Discord-Community.
+        <div className="mt-6 flex justify-center"><LanguageSwitch /></div>
+        <p className="mt-4 text-center text-xs text-muted-foreground/70">
+          {t("QwickDesk – der All-in-One-Bot für deine Discord-Community.")}
         </p>
       </div>
     </main>

@@ -1,6 +1,7 @@
 "use server";
 
 import { z } from "zod";
+import { t } from "@/lib/i18n";
 import { secureAction } from "@/lib/auth/action";
 import { actorOf } from "@/lib/auth/dal";
 import { db } from "@/lib/server/db";
@@ -27,7 +28,7 @@ const privacy = z.object({
   webhookRetentionDays: z.coerce.number().int().min(1).max(365),
 });
 
-const LABEL = { general: "Allgemein", security: "Sicherheit", privacy: "Datenschutz" } as const;
+const LABEL = { get general() { return t("Allgemein"); }, get security() { return t("Sicherheit"); }, get privacy() { return t("Datenschutz"); } } as const;
 
 function saver<K extends "general" | "security" | "privacy">(key: K, schema: z.ZodType) {
   return secureAction("settings.manage", schema, async (input, user) => {
@@ -35,10 +36,10 @@ function saver<K extends "general" | "security" | "privacy">(key: K, schema: z.Z
     await setSetting(key, input as never, user.id);
     await recordEvent({
       type: "settings_changed", category: key === "security" ? "security" : "settings", module: "Einstellungen", actor: actorOf(user), source: "WEB",
-      summary: `Einstellungen „${LABEL[key]}“ geändert`, fields: [{ name: "Bereich", value: LABEL[key] }],
+      summary: t("Einstellungen „{0}“ geändert", LABEL[key]), fields: [{ name: t("Bereich"), value: LABEL[key] }],
       audit: { action: "update", entityType: "Setting", entityId: key, oldValue: old, newValue: input },
     });
-    return { ok: true, message: "Einstellungen gespeichert." };
+    return { ok: true, message: t("Einstellungen gespeichert.") };
   });
 }
 
@@ -55,26 +56,26 @@ export const saveReportCategories = secureAction(
     await setSetting("reports", value, user.id);
     invalidateReportCache();
     // Bewusst immer reporten (Kategorie "settings" könnte gerade deaktiviert worden sein → dann nur protokolliert)
-    await recordEvent({ type: "report_categories_changed", category: "settings", module: "Einstellungen", actor: actorOf(user), source: "WEB", summary: "Report-Kategorien geändert", audit: { action: "update", entityType: "Setting", entityId: "reports", oldValue: old, newValue: value } });
-    return { ok: true, message: "Report-Kategorien gespeichert." };
+    await recordEvent({ type: "report_categories_changed", category: "settings", module: "Einstellungen", actor: actorOf(user), source: "WEB", summary: t("Report-Kategorien geändert"), audit: { action: "update", entityType: "Setting", entityId: "reports", oldValue: old, newValue: value } });
+    return { ok: true, message: t("Report-Kategorien gespeichert.") };
   },
 );
 
 export const sendTestReport = secureAction("settings.manage", z.object({}), async (_i, user) => {
-  if (!process.env.DISCORD_WEBHOOK_URL) return { ok: false, error: "DISCORD_WEBHOOK_URL ist nicht gesetzt – bitte in der .env eintragen und neu starten." };
-  await recordEvent({ type: "test_report", category: "system", module: "System", actor: actorOf(user), source: "WEB", summary: "Testbericht aus den Einstellungen", fields: [{ name: "Zweck", value: "Verbindungstest des Reporting-Systems" }] });
+  if (!process.env.DISCORD_WEBHOOK_URL) return { ok: false, error: t("DISCORD_WEBHOOK_URL ist nicht gesetzt – bitte in der .env eintragen und neu starten.") };
+  await recordEvent({ type: "test_report", category: "system", module: "System", actor: actorOf(user), source: "WEB", summary: t("Testbericht aus den Einstellungen"), fields: [{ name: t("Zweck"), value: t("Verbindungstest des Reporting-Systems") }] });
   const r = await processWebhookQueue(5);
-  return r.sent > 0 ? { ok: true, message: "Testbericht wurde an Discord gesendet." } : { ok: false, error: "Senden fehlgeschlagen – Details siehe Report-Warteschlange." };
+  return r.sent > 0 ? { ok: true, message: t("Testbericht wurde an Discord gesendet.") } : { ok: false, error: t("Senden fehlgeschlagen – Details siehe Report-Warteschlange.") };
 });
 
 export const retryReports = secureAction("settings.manage", z.object({}), async (_i, user) => {
   const r = await db.webhookQueue.updateMany({ where: { status: { in: ["FAILED", "DEAD", "SKIPPED"] } }, data: { status: "PENDING", attempts: 0, nextAttemptAt: new Date(), lockedUntil: null } });
-  await recordEvent({ type: "reports_retried", category: "system", module: "System", actor: actorOf(user), source: "WEB", report: false, summary: `${r.count} fehlgeschlagene Reports erneut eingereiht`, audit: { action: "retry", entityType: "WebhookQueue" } });
-  return { ok: true, message: `${r.count} Reports erneut eingereiht.` };
+  await recordEvent({ type: "reports_retried", category: "system", module: "System", actor: actorOf(user), source: "WEB", report: false, summary: t("{0} fehlgeschlagene Reports erneut eingereiht", r.count), audit: { action: "retry", entityType: "WebhookQueue" } });
+  return { ok: true, message: t("{0} Reports erneut eingereiht.", r.count) };
 });
 
 export const retryOutbox = secureAction(["settings.manage", "discord.manage", "bot.configure"], z.object({}), async (_i, user) => {
   const r = await db.discordOutbox.updateMany({ where: { status: { in: ["FAILED", "DEAD"] } }, data: { status: "PENDING", attempts: 0, nextAttemptAt: new Date(), lockedUntil: null } });
-  await recordEvent({ type: "outbox_retried", category: "bot", module: "Discord", actor: actorOf(user), source: "WEB", report: false, summary: `${r.count} Discord-Aufträge erneut eingereiht`, audit: { action: "retry", entityType: "DiscordOutbox" } });
-  return { ok: true, message: `${r.count} Aufträge erneut eingereiht.` };
+  await recordEvent({ type: "outbox_retried", category: "bot", module: "Discord", actor: actorOf(user), source: "WEB", report: false, summary: t("{0} Discord-Aufträge erneut eingereiht", r.count), audit: { action: "retry", entityType: "DiscordOutbox" } });
+  return { ok: true, message: t("{0} Aufträge erneut eingereiht.", r.count) };
 });

@@ -1,4 +1,5 @@
 /** Wann der Bot am Termintag im Ticketkanal pingt (deutsche Zeit). */
+import { t, intlLocale } from "@/lib/i18n";
 const TZ = "Europe/Berlin";
 export const TICKET_PING_HOUR = 8;
 
@@ -22,5 +23,5 @@ export function autoArchiveDue(closedAt: Date | null, minutes: number, now: Date
 
 /** „17.12.2026, 16:30 Uhr“ immer in deutscher Zeit – unabhängig von der Zeitzone des Servers */
 export function fmtBerlin(d: Date) {
-  return new Intl.DateTimeFormat("de-DE", { timeZone: TZ, day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit" }).format(d) + " Uhr";
+  return new Intl.DateTimeFormat(intlLocale(), { timeZone: TZ, day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit" }).format(d) + t(" Uhr");
 }

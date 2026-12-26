@@ -1,6 +1,7 @@
 "use server";
 
 import { z } from "zod";
+import { t } from "@/lib/i18n";
 import { escalationSchema } from "@/lib/ticket-escalation";
 import type { Prisma } from "@/generated/prisma/client";
 import { ActionError, secureAction } from "@/lib/auth/action";
@@ -9,7 +10,7 @@ import { db } from "@/lib/server/db";
 import { recordEvent } from "@/lib/server/events";
 import { enqueueDiscord } from "@/lib/server/notify";
 import { deleteStoredFile } from "@/lib/server/storage";
-import { reloadModules, storeModuleConfig } from "@/lib/server/bot-modules";
+import { applyBotLocale, reloadModules, storeModuleConfig } from "@/lib/server/bot-modules";
 import { MODULES, MODULE_KEYS, parseModuleConfig, type ModuleKey } from "@/lib/bot/modules";
 import { supportHoursSchema } from "@/lib/support-hours";
 import { assertModuleUnlocked } from "@/lib/server/features";
@@ -19,11 +20,12 @@ const moduleKey = z.enum(MODULE_KEYS as [ModuleKey, ...ModuleKey[]]);
 export const toggleModule = secureAction("bot.configure", z.object({ key: moduleKey, enabled: z.boolean() }), async ({ key, enabled }, user) => {
   if (enabled) await assertModuleUnlocked(user.tenant?.guildId, key);
   const existing = await db.botModule.findUnique({ where: { key } });
+  await applyBotLocale();
   const config = parseModuleConfig(key, existing?.config) as Prisma.InputJsonValue;
   await db.botModule.upsert({ where: { key }, create: { key, enabled, config, updatedById: user.id }, update: { enabled, updatedById: user.id } });
   await recordEvent({
     type: enabled ? "bot_module_enabled" : "bot_module_disabled", category: "bot", module: "Bot-Einstellungen", actor: actorOf(user), source: "WEB",
-    summary: `Modul „${MODULES[key].label}“ ${enabled ? "aktiviert" : "deaktiviert"}`, audit: { action: enabled ? "enable" : "disable", entityType: "BotModule", entityId: key },
+    summary: t("Modul „{0}“ {1}", MODULES[key].label, enabled ? "aktiviert" : "deaktiviert"), audit: { action: enabled ? "enable" : "disable", entityType: "BotModule", entityId: key },
   });
   await reloadModules();
   return { ok: true, message: `${MODULES[key].label} ${enabled ? "aktiviert" : "deaktiviert"}.` };
@@ -37,7 +39,7 @@ export const saveModuleConfig = secureAction(
     await assertModuleUnlocked(user.tenant?.guildId, key);
     await storeModuleConfig(key, config, user);
     await reloadModules();
-    return { ok: true, message: "Gespeichert – der Bot übernimmt die Änderungen in wenigen Sekunden." };
+    return { ok: true, message: t("Gespeichert – der Bot übernimmt die Änderungen in wenigen Sekunden.") };
   },
 );
 
@@ -54,33 +56,34 @@ export const publishModule = secureAction(
     const job = await db.discordOutbox.create({ data: { type: "module.publish", payload: { key } } });
     await recordEvent({
       type: "bot_module_published", category: "bot", module: "Bot-Einstellungen", actor: actorOf(user), source: "WEB",
-      summary: `Modul „${MODULES[key].label}“ veröffentlicht`, audit: { action: "publish", entityType: "BotModule", entityId: key },
+      summary: t("Modul „{0}“ veröffentlicht", MODULES[key].label), audit: { action: "publish", entityType: "BotModule", entityId: key },
     });
     const deadline = Date.now() + 15_000;
     while (Date.now() < deadline) {
       await new Promise((r) => setTimeout(r, 750));
       const j = await db.discordOutbox.findUnique({ where: { id: job.id }, select: { status: true, result: true, lastError: true } });
       if (!j) break;
-      if (j.status === "SENT") return { ok: true, message: `${MODULES[key].label}: ${typeof j.result === "string" ? j.result : "veröffentlicht"}.` };
+      if (j.status === "SENT") return { ok: true, message: `${MODULES[key].label}: ${typeof j.result === "string" ? j.result : t("veröffentlicht")}.` };
       if (j.status === "FAILED" || j.status === "DEAD") {
         // nicht still im Hintergrund wiederholen – der Fehler wird hier gemeldet
         await db.discordOutbox.updateMany({ where: { id: job.id, status: { in: ["FAILED", "DEAD"] } }, data: { status: "DEAD" } });
-        throw new ActionError(`Veröffentlichen fehlgeschlagen: ${j.lastError ?? "unbekannter Fehler"}`);
+        throw new ActionError(t("Veröffentlichen fehlgeschlagen: {0}", j.lastError ?? t("unbekannter Fehler")));
       }
     }
-    return { ok: true, message: "Gespeichert und an den Bot geschickt – er antwortet gerade nicht und übernimmt es, sobald er wieder erreichbar ist." };
+    return { ok: true, message: t("Gespeichert und an den Bot geschickt – er antwortet gerade nicht und übernimmt es, sobald er wieder erreichbar ist.") };
   },
 );
 
 export const deleteAsset = secureAction("bot.configure", z.object({ id: z.string() }), async ({ id }, user) => {
   const asset = await db.botAsset.findUnique({ where: { id } });
-  if (!asset) throw new ActionError("Datei nicht gefunden.");
+  if (!asset) throw new ActionError(t("Datei nicht gefunden."));
   // Verwendungen entfernen (Panel-Banner, Begrüßungsbild, Warteraum-Playlist)
   await db.discordSettings.updateMany({ where: { panelBannerAssetId: id }, data: { panelBannerAssetId: null } });
   await db.discordSettings.updateMany({ where: { panelLogoAssetId: id }, data: { panelLogoAssetId: null } });
   for (const key of ["welcome", "waitingRoom"] as const) {
     const m = await db.botModule.findUnique({ where: { key } });
     if (!m) continue;
+    await applyBotLocale();
     const cfg = parseModuleConfig(key, m.config) as Record<string, unknown>;
     if (key === "welcome") {
       const w = cfg.welcome as { imageAssetId: string | null };
@@ -94,9 +97,9 @@ export const deleteAsset = secureAction("bot.configure", z.object({ id: z.string
   }
   await db.botAsset.delete({ where: { id } });
   await deleteStoredFile(asset.storagePath);
-  await recordEvent({ type: "bot_asset_deleted", category: "bot", module: "Bot-Einstellungen", actor: actorOf(user), source: "WEB", report: false, summary: `Bot-Datei „${asset.name}“ gelöscht`, audit: { action: "delete", entityType: "BotAsset", entityId: id } });
+  await recordEvent({ type: "bot_asset_deleted", category: "bot", module: "Bot-Einstellungen", actor: actorOf(user), source: "WEB", report: false, summary: t("Bot-Datei „{0}“ gelöscht", asset.name), audit: { action: "delete", entityType: "BotAsset", entityId: id } });
   await reloadModules();
-  return { ok: true, message: "Datei gelöscht." };
+  return { ok: true, message: t("Datei gelöscht.") };
 });
 
 // ───────────── Ticket-Panel ─────────────
@@ -128,10 +131,10 @@ export const savePanelDesign = secureAction(
     publish: z.boolean().default(false),
   }),
   async ({ publish, ...input }, user) => {
-    if (publish && !input.panelChannelId) throw new ActionError("Bitte zuerst einen Kanal für das Ticket-Panel wählen.");
-    if (input.panelBannerAssetId && !(await db.botAsset.findFirst({ where: { id: input.panelBannerAssetId, kind: "image" } }))) throw new ActionError("Banner-Bild nicht gefunden.");
-    if (input.panelLogoAssetId && !(await db.botAsset.findFirst({ where: { id: input.panelLogoAssetId, kind: "image" } }))) throw new ActionError("Logo nicht gefunden.");
-    if (input.supportHoursEnabled && !input.supportHours.some((d) => d.open)) throw new ActionError("Bitte mindestens einen Tag mit Supportzeit eintragen – oder die Supportzeiten ausschalten.");
+    if (publish && !input.panelChannelId) throw new ActionError(t("Bitte zuerst einen Kanal für das Ticket-Panel wählen."));
+    if (input.panelBannerAssetId && !(await db.botAsset.findFirst({ where: { id: input.panelBannerAssetId, kind: "image" } }))) throw new ActionError(t("Banner-Bild nicht gefunden."));
+    if (input.panelLogoAssetId && !(await db.botAsset.findFirst({ where: { id: input.panelLogoAssetId, kind: "image" } }))) throw new ActionError(t("Logo nicht gefunden."));
+    if (input.supportHoursEnabled && !input.supportHours.some((d) => d.open)) throw new ActionError(t("Bitte mindestens einen Tag mit Supportzeit eintragen – oder die Supportzeiten ausschalten."));
     await db.discordSettings.upsert({
       where: { id: "default" },
       create: { id: "default", ...input, panelChannelId: input.panelChannelId ?? null },
@@ -141,23 +144,23 @@ export const savePanelDesign = secureAction(
     else await enqueueDiscord("settings.reload", {}, `settings-reload:${Math.floor(Date.now() / 5_000)}`);
     await recordEvent({
       type: publish ? "panel_published" : "panel_updated", category: "bot", module: "Ticket-Panel", actor: actorOf(user), source: "WEB", report: publish,
-      summary: publish ? "Ticket-Panel wird in Discord veröffentlicht/aktualisiert" : "Ticket-Panel-Design gespeichert",
+      summary: publish ? t("Ticket-Panel wird in Discord veröffentlicht/aktualisiert") : t("Ticket-Panel-Design gespeichert"),
       audit: { action: publish ? "publish" : "update", entityType: "DiscordSettings", newValue: input },
     });
-    return { ok: true, message: publish ? "Auftrag an den Bot übergeben – das Panel erscheint bzw. aktualisiert sich, sobald der Bot online ist." : "Panel gespeichert." };
+    return { ok: true, message: publish ? t("Auftrag an den Bot übergeben – das Panel erscheint bzw. aktualisiert sich, sobald der Bot online ist.") : t("Panel gespeichert.") };
   },
 );
 
 export const publishCaptchaPanel = secureAction("bot.configure", z.object({}), async (_i, user) => {
   await enqueueDiscord("captcha.publish", {}, `captcha-publish:${Math.floor(Date.now() / 5_000)}`);
-  await recordEvent({ type: "captcha_published", category: "bot", module: "Captcha", actor: actorOf(user), source: "WEB", report: false, summary: "Captcha-Nachricht wird veröffentlicht" });
-  return { ok: true, message: "Auftrag an den Bot übergeben." };
+  await recordEvent({ type: "captcha_published", category: "bot", module: "Captcha", actor: actorOf(user), source: "WEB", report: false, summary: t("Captcha-Nachricht wird veröffentlicht") });
+  return { ok: true, message: t("Auftrag an den Bot übergeben.") };
 });
 
 export const liftLockdown = secureAction("bot.configure", z.object({}), async (_i, user) => {
   await enqueueDiscord("antiraid.unlock", {}, `antiraid-unlock:${Math.floor(Date.now() / 5_000)}`);
-  await recordEvent({ type: "lockdown_lifted", category: "security", module: "Anti-Raid", actor: actorOf(user), source: "WEB", summary: "Lockdown manuell aufgehoben" });
-  return { ok: true, message: "Der Bot gibt die Kanäle wieder frei." };
+  await recordEvent({ type: "lockdown_lifted", category: "security", module: "Anti-Raid", actor: actorOf(user), source: "WEB", summary: t("Lockdown manuell aufgehoben") });
+  return { ok: true, message: t("Der Bot gibt die Kanäle wieder frei.") };
 });
 
 /**
@@ -166,15 +169,15 @@ export const liftLockdown = secureAction("bot.configure", z.object({}), async (_
  */
 export const syncGuildNow = secureAction(["bot.configure", "discord.view"], z.object({}), async () => {
   const s = await db.discordSettings.findUnique({ where: { id: "default" }, select: { guildId: true } });
-  if (!s?.guildId) throw new ActionError("Es ist noch kein Discord-Server eingetragen.");
+  if (!s?.guildId) throw new ActionError(t("Es ist noch kein Discord-Server eingetragen."));
   const before = (await db.discordGuild.findUnique({ where: { id: s.guildId }, select: { updatedAt: true } }))?.updatedAt.getTime() ?? 0;
   await enqueueDiscord("guild.refresh", {}, `guild-refresh:${Date.now()}`);
   for (let i = 0; i < 24; i++) {
     await new Promise((r) => setTimeout(r, 500));
     const g = await db.discordGuild.findUnique({ where: { id: s.guildId }, select: { updatedAt: true, channels: true, roles: true } });
     if (g && g.updatedAt.getTime() > before) {
-      return { ok: true, message: `Aktualisiert: ${(g.channels as unknown[]).length} Kanäle und ${(g.roles as unknown[]).length} Rollen.` };
+      return { ok: true, message: t("Aktualisiert: {0} Kanäle und {1} Rollen.", (g.channels as unknown[]).length, (g.roles as unknown[]).length) };
     }
   }
-  return { ok: true, message: "Der Bot lädt die Kanäle – bitte die Seite in ein paar Sekunden neu laden. (Läuft der Bot?)" };
+  return { ok: true, message: t("Der Bot lädt die Kanäle – bitte die Seite in ein paar Sekunden neu laden. (Läuft der Bot?)") };
 });

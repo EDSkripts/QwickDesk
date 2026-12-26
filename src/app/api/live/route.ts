@@ -1,4 +1,5 @@
 import { NextResponse, type NextRequest } from "next/server";
+import { t } from "@/lib/i18n";
 import { getCurrentUser } from "@/lib/auth/dal";
 import { currentVersion, readVersion, subscribe } from "@/lib/server/live";
 
@@ -16,7 +17,7 @@ const HEARTBEAT_MS = 15_000;
  */
 export async function GET(req: NextRequest) {
   const user = await getCurrentUser();
-  if (!user) return NextResponse.json({ error: "Nicht angemeldet" }, { status: 401 });
+  if (!user) return NextResponse.json({ error: t("Nicht angemeldet") }, { status: 401 });
 
   if (req.nextUrl.searchParams.has("once")) {
     const version = currentVersion() || (await readVersion());

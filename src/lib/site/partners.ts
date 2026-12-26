@@ -1,4 +1,5 @@
 /** Partner auf der Startseite und der Partnerseite. Rein (ohne Datenbank) – auch in Tests nutzbar. */
+import { t } from "@/lib/i18n";
 export type Partner = {
   id: string;
   name: string;
@@ -13,10 +14,10 @@ export const PARTNERS_KEY = "site:partners";
 export const MAX_PARTNERS = 30;
 
 export const DEFAULT_PARTNERS: Partner[] = [
-  { id: "forgehost", name: "ForgeHost", url: "https://forgehost.de/", logo: "/brand/partners/forgehost.webp", description: "Server-Hosting, auf dem QwickDesk läuft.", enabled: true },
+  { id: "forgehost", name: "ForgeHost", url: "https://forgehost.de/", logo: "/brand/partners/forgehost.webp", get description() { return t("Server-Hosting, auf dem QwickDesk läuft."); }, enabled: true },
   { id: "maavim", name: "Maavim", url: "https://maavim.com/", logo: "/brand/partners/maavim.webp", description: "The next chapter.", enabled: true },
-  { id: "real-modding", name: "Real Modding", url: "https://real-modding.tebex.store/", logo: "/brand/partners/real-modding.webp", description: "Mods und Skripte im Tebex-Store.", enabled: true },
-  { id: "partnergiveaways", name: "Partner Giveaways", url: "https://partnergiveaways.com/", logo: "/brand/partners/partnergiveaways.webp", description: "Gewinnspiele mit Partner-Communitys.", enabled: true },
+  { id: "real-modding", name: "Real Modding", url: "https://real-modding.tebex.store/", logo: "/brand/partners/real-modding.webp", get description() { return t("Mods und Skripte im Tebex-Store."); }, enabled: true },
+  { id: "partnergiveaways", name: "Partner Giveaways", url: "https://partnergiveaways.com/", logo: "/brand/partners/partnergiveaways.webp", get description() { return t("Gewinnspiele mit Partner-Communitys."); }, enabled: true },
 ];
 
 const isRecord = (v: unknown): v is Record<string, unknown> => typeof v === "object" && v !== null && !Array.isArray(v);

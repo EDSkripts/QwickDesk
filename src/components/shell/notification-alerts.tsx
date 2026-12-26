@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef } from "react";
+import { t } from "@/lib/i18n";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { capPlugin, deviceKind, playNotifySound, showLocalNotification, unlockAudioOnInteraction } from "@/lib/client/notify";
@@ -46,7 +47,7 @@ export function NotificationAlerts({ pollMs = 30_000 }: { pollMs?: number }) {
         const hidden = desktopActive !== undefined ? !desktopActive : document.visibilityState !== "visible" || !document.hasFocus();
         for (const n of fresh.slice(-3)) {
           if (hidden) void showLocalNotification(n, open);
-          else toast(n.title, { description: n.body ?? undefined, action: n.link ? { label: "Öffnen", onClick: () => open(n.link!) } : undefined });
+          else toast(n.title, { description: n.body ?? undefined, action: n.link ? { label: t("Öffnen"), onClick: () => open(n.link!) } : undefined });
         }
         if (!hidden) router.refresh();
       } catch {
@@ -66,7 +67,7 @@ export function NotificationAlerts({ pollMs = 30_000 }: { pollMs?: number }) {
     if (deviceKind() === "android-app" || deviceKind() === "ios-app") {
       const ln = capPlugin("LocalNotifications");
       const pn = capPlugin("PushNotifications");
-      void ln?.createChannel?.({ id: "nexora", name: "Benachrichtigungen", importance: 5, vibration: true }).catch(() => undefined);
+      void ln?.createChannel?.({ id: "nexora", name: t("Benachrichtigungen"), importance: 5, vibration: true }).catch(() => undefined);
       const add = ln?.addListener?.("localNotificationActionPerformed", ((e: { notification: { extra?: { link?: string } } }) => open(e.notification.extra?.link ?? "/notifications")) as never);
       const addPush = pn?.addListener?.("pushNotificationActionPerformed", ((e: { notification: { data?: { link?: string } } }) => open(e.notification.data?.link ?? "/notifications")) as never);
       // Push bei geöffneter App: Ton + Hinweis (Android zeigt im Vordergrund sonst nichts an)

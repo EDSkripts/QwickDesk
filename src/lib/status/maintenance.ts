@@ -1,5 +1,6 @@
 /** Geplante Wartungsarbeiten: Typen und reine Rechenfunktionen (ohne Datenbank, testbar). */
 import { SERVICE_KEYS, serviceLabel } from "./services";
+import { t as tt, intlLocale } from "@/lib/i18n";
 
 export type Maintenance = {
   id: string;
@@ -17,10 +18,10 @@ export type Maintenance = {
 export type MaintenancePhase = "scheduled" | "active" | "completed" | "canceled";
 
 export const MAINTENANCE_PHASE_LABEL: Record<MaintenancePhase, string> = {
-  scheduled: "Geplant",
-  active: "Läuft gerade",
-  completed: "Abgeschlossen",
-  canceled: "Abgesagt",
+  get scheduled() { return tt("Geplant"); },
+  get active() { return tt("Läuft gerade"); },
+  get completed() { return tt("Abgeschlossen"); },
+  get canceled() { return tt("Abgesagt"); },
 };
 
 /** So lange vor dem Start erscheint der Hinweis im Dashboard und auf der Startseite. */
@@ -71,20 +72,20 @@ export function bannerMaintenance(list: Maintenance[], now = Date.now()) {
   return openMaintenances(list, now).find((m) => maintenancePhase(m, now) === "active" || t(m.startsAt) - now <= BANNER_HORIZON_MS) ?? null;
 }
 
-export const servicesText = (m: Maintenance) => (m.services.length ? m.services.map(serviceLabel).join(", ") : "Alle Dienste");
+export const servicesText = (m: Maintenance) => (m.services.length ? m.services.map(serviceLabel).join(", ") : tt("Alle Dienste"));
 
 /** Datum/Uhrzeit für Hinweise, deutsche Zeit. */
 export function fmtMaintenanceTime(iso: string) {
-  return new Intl.DateTimeFormat("de-DE", { timeZone: "Europe/Berlin", weekday: "short", day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }).format(new Date(iso)) + " Uhr";
+  return new Intl.DateTimeFormat(intlLocale(), { timeZone: "Europe/Berlin", weekday: "short", day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }).format(new Date(iso)) + tt(" Uhr");
 }
 
 /** Zeitraum kurz: „Sa., 27.12., 02:00 Uhr – 04:00 Uhr“ */
 export function fmtMaintenanceRange(m: Maintenance) {
   const a = fmtMaintenanceTime(m.startsAt);
   const endIso = maintenanceEnd(m);
-  const sameDay = new Date(m.startsAt).toLocaleDateString("de-DE", { timeZone: "Europe/Berlin" }) === new Date(endIso).toLocaleDateString("de-DE", { timeZone: "Europe/Berlin" });
+  const sameDay = new Date(m.startsAt).toLocaleDateString(intlLocale(), { timeZone: "Europe/Berlin" }) === new Date(endIso).toLocaleDateString(intlLocale(), { timeZone: "Europe/Berlin" });
   const b = sameDay
-    ? new Intl.DateTimeFormat("de-DE", { timeZone: "Europe/Berlin", hour: "2-digit", minute: "2-digit" }).format(new Date(endIso)) + " Uhr"
+    ? new Intl.DateTimeFormat(intlLocale(), { timeZone: "Europe/Berlin", hour: "2-digit", minute: "2-digit" }).format(new Date(endIso)) + tt(" Uhr")
     : fmtMaintenanceTime(endIso);
   return `${a} – ${b}`;
 }
@@ -109,15 +110,15 @@ export function buildMaintenanceEmbed(m: Maintenance, now = Date.now()) {
   const endIso = maintenanceEnd(m);
   return {
     title: `${st.icon} ${m.title}`.slice(0, 256),
-    description: (m.message || "Wir führen Wartungsarbeiten an QwickDesk durch.").slice(0, 3500),
+    description: (m.message || tt("Wir führen Wartungsarbeiten an QwickDesk durch.")).slice(0, 3500),
     color: st.color,
     fields: [
       { name: "Status", value: MAINTENANCE_PHASE_LABEL[phase], inline: true },
-      { name: "Beginn", value: `<t:${unix(m.startsAt)}:f>`, inline: true },
-      { name: phase === "completed" && m.completedAt ? "Beendet" : "Ende", value: `<t:${unix(endIso)}:f>`, inline: true },
-      { name: "Betroffen", value: servicesText(m).slice(0, 1024) },
+      { name: tt("Beginn"), value: `<t:${unix(m.startsAt)}:f>`, inline: true },
+      { name: phase === "completed" && m.completedAt ? tt("Beendet") : tt("Ende"), value: `<t:${unix(endIso)}:f>`, inline: true },
+      { name: tt("Betroffen"), value: servicesText(m).slice(0, 1024) },
     ],
-    footer: { text: "QwickDesk · Wartungsarbeiten" },
+    footer: { text: tt("QwickDesk · Wartungsarbeiten") },
     timestamp: new Date(m.startsAt).toISOString(),
   };
 }

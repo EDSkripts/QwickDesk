@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { t as tt } from "@/lib/i18n";
 import { z } from "zod";
 import { ActionError, secureAction } from "@/lib/auth/action";
 import { actorOf, hasPerm, type CurrentUser } from "@/lib/auth/dal";
@@ -10,7 +11,7 @@ import { enqueueDiscord, notifyUsers } from "@/lib/server/notify";
 import { LABELS, fmtDateTime } from "@/lib/format";
 import { parseQuickEvent } from "@/lib/quick-event";
 import { format } from "date-fns";
-import { de } from "date-fns/locale";
+import { dfLocale, pat } from "@/lib/format";
 
 const eventSchema = z
   .object({
@@ -41,14 +42,14 @@ async function resolveTicket(ticketId: string | undefined, user: CurrentUser, cu
   if (ticketId === undefined || !hasPerm(user, "tickets.view")) return current;
   if (!ticketId) return null;
   const t = await db.ticket.findUnique({ where: { id: ticketId }, select: { id: true } });
-  if (!t) throw new ActionError("Ticket nicht gefunden.");
+  if (!t) throw new ActionError(tt("Ticket nicht gefunden."));
   return t.id;
 }
 
 async function loadEditable(id: string, user: CurrentUser) {
   const ev = await db.calendarEvent.findUnique({ where: { id }, include: { participants: true } });
-  if (!ev) throw new ActionError("Termin nicht gefunden.");
-  if (ev.creatorId !== user.id && !hasPerm(user, "calendar.edit")) throw new ActionError("Du kannst nur eigene Termine bearbeiten.");
+  if (!ev) throw new ActionError(tt("Termin nicht gefunden."));
+  if (ev.creatorId !== user.id && !hasPerm(user, "calendar.edit")) throw new ActionError(tt("Du kannst nur eigene Termine bearbeiten."));
   return ev;
 }
 
@@ -93,10 +94,10 @@ export const saveEvent = secureAction("calendar.create", eventSchema, async (inp
     await recordEvent(
       {
         type: existing ? "event_updated" : "event_created", category: "calendar", module: "Kalender", actor: actorOf(user), source: "WEB",
-        summary: `${existing ? "Termin geändert" : "Termin erstellt"}: ${saved.title} (${fmtDateTime(saved.startAt)})`,
+        summary: `${existing ? tt("Termin geändert") : tt("Termin erstellt")}: ${saved.title} (${fmtDateTime(saved.startAt)})`,
         fields: [
-          { name: "Termin", value: saved.title }, { name: "Beginn", value: fmtDateTime(saved.startAt) }, { name: "Kategorie", value: LABELS.eventCategory[saved.category] },
-          ...(saved.recurrence !== "NONE" ? [{ name: "Wiederholung", value: LABELS.recurrence[saved.recurrence] }] : []),
+          { name: tt("Termin"), value: saved.title }, { name: tt("Beginn"), value: fmtDateTime(saved.startAt) }, { name: tt("Kategorie"), value: LABELS.eventCategory[saved.category] },
+          ...(saved.recurrence !== "NONE" ? [{ name: tt("Wiederholung"), value: LABELS.recurrence[saved.recurrence] }] : []),
         ],
         report: saved.visibility === "TEAM",
         audit: {
@@ -109,7 +110,7 @@ export const saveEvent = secureAction("calendar.create", eventSchema, async (inp
     );
     await notifyUsers(
       (existing ? participantIds : toAdd).filter((id) => id !== user.id),
-      { type: "event", title: existing ? `Termin geändert: ${saved.title}` : `Einladung: ${saved.title}`, body: fmtDateTime(saved.startAt), link: `/calendar?date=${saved.startAt.toISOString().slice(0, 10)}&event=${saved.id}` },
+      { type: "event", title: existing ? tt("Termin geändert: {0}", saved.title) : tt("Einladung: {0}", saved.title), body: fmtDateTime(saved.startAt), link: `/calendar?date=${saved.startAt.toISOString().slice(0, 10)}&event=${saved.id}` },
       tx,
     );
     return saved;
@@ -120,7 +121,7 @@ export const saveEvent = secureAction("calendar.create", eventSchema, async (inp
   }
   if (pingReset && ev.ticketId) await requestTicketRsvp(ev.id, ev.ticketId);
   revalidatePath("/calendar");
-  return { ok: true, data: { id: ev.id }, message: existing ? "Termin aktualisiert." : "Termin erstellt." };
+  return { ok: true, data: { id: ev.id }, message: existing ? tt("Termin aktualisiert.") : tt("Termin erstellt.") };
 });
 
 const DAY = 86_400_000;
@@ -133,25 +134,25 @@ export const moveEvent = secureAction(
   if (deltaMs === 0 && !endDeltaMs) return { ok: true };
   const startAt = new Date(ev.startAt.getTime() + deltaMs);
   const endAt = new Date(ev.endAt.getTime() + deltaMs + (endDeltaMs ?? 0));
-  if (endAt.getTime() - startAt.getTime() < 15 * 60_000) throw new ActionError("Ein Termin dauert mindestens 15 Minuten.");
+  if (endAt.getTime() - startAt.getTime() < 15 * 60_000) throw new ActionError(tt("Ein Termin dauert mindestens 15 Minuten."));
   await db.$transaction(async (tx) => {
     await tx.calendarEvent.update({ where: { id }, data: { startAt, endAt, lastReminderFor: null, ...(startAt.getTime() !== ev.startAt.getTime() ? { ticketPingFor: null } : {}) } });
-    const label = endDeltaMs && !deltaMs ? "Termindauer geändert" : "Termin verschoben";
+    const label = endDeltaMs && !deltaMs ? tt("Termindauer geändert") : tt("Termin verschoben");
     await recordEvent(
       {
         type: "event_moved", category: "calendar", module: "Kalender", actor: actorOf(user), source: "WEB",
-        summary: `${label}: ${ev.title} → ${fmtDateTime(startAt)}`, fields: [{ name: "Termin", value: ev.title }, { name: "Neuer Beginn", value: fmtDateTime(startAt) }],
+        summary: `${label}: ${ev.title} → ${fmtDateTime(startAt)}`, fields: [{ name: tt("Termin"), value: ev.title }, { name: tt("Neuer Beginn"), value: fmtDateTime(startAt) }],
         report: ev.visibility === "TEAM",
         audit: { action: "move", entityType: "CalendarEvent", entityId: id, oldValue: { startAt: ev.startAt, endAt: ev.endAt }, newValue: { startAt, endAt } },
       },
       tx,
     );
-    await notifyUsers(ev.participants.map((p) => p.userId).filter((u) => u !== user.id), { type: "event", title: `Termin verschoben: ${ev.title}`, body: fmtDateTime(startAt), link: `/calendar?date=${startAt.toISOString().slice(0, 10)}&event=${id}` }, tx);
+    await notifyUsers(ev.participants.map((p) => p.userId).filter((u) => u !== user.id), { type: "event", title: tt("Termin verschoben: {0}", ev.title), body: fmtDateTime(startAt), link: `/calendar?date=${startAt.toISOString().slice(0, 10)}&event=${id}` }, tx);
   });
   if (ev.notifyDiscord && ev.visibility === "TEAM") await enqueueDiscord("event.notify", { eventId: id, kind: "updated" }, `event:${id}:${startAt.getTime()}`);
   if (ev.ticketId && startAt.getTime() !== ev.startAt.getTime()) await requestTicketRsvp(id, ev.ticketId);
   revalidatePath("/calendar");
-  return { ok: true, message: endDeltaMs && !deltaMs ? "Dauer geändert." : "Termin verschoben." };
+  return { ok: true, message: endDeltaMs && !deltaMs ? tt("Dauer geändert.") : tt("Termin verschoben.") };
   },
 );
 
@@ -161,11 +162,11 @@ export const quickAddEvent = secureAction(
   z.object({ text: z.string().trim().min(2, "Bitte etwas eingeben.").max(300), shared: z.boolean().default(false) }),
   async ({ text, shared }, user) => {
     const q = parseQuickEvent(text);
-    if (!q) throw new ActionError("Das konnte ich nicht lesen. Beispiel: „Meeting morgen 15 Uhr“.");
+    if (!q) throw new ActionError(tt("Das konnte ich nicht lesen. Beispiel: „Meeting morgen 15 Uhr“."));
     let ticketId: string | null = null;
     if (q.ticketNumber !== null && hasPerm(user, "tickets.view")) {
       const t = await db.ticket.findUnique({ where: { number: q.ticketNumber }, select: { id: true } });
-      if (!t) throw new ActionError(`Ticket #${q.ticketNumber} gibt es nicht.`);
+      if (!t) throw new ActionError(tt("Ticket #{0} gibt es nicht.", q.ticketNumber));
       ticketId = t.id;
     }
     const ev = await db.$transaction(async (tx) => {
@@ -179,7 +180,7 @@ export const quickAddEvent = secureAction(
       await recordEvent(
         {
           type: "event_created", category: "calendar", module: "Kalender", actor: actorOf(user), source: "WEB",
-          summary: `Termin erstellt: ${saved.title} (${fmtDateTime(saved.startAt)})`, fields: [{ name: "Termin", value: saved.title }, { name: "Beginn", value: fmtDateTime(saved.startAt) }],
+          summary: tt("Termin erstellt: {0} ({1})", saved.title, fmtDateTime(saved.startAt)), fields: [{ name: tt("Termin"), value: saved.title }, { name: tt("Beginn"), value: fmtDateTime(saved.startAt) }],
           report: shared,
           audit: { action: "create", entityType: "CalendarEvent", entityId: saved.id, newValue: { title: saved.title, startAt: saved.startAt, endAt: saved.endAt, quick: true } },
         },
@@ -190,8 +191,8 @@ export const quickAddEvent = secureAction(
     if (ticketId) await requestTicketRsvp(ev.id, ticketId);
     revalidatePath("/calendar");
     revalidatePath("/dashboard");
-    const when = q.allDay ? format(q.start, "EEEE, d. MMMM", { locale: de }) : format(q.start, "EEEE, d. MMMM · HH:mm", { locale: de }) + " Uhr";
-    return { ok: true, data: { id: ev.id, date: format(q.start, "yyyy-MM-dd") }, message: `„${q.title}“ eingetragen: ${when}` };
+    const when = q.allDay ? format(q.start, pat("EEEE, d. MMMM"), { locale: dfLocale() }) : format(q.start, pat("EEEE, d. MMMM · HH:mm"), { locale: dfLocale() }) + tt(" Uhr");
+    return { ok: true, data: { id: ev.id, date: format(q.start, "yyyy-MM-dd") }, message: tt("„{0}“ eingetragen: {1}", q.title, when) };
   },
 );
 
@@ -202,16 +203,16 @@ export const deleteEvent = secureAction("calendar.create", z.object({ id: z.stri
     await recordEvent(
       {
         type: "event_deleted", category: "calendar", module: "Kalender", actor: actorOf(user), source: "WEB", severity: "WARNING",
-        summary: `Termin gelöscht: ${ev.title} (${fmtDateTime(ev.startAt)})`, fields: [{ name: "Termin", value: ev.title }], report: ev.visibility === "TEAM",
+        summary: tt("Termin gelöscht: {0} ({1})", ev.title, fmtDateTime(ev.startAt)), fields: [{ name: tt("Termin"), value: ev.title }], report: ev.visibility === "TEAM",
         audit: { action: "delete", entityType: "CalendarEvent", entityId: id, oldValue: { title: ev.title, startAt: ev.startAt } },
       },
       tx,
     );
-    await notifyUsers(ev.participants.map((p) => p.userId).filter((u) => u !== user.id), { type: "event", title: `Termin abgesagt: ${ev.title}`, body: fmtDateTime(ev.startAt) }, tx);
+    await notifyUsers(ev.participants.map((p) => p.userId).filter((u) => u !== user.id), { type: "event", title: tt("Termin abgesagt: {0}", ev.title), body: fmtDateTime(ev.startAt) }, tx);
   });
   if (ev.notifyDiscord && ev.visibility === "TEAM") await enqueueDiscord("event.notify", { kind: "deleted", title: ev.title, startAt: ev.startAt.toISOString() }, `event:${id}:deleted`);
   revalidatePath("/calendar");
-  return { ok: true, message: "Termin gelöscht." };
+  return { ok: true, message: tt("Termin gelöscht.") };
 });
 
 export const respondEvent = secureAction(
@@ -219,12 +220,12 @@ export const respondEvent = secureAction(
   z.object({ eventId: z.string(), status: z.enum(["ACCEPTED", "DECLINED", "TENTATIVE"]) }),
   async ({ eventId, status }, user) => {
     const p = await db.eventParticipant.findUnique({ where: { eventId_userId: { eventId, userId: user.id } }, include: { event: true } });
-    if (!p) throw new ActionError("Du bist nicht zu diesem Termin eingeladen.");
+    if (!p) throw new ActionError(tt("Du bist nicht zu diesem Termin eingeladen."));
     await db.eventParticipant.update({ where: { eventId_userId: { eventId, userId: user.id } }, data: { status, respondedAt: new Date() } });
     if (p.event.creatorId && p.event.creatorId !== user.id) {
       await notifyUsers([p.event.creatorId], { type: "event", title: `${user.displayName}: ${LABELS.participantStatus[status]} – ${p.event.title}`, link: `/calendar?event=${eventId}` });
     }
     revalidatePath("/calendar");
-    return { ok: true, message: `Antwort: ${LABELS.participantStatus[status]}` };
+    return { ok: true, message: tt("Antwort: {0}", LABELS.participantStatus[status]) };
   },
 );

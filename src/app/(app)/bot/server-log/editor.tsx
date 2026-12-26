@@ -1,6 +1,7 @@
 "use client";
 
 import { Switch } from "@/components/ui/switch";
+import { t } from "@/lib/i18n";
 import { FormRow } from "@/components/common/form";
 import { Panel } from "@/components/common/page";
 import { LOG_EVENT_GROUPS, type LogEventKey, type ModuleConfig } from "@/lib/bot/modules";
@@ -14,17 +15,17 @@ export function ServerLogEditor({ initial, channels }: { initial: Cfg; channels:
   const setGroup = (keys: readonly { key: LogEventKey }[], v: boolean) => set({ events: { ...cfg.events, ...Object.fromEntries(keys.map((e) => [e.key, v])) } });
   return (
     <div className="space-y-5">
-      <Panel title="Kanäle" description="Moderations-Ereignisse landen im Moderator-Kanal, alles andere im Log-Kanal. Ohne Moderator-Kanal geht alles in den Log-Kanal.">
+      <Panel title={t("Kanäle")} description={t("Moderations-Ereignisse landen im Moderator-Kanal, alles andere im Log-Kanal. Ohne Moderator-Kanal geht alles in den Log-Kanal.")}>
         <div className="grid gap-4 lg:grid-cols-2">
-          <FormRow label="Log-Kanal"><ChannelSelect value={cfg.channelId} onChange={(v) => set({ channelId: v })} channels={channels} /></FormRow>
-          <FormRow label="Moderator-Kanal"><ChannelSelect value={cfg.modChannelId} onChange={(v) => set({ modChannelId: v })} channels={channels} none="— wie Log-Kanal —" /></FormRow>
-          <ToggleRow label="Nachrichten anderer Bots ignorieren" checked={cfg.ignoreBots} onChange={(v) => set({ ignoreBots: v })} />
-          <FormRow label="Diese Kanäle bzw. Kategorien nicht protokollieren" hint="Ticket-, Statistik- und temporäre Kanäle werden automatisch ausgelassen.">
+          <FormRow label={t("Log-Kanal")}><ChannelSelect value={cfg.channelId} onChange={(v) => set({ channelId: v })} channels={channels} /></FormRow>
+          <FormRow label={t("Moderator-Kanal")}><ChannelSelect value={cfg.modChannelId} onChange={(v) => set({ modChannelId: v })} channels={channels} none={t("— wie Log-Kanal —")} /></FormRow>
+          <ToggleRow label={t("Nachrichten anderer Bots ignorieren")} checked={cfg.ignoreBots} onChange={(v) => set({ ignoreBots: v })} />
+          <FormRow label={t("Diese Kanäle bzw. Kategorien nicht protokollieren")} hint={t("Ticket-, Statistik- und temporäre Kanäle werden automatisch ausgelassen.")}>
             <ChannelMulti value={cfg.ignoredChannelIds} onChange={(v) => set({ ignoredChannelIds: v })} channels={channels} kind="any" />
           </FormRow>
         </div>
         <div className="mt-4">
-          <p className="rounded-lg border border-warning/40 bg-warning/10 px-3 py-2 text-sm text-warning">Damit im Log steht, <b>wer</b> etwas getan hat (Bann, Timeout, Rolle, Kanal …), braucht die Bot-Rolle in Discord das Recht „Audit-Log anzeigen“. Ohne das Recht steht dort „unbekannt“.</p>
+          <p className="rounded-lg border border-warning/40 bg-warning/10 px-3 py-2 text-sm text-warning">{t("Damit im Log steht,")} <b>{t("wer")}</b> {t("etwas getan hat (Bann, Timeout, Rolle, Kanal …), braucht die Bot-Rolle in Discord das Recht „Audit-Log anzeigen“. Ohne das Recht steht dort „unbekannt“.")}</p>
         </div>
       </Panel>
 
@@ -32,8 +33,8 @@ export function ServerLogEditor({ initial, channels }: { initial: Cfg; channels:
         {LOG_EVENT_GROUPS.map((g) => {
           const all = g.events.every((e) => cfg.events[e.key]);
           return (
-            <Panel key={g.key} title={g.label} description={"mod" in g && g.mod ? "→ Moderator-Kanal" : undefined}
-              actions={<label className="flex items-center gap-2 text-xs text-muted-foreground">alle <Switch checked={all} onCheckedChange={(v) => setGroup(g.events, v)} /></label>}>
+            <Panel key={g.key} title={g.label} description={"mod" in g && g.mod ? t("→ Moderator-Kanal") : undefined}
+              actions={<label className="flex items-center gap-2 text-xs text-muted-foreground">{t("alle")} <Switch checked={all} onCheckedChange={(v) => setGroup(g.events, v)} /></label>}>
               <ul className="space-y-2.5">
                 {g.events.map((e) => (
                   <li key={e.key}>

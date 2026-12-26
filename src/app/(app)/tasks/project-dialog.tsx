@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { t } from "@/lib/i18n";
 import { Lock, Search, Trash2, Users, UsersRound } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { ConfirmDialogTrigger, FormDialog, FormRow } from "@/components/common/form";
@@ -14,9 +15,9 @@ const COLORS = ["#ffffff", "#5eead4", "#8b5cf6", "#60a5fa", "#34d399", "#f472b6"
 type Vis = keyof typeof PROJECT_VISIBILITY;
 const VIS_ICON: Record<Vis, React.ReactNode> = { TEAM: <UsersRound className="size-4" />, PRIVATE: <Lock className="size-4" />, SHARED: <Users className="size-4" /> };
 const VIS_HINT: Record<Vis, string> = {
-  TEAM: "Alle im Team sehen den Reiter und seine Aufgaben.",
-  PRIVATE: "Nur du siehst den Reiter – auch Admins nicht.",
-  SHARED: "Nur du und die ausgewählten Personen sehen den Reiter.",
+  get TEAM() { return t("Alle im Team sehen den Reiter und seine Aufgaben."); },
+  get PRIVATE() { return t("Nur du siehst den Reiter – auch Admins nicht."); },
+  get SHARED() { return t("Nur du und die ausgewählten Personen sehen den Reiter."); },
 };
 
 /** Projekt (= eigener Reiter) anlegen oder bearbeiten */
@@ -37,10 +38,10 @@ export function ProjectDialog({ project, users, selfId, onClose, onSaved, onDele
     <FormDialog
       open
       onOpenChange={(o) => !o && onClose()}
-      title={project ? "Projekt bearbeiten" : "Neues Projekt"}
-      description="Jedes Projekt ist ein eigener Reiter – die Aufgaben darin vermischen sich nicht mit anderen."
+      title={project ? t("Projekt bearbeiten") : t("Neues Projekt")}
+      description={t("Jedes Projekt ist ein eigener Reiter – die Aufgaben darin vermischen sich nicht mit anderen.")}
       pending={pending}
-      submitLabel={project ? "Speichern" : "Anlegen"}
+      submitLabel={project ? t("Speichern") : t("Anlegen")}
       onSubmit={(fd) =>
         run(
           () => saveProject({ id: project?.id, name: String(fd.get("name") ?? ""), color, visibility, memberIds: [...members] }),
@@ -48,19 +49,19 @@ export function ProjectDialog({ project, users, selfId, onClose, onSaved, onDele
         )
       }
     >
-      <FormRow label="Name *"><Input name="name" required maxLength={60} defaultValue={project?.name} placeholder="z. B. MLO Hafen, Release 2.0, Mein Kram" autoFocus /></FormRow>
+      <FormRow label="Name *"><Input name="name" required maxLength={60} defaultValue={project?.name} placeholder={t("z. B. MLO Hafen, Release 2.0, Mein Kram")} autoFocus /></FormRow>
 
-      <FormRow label="Farbe">
+      <FormRow label={t("Farbe")}>
         <div className="flex flex-wrap gap-2">
           {COLORS.map((c) => (
-            <button key={c} type="button" aria-label={`Farbe ${c}`} onClick={() => setColor(c)}
+            <button key={c} type="button" aria-label={t("Farbe {0}", c)} onClick={() => setColor(c)}
               className={cn("size-7 rounded-full border border-white/15 transition-transform", color === c && "scale-110 ring-2 ring-white/70 ring-offset-2 ring-offset-background")}
               style={{ background: c }} />
           ))}
         </div>
       </FormRow>
 
-      <FormRow label="Wer sieht das Projekt?">
+      <FormRow label={t("Wer sieht das Projekt?")}>
         <div className="grid gap-2 sm:grid-cols-3" role="radiogroup">
           {(Object.keys(PROJECT_VISIBILITY) as Vis[]).map((v) => (
             <button key={v} type="button" role="radio" aria-checked={visibility === v} onClick={() => setVisibility(v)}
@@ -73,11 +74,11 @@ export function ProjectDialog({ project, users, selfId, onClose, onSaved, onDele
       </FormRow>
 
       {visibility === "SHARED" && (
-        <FormRow label={`Geteilt mit (${members.size})`}>
+        <FormRow label={t("Geteilt mit ({0})", members.size)}>
           <div className="rounded-xl border border-white/10">
             <div className="flex items-center gap-2 border-b border-white/[0.06] px-3">
               <Search className="size-3.5 text-muted-foreground" />
-              <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Person suchen …" aria-label="Person suchen" className="h-9 w-full bg-transparent text-sm outline-none placeholder:text-muted-foreground" />
+              <input value={q} onChange={(e) => setQ(e.target.value)} placeholder={t("Person suchen …")} aria-label={t("Person suchen")} className="h-9 w-full bg-transparent text-sm outline-none placeholder:text-muted-foreground" />
             </div>
             <div className="nx-scroll max-h-52 overflow-y-auto p-1">
               {others.map((u) => {
@@ -90,7 +91,7 @@ export function ProjectDialog({ project, users, selfId, onClose, onSaved, onDele
                   </label>
                 );
               })}
-              {!others.length && <p className="px-2 py-3 text-center text-xs text-muted-foreground">Niemand gefunden.</p>}
+              {!others.length && <p className="px-2 py-3 text-center text-xs text-muted-foreground">{t("Niemand gefunden.")}</p>}
             </div>
           </div>
         </FormRow>
@@ -99,13 +100,13 @@ export function ProjectDialog({ project, users, selfId, onClose, onSaved, onDele
       {project?.canManage && (
         <div className="flex justify-start border-t border-white/[0.06] pt-4">
           <ConfirmDialogTrigger
-            title="Projekt löschen?"
-            description={`„${project.name}“ und alle Aufgaben darin (inkl. Kommentare und Anhänge) werden endgültig gelöscht.`}
-            confirmLabel="Endgültig löschen"
+            title={t("Projekt löschen?")}
+            description={t("„{0}“ und alle Aufgaben darin (inkl. Kommentare und Anhänge) werden endgültig gelöscht.", project.name)}
+            confirmLabel={t("Endgültig löschen")}
             onConfirm={() => del.run(() => deleteProject({ id: project.id }), { onSuccess: onDeleted })}
           >
             <button type="button" className="inline-flex items-center gap-1.5 text-sm text-destructive hover:underline" disabled={del.pending}>
-              <Trash2 className="size-3.5" /> Projekt löschen
+              <Trash2 className="size-3.5" /> {t("Projekt löschen")}
             </button>
           </ConfirmDialogTrigger>
         </div>

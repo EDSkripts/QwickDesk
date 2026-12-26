@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { t } from "@/lib/i18n";
 import { useActionState } from "react";
 import { Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -16,41 +17,41 @@ export function LoginForm({ discordEnabled, initialError }: { discordEnabled: bo
   return (
     <form action={action} className="space-y-5">
       <div className="space-y-2">
-        <Label htmlFor="identifier">E-Mail oder Benutzername</Label>
+        <Label htmlFor="identifier">{t("E-Mail oder Benutzername")}</Label>
         <Input id="identifier" name="identifier" autoComplete="username" required autoFocus className="h-10" />
       </div>
       <div className="space-y-2">
         <div className="flex items-center justify-between">
-          <Label htmlFor="password">Passwort</Label>
+          <Label htmlFor="password">{t("Passwort")}</Label>
           <Link href="/forgot-password" className="text-xs text-muted-foreground transition-colors hover:text-foreground">
-            Passwort vergessen?
+            {t("Passwort vergessen?")}
           </Link>
         </div>
         <Input id="password" name="password" type="password" autoComplete="current-password" required className="h-10" />
       </div>
       <label className="flex cursor-pointer items-center gap-2.5 text-sm text-muted-foreground">
         <Checkbox name="remember" />
-        Angemeldet bleiben
+        {t("Angemeldet bleiben")}
       </label>
 
       <FormMessage error={state?.error} />
 
       <Button type="submit" className="h-10 w-full rounded-full" disabled={pending}>
         {pending && <Loader2 className="animate-spin" />}
-        Anmelden
+        {t("Anmelden")}
       </Button>
 
       {discordEnabled && (
         <>
           <div className="flex items-center gap-3 text-xs text-muted-foreground">
             <span className="h-px flex-1 bg-border" />
-            oder
+            {t("oder")}
             <span className="h-px flex-1 bg-border" />
           </div>
           <Button asChild variant="outline" className="h-10 w-full rounded-full">
             <a href="/api/auth/discord">
               <DiscordIcon />
-              Mit Discord anmelden
+              {t("Mit Discord anmelden")}
             </a>
           </Button>
         </>

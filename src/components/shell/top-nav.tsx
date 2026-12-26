@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { t } from "@/lib/i18n";
 import { usePathname, useSearchParams } from "next/navigation";
 import { useState } from "react";
 import { ChevronDown } from "lucide-react";
@@ -11,7 +12,7 @@ import { NAV_ICONS } from "./icons";
 import { isNavActive } from "./sidebar";
 
 /** Abschnitte, die in der Menüleiste unter „Mehr“ zusammengefasst werden */
-const MORE = new Set(["Musik", "Analytics", "System"]);
+const MORE = ["Musik", "Analytics", "System"];
 
 type Group = { title: string; sections: NavSection[] };
 
@@ -21,10 +22,10 @@ export function navGroups(sections: NavSection[]): { home: NavItem | null; group
   const more: NavSection[] = [];
   for (const s of sections) {
     if (s.title === "Dashboard") continue;
-    if (MORE.has(s.title)) more.push(s);
+    if (MORE.some((m) => t(m) === s.title)) more.push(s);
     else groups.push({ title: s.title, sections: [s] });
   }
-  if (more.length) groups.push({ title: "Mehr", sections: more });
+  if (more.length) groups.push({ title: t("Mehr"), sections: more });
   return { home, groups };
 }
 
@@ -42,7 +43,7 @@ export function TopNav({ sections, badges }: { sections: NavSection[]; badges: R
     );
 
   return (
-    <nav aria-label="Hauptnavigation" className="hidden items-center gap-0.5 xl:flex">
+    <nav aria-label={t("Hauptnavigation")} className="hidden items-center gap-0.5 xl:flex">
       {home && (
         <Link href={home.href} className={linkCls(isNavActive(home.href, pathname, search))}>
           {home.label}
@@ -57,7 +58,7 @@ export function TopNav({ sections, badges }: { sections: NavSection[]; badges: R
             <PopoverTrigger asChild>
               <button type="button" className={linkCls(active || open === g.title)}>
                 {g.title}
-                {count > 0 && <span className="ml-0.5 size-1.5 rounded-full bg-brand shadow-[0_0_6px_rgb(var(--accent-glow)/0.8)]" aria-label={`${count} neu`} />}
+                {count > 0 && <span className="ml-0.5 size-1.5 rounded-full bg-brand shadow-[0_0_6px_rgb(var(--accent-glow)/0.8)]" aria-label={t("{0} neu", count)} />}
                 <ChevronDown className={cn("size-3.5 opacity-60 transition-transform", open === g.title && "rotate-180")} />
               </button>
             </PopoverTrigger>
@@ -92,7 +93,7 @@ export function TopNav({ sections, badges }: { sections: NavSection[]; badges: R
                                 </span>
                               )}
                               <span className="truncate">{item.label}</span>
-                              {item.wip ? <span className="ml-auto shrink-0 rounded-full border border-warning/30 px-1.5 text-[10px] text-warning">In Arbeit</span> : n > 0 && <span className="mv-num mv-accent ml-auto rounded-full px-1.5 text-[11px] font-semibold">{n > 99 ? "99+" : n}</span>}
+                              {item.wip ? <span className="ml-auto shrink-0 rounded-full border border-warning/30 px-1.5 text-[10px] text-warning">{t("In Arbeit")}</span> : n > 0 && <span className="mv-num mv-accent ml-auto rounded-full px-1.5 text-[11px] font-semibold">{n > 99 ? "99+" : n}</span>}
                             </Link>
                           </li>
                         );

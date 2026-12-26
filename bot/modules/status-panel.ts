@@ -4,6 +4,7 @@
  * (spätestens alle 30 Minuten, damit der Zeitstempel stimmt).
  */
 import { ActionRowBuilder, ButtonBuilder, ButtonStyle } from "discord.js";
+import { t } from "@/lib/i18n";
 import { loadStatusPage } from "@/lib/server/status-data";
 import { buildStatusEmbed, statusFingerprint, type StatusEmbedInput } from "@/lib/status/discord-embed";
 import { loadMaintenances } from "@/lib/server/maintenance";
@@ -28,7 +29,7 @@ async function input(): Promise<StatusEmbedInput> {
 
 function payload(data: StatusEmbedInput) {
   const row = new ActionRowBuilder<ButtonBuilder>().addComponents(
-    new ButtonBuilder().setStyle(ButtonStyle.Link).setURL(data.statusUrl).setLabel("Zur Statusseite").setEmoji("📡"),
+    new ButtonBuilder().setStyle(ButtonStyle.Link).setURL(data.statusUrl).setLabel(t("Zur Statusseite")).setEmoji("📡"),
   );
   return { embeds: [buildStatusEmbed(data)], components: [row], allowedMentions: { parse: [] as [] } };
 }
@@ -37,12 +38,12 @@ function payload(data: StatusEmbedInput) {
 export async function publish(force = true): Promise<string> {
   const c = cfg("statusPanel");
   const ch = await textChannel(c.channelId);
-  if (!ch) throw new Error("Kanal für das Status-Panel nicht gefunden – bitte einen Kanal wählen");
+  if (!ch) throw new Error(t("Kanal für das Status-Panel nicht gefunden – bitte einen Kanal wählen"));
   const data = await input();
   const fp = statusFingerprint(data);
   const st = await getBotState<PanelState>(KEY, { channelId: null, messageId: null, fingerprint: null, at: 0 });
   const same = st.channelId === ch.id && st.messageId;
-  if (!force && same && st.fingerprint === fp && Date.now() - st.at < REFRESH_MS) return "unverändert";
+  if (!force && same && st.fingerprint === fp && Date.now() - st.at < REFRESH_MS) return t("unverändert");
   const existing = same ? await ch.messages.fetch(st.messageId!).catch(() => null) : null;
   if (existing) {
     await existing.edit(payload(data));
@@ -65,7 +66,7 @@ const MKEY = "statusPanel.maintenance";
 export async function syncMaintenance(): Promise<string> {
   const channelId = cfg("statusPanel").maintenanceChannelId;
   const ch = await textChannel(channelId);
-  if (!ch) return "kein Kanal";
+  if (!ch) return t("kein Kanal");
   const now = Date.now();
   const list = await loadMaintenances();
   const posted = await getBotState<PostedMaintenance>(MKEY, {});
@@ -97,7 +98,7 @@ export async function syncMaintenance(): Promise<string> {
     changes++;
   }
   if (changes || Object.keys(next).length !== Object.keys(posted).length) await setBotState(MKEY, next);
-  return changes ? `${changes} Änderung(en)` : "unverändert";
+  return changes ? t("{0} Änderung(en)", changes) : t("unverändert");
 }
 
 /** Minütlich aus dem Bot-Takt. */

@@ -1,4 +1,5 @@
 import type { ModuleKey } from "@/lib/bot/modules";
+import { t } from "@/lib/i18n";
 
 /**
  * Module, die auf jedem Server zuerst gesperrt sind („In Arbeit“).
@@ -9,12 +10,12 @@ export type LockedModuleKey = (typeof LOCKED_MODULES)[number];
 
 const MODULE_LABELS: Record<LockedModuleKey, string> = {
   ai: "KI-Assistent",
-  honeypot: "Honeypot-Moderator",
-  polls: "Umfragen",
-  reviews: "Bewertungen",
-  applications: "Bewerbungen",
-  suggestions: "Vorschläge",
-  customCommands: "Benutzerdefinierte Befehle",
+  get honeypot() { return t("Honeypot-Moderator"); },
+  get polls() { return t("Umfragen"); },
+  get reviews() { return t("Bewertungen"); },
+  get applications() { return t("Bewerbungen"); },
+  get suggestions() { return t("Vorschläge"); },
+  get customCommands() { return t("Benutzerdefinierte Befehle"); },
 };
 
 /** Schlüssel einer Modul-Freischaltung im gespeicherten JSON, z. B. „module:ai“. */
@@ -25,9 +26,9 @@ export const moduleFeatureKey = <K extends LockedModuleKey>(k: K) => `module:${k
  * Neue Bereiche hier eintragen – die Team-Seite „Serverübersicht“ zeigt sie automatisch an.
  */
 export const GUILD_FEATURES = {
-  customBot: { label: "Eigener Bot", description: "Eigener Bot mit eigenem Namen und Logo statt des QwickDesk-Bots.", group: "feature" },
+  customBot: { get label() { return t("Eigener Bot"); }, get description() { return t("Eigener Bot mit eigenem Namen und Logo statt des QwickDesk-Bots."); }, group: "feature" },
   ...(Object.fromEntries(
-    LOCKED_MODULES.map((k) => [moduleFeatureKey(k), { label: MODULE_LABELS[k], description: `Modul „${MODULE_LABELS[k]}“ – ohne Freischaltung steht dort „In Arbeit“.`, group: "module" }]),
+    LOCKED_MODULES.map((k) => [moduleFeatureKey(k), { label: MODULE_LABELS[k], description: t("Modul „{0}“ – ohne Freischaltung steht dort „In Arbeit“.", MODULE_LABELS[k]), group: "module" }]),
   ) as Record<`module:${LockedModuleKey}`, { label: string; description: string; group: "module" }>),
 } as const;
 

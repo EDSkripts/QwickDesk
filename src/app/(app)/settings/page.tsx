@@ -1,4 +1,5 @@
 import { nowMs } from "@/lib/time";
+import { t } from "@/lib/i18n";
 import type { Metadata } from "next";
 import { requirePermission } from "@/lib/auth/dal";
 import { db } from "@/lib/server/db";
@@ -8,7 +9,7 @@ import { fmtDateTime } from "@/lib/format";
 import { sp, type PageArgs } from "@/lib/types";
 import { SettingsTabs } from "./settings-client";
 
-export const metadata: Metadata = { title: "Einstellungen" };
+export const metadata: Metadata = { get title() { return t("Einstellungen"); } };
 
 export default async function SettingsPage({ searchParams }: PageArgs) {
   await requirePermission("settings.manage");
@@ -24,7 +25,7 @@ export default async function SettingsPage({ searchParams }: PageArgs) {
 
   return (
     <>
-      <PageHeader kicker="System" title="Einstellungen" description="Allgemeine Konfiguration, Sicherheit, Datenschutz und automatische Discord-Reports." />
+      <PageHeader kicker="System" title={t("Einstellungen")} description={t("Allgemeine Konfiguration, Sicherheit, Datenschutz und automatische Discord-Reports.")} />
       <SettingsTabs
         tab={tab}
         general={general}

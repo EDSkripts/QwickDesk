@@ -1,11 +1,12 @@
 import type { Metadata } from "next";
+import { t } from "@/lib/i18n";
 import { db } from "@/lib/server/db";
 import { loadGuildCache } from "@/lib/server/discord-cache";
 import { loadModule } from "@/lib/server/bot-modules";
 import { ModuleHeader } from "../ui";
 import { StatsEditor } from "./editor";
 
-export const metadata: Metadata = { title: "Statistik-Kanäle" };
+export const metadata: Metadata = { get title() { return t("Statistik-Kanäle"); } };
 
 type Values = Record<string, number | string | Record<string, number>> & { roleCounts?: Record<string, number>; at?: string };
 

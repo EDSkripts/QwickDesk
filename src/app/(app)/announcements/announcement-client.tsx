@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { t } from "@/lib/i18n";
 import { Pencil, Plus, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -36,7 +37,7 @@ function AnnouncementForm({ a, open, onOpenChange }: { a?: A; open: boolean; onO
   const { run, pending } = useAction();
   return (
     <FormDialog
-      open={open} onOpenChange={onOpenChange} wide pending={pending} title={a ? "Ankündigung bearbeiten" : "Neue Ankündigung"} submitLabel={a ? "Speichern" : "Veröffentlichen"}
+      open={open} onOpenChange={onOpenChange} wide pending={pending} title={a ? t("Ankündigung bearbeiten") : t("Neue Ankündigung")} submitLabel={a ? t("Speichern") : t("Veröffentlichen")}
       onSubmit={(fd) => {
         const o = formObject(fd) as Record<string, unknown>;
         o.pinned = fd.get("pinned") === "on" ? "true" : "";
@@ -45,20 +46,20 @@ function AnnouncementForm({ a, open, onOpenChange }: { a?: A; open: boolean; onO
         run(() => saveAnnouncement({ ...o, id: a?.id } as never), { onSuccess: () => onOpenChange(false) });
       }}
     >
-      <FormRow label="Titel" htmlFor="title"><Input id="title" name="title" defaultValue={a?.title} required maxLength={150} /></FormRow>
-      <FormRow label="Inhalt" htmlFor="content"><Textarea id="content" name="content" defaultValue={a?.content} required rows={8} maxLength={8000} /></FormRow>
+      <FormRow label={t("Titel")} htmlFor="title"><Input id="title" name="title" defaultValue={a?.title} required maxLength={150} /></FormRow>
+      <FormRow label={t("Inhalt")} htmlFor="content"><Textarea id="content" name="content" defaultValue={a?.content} required rows={8} maxLength={8000} /></FormRow>
       <div className="grid gap-4 sm:grid-cols-3">
-        <FormRow label="Priorität" htmlFor="priority">
+        <FormRow label={t("Priorität")} htmlFor="priority">
           <NativeSelect id="priority" name="priority" defaultValue={a?.priority ?? "NORMAL"}>
             {Object.entries(LABELS.announcementPriority).map(([v, l]) => <option key={v} value={v}>{l}</option>)}
           </NativeSelect>
         </FormRow>
-        <FormRow label="Veröffentlichen ab" htmlFor="publishedAt" hint="leer = sofort"><Input id="publishedAt" name="publishedAt" type="datetime-local" defaultValue={toLocal(a?.publishedAt)} /></FormRow>
-        <FormRow label="Läuft ab" htmlFor="expiresAt" hint="optional"><Input id="expiresAt" name="expiresAt" type="datetime-local" defaultValue={toLocal(a?.expiresAt)} /></FormRow>
+        <FormRow label={t("Veröffentlichen ab")} htmlFor="publishedAt" hint="leer = sofort"><Input id="publishedAt" name="publishedAt" type="datetime-local" defaultValue={toLocal(a?.publishedAt)} /></FormRow>
+        <FormRow label={t("Läuft ab")} htmlFor="expiresAt" hint="optional"><Input id="expiresAt" name="expiresAt" type="datetime-local" defaultValue={toLocal(a?.expiresAt)} /></FormRow>
       </div>
       <div className="flex flex-wrap gap-6">
-        <label className="flex items-center gap-3 text-sm"><Switch name="pinned" defaultChecked={a?.pinned} /> Oben anheften</label>
-        {!a && <label className="flex items-center gap-3 text-sm"><Switch name="notifyDiscord" /> Im Discord-Ankündigungskanal posten</label>}
+        <label className="flex items-center gap-3 text-sm"><Switch name="pinned" defaultChecked={a?.pinned} /> {t("Oben anheften")}</label>
+        {!a && <label className="flex items-center gap-3 text-sm"><Switch name="notifyDiscord" /> {t("Im Discord-Ankündigungskanal posten")}</label>}
       </div>
     </FormDialog>
   );
@@ -68,7 +69,7 @@ export function CreateAnnouncementButton() {
   const [open, setOpen] = useState(false);
   return (
     <>
-      <Button onClick={() => setOpen(true)}><Plus /> Ankündigung</Button>
+      <Button onClick={() => setOpen(true)}><Plus /> {t("Ankündigung")}</Button>
       <AnnouncementForm open={open} onOpenChange={setOpen} />
     </>
   );
@@ -79,8 +80,8 @@ export function AnnouncementActions({ a }: { a: A }) {
   const { run, pending } = useAction();
   return (
     <div className="flex gap-1">
-      <Button size="icon-sm" variant="ghost" aria-label="Bearbeiten" onClick={() => setOpen(true)}><Pencil /></Button>
-      <ConfirmButton title="Ankündigung löschen?" variant="ghost" size="icon-sm" pending={pending} onConfirm={() => run(() => deleteAnnouncement({ id: a.id }))}><Trash2 /></ConfirmButton>
+      <Button size="icon-sm" variant="ghost" aria-label={t("Bearbeiten")} onClick={() => setOpen(true)}><Pencil /></Button>
+      <ConfirmButton title={t("Ankündigung löschen?")} variant="ghost" size="icon-sm" pending={pending} onConfirm={() => run(() => deleteAnnouncement({ id: a.id }))}><Trash2 /></ConfirmButton>
       <AnnouncementForm a={a} open={open} onOpenChange={setOpen} />
     </div>
   );

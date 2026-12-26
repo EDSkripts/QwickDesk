@@ -1,11 +1,12 @@
 /** Gemeinsame Texte und Farben für Vorschläge – genutzt von Dashboard und Bot. */
+import { t } from "@/lib/i18n";
 export const SUGGESTION_STATUS = {
-  OPEN: { label: "Offen", emoji: "🗳️", color: 0x3f90ff, text: "Abstimmung läuft" },
-  REVIEW: { label: "In Prüfung", emoji: "🔍", color: 0xf59e0b, text: "Das Team prüft den Vorschlag" },
-  PLANNED: { label: "Geplant", emoji: "🗓️", color: 0x60a5fa, text: "Steht auf der Planung" },
-  ACCEPTED: { label: "Angenommen", emoji: "✅", color: 0x22c55e, text: "Wird umgesetzt" },
-  REJECTED: { label: "Abgelehnt", emoji: "❌", color: 0xef4444, text: "Wird nicht umgesetzt" },
-  DONE: { label: "Umgesetzt", emoji: "🎉", color: 0xa855f7, text: "Ist umgesetzt" },
+  OPEN: { get label() { return t("Offen"); }, emoji: "🗳️", color: 0x3f90ff, get text() { return t("Abstimmung läuft"); } },
+  REVIEW: { get label() { return t("In Prüfung"); }, emoji: "🔍", color: 0xf59e0b, get text() { return t("Das Team prüft den Vorschlag"); } },
+  PLANNED: { get label() { return t("Geplant"); }, emoji: "🗓️", color: 0x60a5fa, get text() { return t("Steht auf der Planung"); } },
+  ACCEPTED: { get label() { return t("Angenommen"); }, emoji: "✅", color: 0x22c55e, get text() { return t("Wird umgesetzt"); } },
+  REJECTED: { get label() { return t("Abgelehnt"); }, emoji: "❌", color: 0xef4444, get text() { return t("Wird nicht umgesetzt"); } },
+  DONE: { get label() { return t("Umgesetzt"); }, emoji: "🎉", color: 0xa855f7, get text() { return t("Ist umgesetzt"); } },
 } as const;
 export type SuggestionStatusKey = keyof typeof SUGGESTION_STATUS;
 export const SUGGESTION_STATUS_KEYS = Object.keys(SUGGESTION_STATUS) as SuggestionStatusKey[];

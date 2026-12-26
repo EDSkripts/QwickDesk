@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { t } from "@/lib/i18n";
 import { z } from "zod";
 import { ActionError, secureAction } from "@/lib/auth/action";
 import { actorOf } from "@/lib/auth/dal";
@@ -17,11 +18,11 @@ const schema = z.object({
 
 export const saveDepartment = secureAction("departments.manage", schema, async (input, user) => {
   const dup = await db.department.findFirst({ where: { name: { equals: input.name }, ...(input.id ? { NOT: { id: input.id } } : {}) } });
-  if (dup) throw new ActionError("Eine Abteilung mit diesem Namen existiert bereits.");
+  if (dup) throw new ActionError(t("Eine Abteilung mit diesem Namen existiert bereits."));
   const leadIds = [...new Set(input.leadIds)];
   if (leadIds.length) {
     const found = await db.user.count({ where: { id: { in: leadIds } } });
-    if (found !== leadIds.length) throw new ActionError("Mindestens eine ausgewählte Leitung existiert nicht mehr.");
+    if (found !== leadIds.length) throw new ActionError(t("Mindestens eine ausgewählte Leitung existiert nicht mehr."));
   }
   const data = { name: input.name, description: input.description || null, color: input.color };
   const leads = leadIds.map((id) => ({ id }));
@@ -33,31 +34,31 @@ export const saveDepartment = secureAction("departments.manage", schema, async (
     await recordEvent(
       {
         type: input.id ? "department_updated" : "department_created", category: "team", module: "Abteilungen", actor: actorOf(user), source: "WEB",
-        summary: input.id ? `Abteilung „${dep.name}“ aktualisiert` : `Abteilung „${dep.name}“ erstellt`,
-        fields: [{ name: "Abteilung", value: dep.name }],
+        summary: input.id ? t("Abteilung „{0}“ aktualisiert", dep.name) : t("Abteilung „{0}“ erstellt", dep.name),
+        fields: [{ name: t("Abteilung"), value: dep.name }],
         audit: { action: input.id ? "update" : "create", entityType: "Department", entityId: dep.id, oldValue: before ? { ...before, leads: before.leads.map((l) => l.id) } : null, newValue: { ...data, leadIds } },
       },
       tx,
     );
   });
   revalidatePath("/team/departments");
-  return { ok: true, message: "Abteilung gespeichert." };
+  return { ok: true, message: t("Abteilung gespeichert.") };
 });
 
 export const deleteDepartment = secureAction("departments.manage", z.object({ id: z.string() }), async ({ id }, user) => {
   const dep = await db.department.findUnique({ where: { id }, include: { _count: { select: { members: true } } } });
-  if (!dep) throw new ActionError("Abteilung nicht gefunden.");
+  if (!dep) throw new ActionError(t("Abteilung nicht gefunden."));
   await db.$transaction(async (tx) => {
     await tx.department.delete({ where: { id } });
     await recordEvent(
       {
         type: "department_deleted", category: "team", module: "Abteilungen", actor: actorOf(user), source: "WEB", severity: "WARNING",
-        summary: `Abteilung „${dep.name}“ gelöscht (${dep._count.members} Mitglieder ohne Abteilung)`,
+        summary: t("Abteilung „{0}“ gelöscht ({1} Mitglieder ohne Abteilung)", dep.name, dep._count.members),
         audit: { action: "delete", entityType: "Department", entityId: id, oldValue: { name: dep.name } },
       },
       tx,
     );
   });
   revalidatePath("/team/departments");
-  return { ok: true, message: "Abteilung gelöscht." };
+  return { ok: true, message: t("Abteilung gelöscht.") };
 });

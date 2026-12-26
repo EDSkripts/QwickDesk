@@ -1,4 +1,5 @@
 import type { FeedItem } from "./feeds";
+import { t } from "@/lib/i18n";
 
 /** Plattformen der Social-Media-Benachrichtigungen. */
 export const SOCIAL_PLATFORMS = ["YOUTUBE", "TWITCH", "RSS", "INSTAGRAM", "TIKTOK"] as const;
@@ -59,20 +60,20 @@ export function parseInstagramMedia(json: InstagramMedia, fallbackAuthor: string
   return (json.data ?? [])
     .filter((m) => m.id && m.permalink)
     .sort((a, b) => (b.timestamp ?? "").localeCompare(a.timestamp ?? ""))
-    .map((m) => ({ id: m.id, title: captionTitle(m.caption, "Neuer Beitrag"), url: m.permalink!, author: m.username ?? fallbackAuthor }));
+    .map((m) => ({ id: m.id, title: captionTitle(m.caption, t("Neuer Beitrag")), url: m.permalink!, author: m.username ?? fallbackAuthor }));
 }
 
 type TikTokVideos = { data?: { videos?: { id: string; title?: string; video_description?: string; share_url?: string; create_time?: number }[] }; error?: { code?: string; message?: string } };
 
 /** Antwort von open.tiktokapis.com/v2/video/list → neueste zuerst. */
 export function parseTikTokVideos(json: TikTokVideos, author: string): FeedItem[] {
-  if (json.error?.code && json.error.code !== "ok") throw new Error(`TikTok-API: ${json.error.message || json.error.code}`);
+  if (json.error?.code && json.error.code !== "ok") throw new Error(t("TikTok-API: {0}", json.error.message || json.error.code));
   return (json.data?.videos ?? [])
     .filter((v) => v.id)
     .sort((a, b) => (b.create_time ?? 0) - (a.create_time ?? 0))
     .map((v) => ({
       id: v.id,
-      title: captionTitle(v.title || v.video_description, "Neues Video"),
+      title: captionTitle(v.title || v.video_description, t("Neues Video")),
       url: v.share_url || `https://www.tiktok.com/@${author}/video/${v.id}`,
       author,
     }));

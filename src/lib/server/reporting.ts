@@ -1,4 +1,5 @@
 import type { Severity, SystemEvent } from "@/generated/prisma/client";
+import { t as tt, intlLocale } from "@/lib/i18n";
 import { db } from "./db";
 import { scrubSensitive } from "./events";
 
@@ -28,20 +29,20 @@ const SOURCE_LABEL: Record<string, string> = {
 };
 
 export function formatReportTime(date: Date, timeZone = "Europe/Berlin") {
-  const d = new Intl.DateTimeFormat("de-DE", { timeZone, day: "2-digit", month: "2-digit", year: "numeric" }).format(date);
-  const t = new Intl.DateTimeFormat("de-DE", { timeZone, hour: "2-digit", minute: "2-digit" }).format(date);
-  return `${d} – ${t} Uhr`;
+  const d = new Intl.DateTimeFormat(intlLocale(), { timeZone, day: "2-digit", month: "2-digit", year: "numeric" }).format(date);
+  const t = new Intl.DateTimeFormat(intlLocale(), { timeZone, hour: "2-digit", minute: "2-digit" }).format(date);
+  return tt("{0} – {1} Uhr", d, t);
 }
 
 export function buildReportEmbed(event: SystemEvent, appName = "QwickDesk") {
   const extra = (event.fields as { name: string; value: string; inline?: boolean }[]) ?? [];
   const fields = [
     { name: "Event", value: event.type.replace(/_/g, " "), inline: true },
-    { name: "Modul", value: event.module, inline: true },
-    { name: "Benutzer", value: event.actorLabel, inline: true },
+    { name: tt("Modul"), value: event.module, inline: true },
+    { name: tt("Benutzer"), value: event.actorLabel, inline: true },
     ...extra.slice(0, 15).map((f) => ({ name: f.name.slice(0, 256), value: scrubSensitive(f.value).slice(0, 1024) || "—", inline: f.inline ?? true })),
-    { name: "Zeitpunkt", value: formatReportTime(event.createdAt), inline: true },
-    { name: "Quelle", value: SOURCE_LABEL[event.source] ?? event.source, inline: true },
+    { name: tt("Zeitpunkt"), value: formatReportTime(event.createdAt), inline: true },
+    { name: tt("Quelle"), value: SOURCE_LABEL[event.source] ?? event.source, inline: true },
     { name: "Status", value: event.result, inline: true },
   ];
   return {
@@ -123,7 +124,7 @@ export async function processWebhookQueue(limit = 10): Promise<{ sent: number; f
     if (!url) {
       await db.webhookQueue.update({
         where: { id: item.id },
-        data: { status: "SKIPPED", lockedUntil: null, lastError: "DISCORD_WEBHOOK_URL ist nicht konfiguriert" },
+        data: { status: "SKIPPED", lockedUntil: null, lastError: tt("DISCORD_WEBHOOK_URL ist nicht konfiguriert") },
       });
       stats.skipped++;
       continue;

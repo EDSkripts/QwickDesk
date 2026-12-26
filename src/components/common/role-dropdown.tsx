@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import { t } from "@/lib/i18n";
 import { Check, ChevronDown, Search, X } from "lucide-react";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { cn } from "@/lib/utils";
@@ -14,7 +15,7 @@ const dot = (color: string) => (color && color !== "#000000" ? color : "rgba(255
  * Optional `name` → versteckte Eingabefelder für klassische Formulare (FormData).
  */
 export function RoleDropdown({
-  roles, value, onChange, multiple = true, none = "— keine —", placeholder = "Rollen auswählen …", name, id,
+  roles, value, onChange, multiple = true, none = t("— keine —"), placeholder = t("Rollen auswählen …"), name, id,
 }: {
   roles: DropdownRole[];
   value: string[];
@@ -46,7 +47,7 @@ export function RoleDropdown({
     set(selected.includes(rid) ? selected.filter((x) => x !== rid) : [...selected, rid]);
   };
 
-  const chosen = selected.map((sid) => byId.get(sid) ?? { id: sid, name: `${sid} (unbekannt)`, color: "" });
+  const chosen = selected.map((sid) => byId.get(sid) ?? { id: sid, name: t("{0} (unbekannt)", sid), color: "" });
 
   return (
     <>
@@ -63,7 +64,7 @@ export function RoleDropdown({
               {chosen.length === 0 ? (
                 <span className="text-muted-foreground">{multiple ? placeholder : none}</span>
               ) : multiple && chosen.length > 4 ? (
-                <span>{chosen.length} Rollen ausgewählt</span>
+                <span>{chosen.length} {t("Rollen ausgewählt")}</span>
               ) : (
                 chosen.map((r) => (
                   <span key={r.id} className="inline-flex max-w-full items-center gap-1.5 rounded-full border border-white/10 bg-white/[0.05] px-2 py-0.5 text-xs">
@@ -94,8 +95,8 @@ export function RoleDropdown({
               autoFocus
               value={q}
               onChange={(e) => setQ(e.target.value)}
-              placeholder="Rolle suchen …"
-              aria-label="Rolle suchen"
+              placeholder={t("Rolle suchen …")}
+              aria-label={t("Rolle suchen")}
               className="h-8 w-full bg-transparent text-sm outline-none placeholder:text-muted-foreground"
             />
           </div>
@@ -120,14 +121,14 @@ export function RoleDropdown({
                 </button>
               );
             })}
-            {!list.length && <p className="px-2 py-3 text-center text-xs text-muted-foreground">Keine Rolle gefunden.</p>}
+            {!list.length && <p className="px-2 py-3 text-center text-xs text-muted-foreground">{t("Keine Rolle gefunden.")}</p>}
           </div>
           {multiple && (
             <div className="flex items-center justify-between border-t border-white/[0.06] px-1 pt-2 text-xs text-muted-foreground">
-              <span>{selected.length} ausgewählt</span>
+              <span>{selected.length} {t("ausgewählt")}</span>
               <span className="flex gap-3">
-                {selected.length > 0 && <button type="button" className="hover:text-foreground" onClick={() => set([])}>Leeren</button>}
-                <button type="button" className="hover:text-foreground" onClick={() => setOpen(false)}>Fertig</button>
+                {selected.length > 0 && <button type="button" className="hover:text-foreground" onClick={() => set([])}>{t("Leeren")}</button>}
+                <button type="button" className="hover:text-foreground" onClick={() => setOpen(false)}>{t("Fertig")}</button>
               </span>
             </div>
           )}

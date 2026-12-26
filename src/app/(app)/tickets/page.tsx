@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { t as tt } from "@/lib/i18n";
 import Link from "next/link";
 import { Inbox, MessageSquare } from "lucide-react";
 import type { Prisma } from "@/generated/prisma/client";
@@ -17,12 +18,12 @@ export const metadata: Metadata = { title: "Tickets" };
 
 const PAGE_SIZE = 25;
 const VIEWS = [
-  { key: "", label: "Alle" },
-  { key: "open", label: "Offen" },
-  { key: "mine", label: "Meine" },
-  { key: "unassigned", label: "Nicht zugewiesen" },
-  { key: "closed", label: "Geschlossen" },
-  { key: "archived", label: "Archiv" },
+  { key: "", get label() { return tt("Alle"); } },
+  { key: "open", get label() { return tt("Offen"); } },
+  { key: "mine", get label() { return tt("Meine"); } },
+  { key: "unassigned", get label() { return tt("Nicht zugewiesen"); } },
+  { key: "closed", get label() { return tt("Geschlossen"); } },
+  { key: "archived", get label() { return tt("Archiv"); } },
 ] as const;
 
 export default async function TicketsPage({ searchParams }: PageArgs) {
@@ -83,7 +84,7 @@ export default async function TicketsPage({ searchParams }: PageArgs) {
       <PageHeader
         kicker="Support"
         title="Tickets"
-        description={`${countOf(OPEN_STATUSES)} offen · ${countOf(["CLOSED"])} geschlossen · synchronisiert mit Discord`}
+        description={tt("{0} offen · {1} geschlossen · synchronisiert mit Discord", countOf(OPEN_STATUSES), countOf(["CLOSED"]))}
         actions={hasPerm(user, "tickets.edit") && <CreateTicketButton categories={categories.filter((c) => c.active).map((c) => ({ id: c.id, label: `${c.emoji ?? ""} ${c.label}`.trim() }))} />}
       />
 
@@ -100,28 +101,28 @@ export default async function TicketsPage({ searchParams }: PageArgs) {
       </div>
 
       <FilterBar
-        searchPlaceholder="Nummer, Betreff, Ersteller, Tebex-ID …"
+        searchPlaceholder={tt("Nummer, Betreff, Ersteller, Tebex-ID …")}
         filters={[
-          { key: "category", label: "Alle Kategorien", options: categories.map((c) => ({ value: c.id, label: c.label })) },
-          { key: "priority", label: "Alle Prioritäten", options: Object.entries(LABELS.priority).map(([value, label]) => ({ value, label })) },
-          { key: "assignee", label: "Alle Bearbeiter", options: staff.map((u) => ({ value: u.id, label: ticketName(u) })) },
+          { key: "category", label: tt("Alle Kategorien"), options: categories.map((c) => ({ value: c.id, label: c.label })) },
+          { key: "priority", label: tt("Alle Prioritäten"), options: Object.entries(LABELS.priority).map(([value, label]) => ({ value, label })) },
+          { key: "assignee", label: tt("Alle Bearbeiter"), options: staff.map((u) => ({ value: u.id, label: ticketName(u) })) },
         ]}
       />
 
       <div className="nx-card overflow-hidden">
         {tickets.length === 0 ? (
-          <EmptyState icon={Inbox} title="Keine Tickets" description="Für diese Ansicht gibt es keine Tickets. Neue Tickets entstehen über das Discord-Ticketpanel oder hier im Dashboard." />
+          <EmptyState icon={Inbox} title={tt("Keine Tickets")} description={tt("Für diese Ansicht gibt es keine Tickets. Neue Tickets entstehen über das Discord-Ticketpanel oder hier im Dashboard.")} />
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full min-w-[820px] text-sm">
               <thead>
                 <tr className="border-b text-left text-xs text-muted-foreground">
                   <th className="px-5 py-3 font-medium">Ticket</th>
-                  <th className="px-3 py-3 font-medium">Kategorie</th>
+                  <th className="px-3 py-3 font-medium">{tt("Kategorie")}</th>
                   <th className="px-3 py-3 font-medium">Status</th>
-                  <th className="px-3 py-3 font-medium">Priorität</th>
-                  <th className="px-3 py-3 font-medium">Bearbeiter</th>
-                  <th className="px-5 py-3 text-right font-medium">Aktualisiert</th>
+                  <th className="px-3 py-3 font-medium">{tt("Priorität")}</th>
+                  <th className="px-3 py-3 font-medium">{tt("Bearbeiter")}</th>
+                  <th className="px-5 py-3 text-right font-medium">{tt("Aktualisiert")}</th>
                 </tr>
               </thead>
               <tbody>
@@ -142,7 +143,7 @@ export default async function TicketsPage({ searchParams }: PageArgs) {
                     <td className="px-3 py-3 text-muted-foreground">{t.category.emoji} {t.category.label}</td>
                     <td className="px-3 py-3"><StatusPill status={t.status} label={LABELS.ticketStatus[t.status]} /></td>
                     <td className="px-3 py-3"><StatusPill status={t.priority} label={LABELS.priority[t.priority]} /></td>
-                    <td className="px-3 py-3 text-muted-foreground">{t.assignee ? ticketName(t.assignee) : <Pill>offen</Pill>}</td>
+                    <td className="px-3 py-3 text-muted-foreground">{t.assignee ? ticketName(t.assignee) : <Pill>{tt("offen")}</Pill>}</td>
                     <td className="px-5 py-3 text-right text-muted-foreground">{fmtRelative(t.updatedAt)}</td>
                   </tr>
                 ))}

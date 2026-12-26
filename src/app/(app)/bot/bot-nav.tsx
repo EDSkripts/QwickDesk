@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { t } from "@/lib/i18n";
 import { usePathname } from "next/navigation";
 import {
   AudioLines, Cable, ChartNoAxesColumn, Gavel, HandHeart, Headphones, LayoutGrid, MousePointerClick, PanelsTopLeft, Radio, RefreshCcw,
@@ -37,9 +38,9 @@ export function BotNav({ core, modules }: { core: BotNavItem[]; modules: BotNavI
           <BotIcon name={it.icon} className={cn("size-3.5 shrink-0", active && "text-brand")} />
           <span className="truncate">{it.label}</span>
           {it.wip ? (
-            <span className="ml-auto shrink-0 rounded-full border border-warning/30 px-1.5 text-[10px] text-warning">In Arbeit</span>
+            <span className="ml-auto shrink-0 rounded-full border border-warning/30 px-1.5 text-[10px] text-warning">{t("In Arbeit")}</span>
           ) : it.enabled !== undefined && (
-            <span className={cn("ml-auto size-1.5 shrink-0 rounded-full", it.enabled ? "bg-success" : "bg-white/15")} title={it.enabled ? "Aktiv" : "Inaktiv"} />
+            <span className={cn("ml-auto size-1.5 shrink-0 rounded-full", it.enabled ? "bg-success" : "bg-white/15")} title={it.enabled ? t("Aktiv") : t("Inaktiv")} />
           )}
         </Link>
       </li>
@@ -49,7 +50,7 @@ export function BotNav({ core, modules }: { core: BotNavItem[]; modules: BotNavI
     <nav className="space-y-4 text-sm">
       <ul className="space-y-0.5">{core.map(item)}</ul>
       <div>
-        <div className="px-2.5 pb-1.5 text-[10.5px] font-semibold tracking-[0.14em] text-muted-foreground/70 uppercase">Module</div>
+        <div className="px-2.5 pb-1.5 text-[10.5px] font-semibold tracking-[0.14em] text-muted-foreground/70 uppercase">{t("Module")}</div>
         <ul className="space-y-0.5">{modules.map(item)}</ul>
       </div>
     </nav>

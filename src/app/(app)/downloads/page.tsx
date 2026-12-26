@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { t } from "@/lib/i18n";
 import { headers } from "next/headers";
 import QRCode from "qrcode";
 import { requireUser, hasPerm } from "@/lib/auth/dal";
@@ -31,7 +32,7 @@ export default async function DownloadsPage() {
       <PageHeader
         kicker="System"
         title="Apps & Downloads"
-        description="Das Dashboard als App für Smartphone, Tablet und Computer. Alle Apps nutzen dasselbe Konto und dieselben Daten – Änderungen erscheinen überall in Echtzeit."
+        description={t("Das Dashboard als App für Smartphone, Tablet und Computer. Alle Apps nutzen dasselbe Konto und dieselben Daten – Änderungen erscheinen überall in Echtzeit.")}
       />
       <DownloadsClient
         releases={releases}

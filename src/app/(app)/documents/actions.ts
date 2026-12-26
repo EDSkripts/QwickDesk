@@ -1,6 +1,7 @@
 "use server";
 
 import { z } from "zod";
+import { t } from "@/lib/i18n";
 import { redirect } from "next/navigation";
 import { ActionError, secureAction } from "@/lib/auth/action";
 import { actorOf } from "@/lib/auth/dal";
@@ -19,10 +20,10 @@ const docSchema = z.object({
 
 export const saveDocument = secureAction("documents.manage", docSchema, async (input, user) => {
   const existing = input.id ? await db.document.findUnique({ where: { id: input.id } }) : null;
-  if (input.id && !existing) throw new ActionError("Dokument nicht gefunden.");
+  if (input.id && !existing) throw new ActionError(t("Dokument nicht gefunden."));
   if (input.allowedRoleIds.length) {
     const n = await db.role.count({ where: { id: { in: input.allowedRoleIds } } });
-    if (n !== input.allowedRoleIds.length) throw new ActionError("Unbekannte Rolle ausgewählt.");
+    if (n !== input.allowedRoleIds.length) throw new ActionError(t("Unbekannte Rolle ausgewählt."));
   }
   const data = { title: input.title, description: input.description ?? null, content: input.content ?? null, categoryId: input.categoryId || null, allowedRoleIds: input.allowedRoleIds };
   const doc = await db.$transaction(async (tx) => {
@@ -32,22 +33,22 @@ export const saveDocument = secureAction("documents.manage", docSchema, async (i
     await recordEvent(
       {
         type: existing ? "document_updated" : "document_created", category: "communication", module: "Dokumente", actor: actorOf(user), source: "WEB",
-        summary: `Dokument „${d.title}“ ${existing ? `aktualisiert (v${d.version})` : "angelegt"}`, report: !existing,
+        summary: t("Dokument „{0}“ {1}", d.title, existing ? `aktualisiert (v${d.version})` : "angelegt"), report: !existing,
         audit: { action: existing ? "update" : "create", entityType: "Document", entityId: d.id, oldValue: existing ? { title: existing.title, allowedRoleIds: existing.allowedRoleIds, version: existing.version } : undefined, newValue: { title: d.title, allowedRoleIds: d.allowedRoleIds, version: d.version } },
       },
       tx,
     );
     return d;
   });
-  return { ok: true, data: { id: doc.id }, message: "Dokument gespeichert." };
+  return { ok: true, data: { id: doc.id }, message: t("Dokument gespeichert.") };
 });
 
 export const deleteDocument = secureAction("documents.manage", z.object({ id: z.string() }), async ({ id }, user) => {
   const d = await db.document.findUnique({ where: { id }, include: { attachments: true } });
-  if (!d) throw new ActionError("Dokument nicht gefunden.");
+  if (!d) throw new ActionError(t("Dokument nicht gefunden."));
   await db.$transaction(async (tx) => {
     await tx.document.delete({ where: { id } });
-    await recordEvent({ type: "document_deleted", category: "communication", module: "Dokumente", actor: actorOf(user), source: "WEB", severity: "WARNING", summary: `Dokument „${d.title}“ gelöscht`, audit: { action: "delete", entityType: "Document", entityId: id, oldValue: { title: d.title } } }, tx);
+    await recordEvent({ type: "document_deleted", category: "communication", module: "Dokumente", actor: actorOf(user), source: "WEB", severity: "WARNING", summary: t("Dokument „{0}“ gelöscht", d.title), audit: { action: "delete", entityType: "Document", entityId: id, oldValue: { title: d.title } } }, tx);
   });
   await Promise.all(d.attachments.map((a) => (a.storagePath ? deleteStoredFile(a.storagePath).catch(() => undefined) : undefined)));
   redirect("/documents");
@@ -55,22 +56,22 @@ export const deleteDocument = secureAction("documents.manage", z.object({ id: z.
 
 export const deleteDocumentAttachment = secureAction("documents.manage", z.object({ id: z.string() }), async ({ id }, user) => {
   const a = await db.attachment.findUnique({ where: { id } });
-  if (!a?.documentId) throw new ActionError("Datei nicht gefunden.");
+  if (!a?.documentId) throw new ActionError(t("Datei nicht gefunden."));
   await db.attachment.delete({ where: { id } });
   if (a.storagePath) await deleteStoredFile(a.storagePath).catch(() => undefined);
-  await recordEvent({ type: "file_deleted", category: "communication", module: "Dokumente", actor: actorOf(user), source: "WEB", report: false, summary: `Datei „${a.filename}“ entfernt`, audit: { action: "delete", entityType: "Attachment", entityId: id } });
+  await recordEvent({ type: "file_deleted", category: "communication", module: "Dokumente", actor: actorOf(user), source: "WEB", report: false, summary: t("Datei „{0}“ entfernt", a.filename), audit: { action: "delete", entityType: "Attachment", entityId: id } });
   return { ok: true };
 });
 
 export const saveDocumentCategory = secureAction("documents.manage", z.object({ id: z.string().optional(), name: z.string().trim().min(2).max(60) }), async (input) => {
   const dup = await db.documentCategory.findFirst({ where: { name: { equals: input.name }, ...(input.id ? { id: { not: input.id } } : {}) } });
-  if (dup) throw new ActionError("Kategorie existiert bereits.");
+  if (dup) throw new ActionError(t("Kategorie existiert bereits."));
   if (input.id) await db.documentCategory.update({ where: { id: input.id }, data: { name: input.name } });
   else await db.documentCategory.create({ data: { name: input.name, position: await db.documentCategory.count() } });
-  return { ok: true, message: "Kategorie gespeichert." };
+  return { ok: true, message: t("Kategorie gespeichert.") };
 });
 
 export const deleteDocumentCategory = secureAction("documents.manage", z.object({ id: z.string() }), async ({ id }) => {
   await db.documentCategory.delete({ where: { id } });
-  return { ok: true, message: "Kategorie gelöscht – Dokumente bleiben ohne Kategorie erhalten." };
+  return { ok: true, message: t("Kategorie gelöscht – Dokumente bleiben ohne Kategorie erhalten.") };
 });

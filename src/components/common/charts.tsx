@@ -1,6 +1,7 @@
 "use client";
 
 import { Area, AreaChart, Bar, BarChart, CartesianGrid, Cell, Pie, PieChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
+import { t } from "@/lib/i18n";
 
 const AXIS = { stroke: "transparent", tick: { fill: "#6b7587", fontSize: 11 } };
 const GRID = "rgb(148 163 184 / 0.08)";
@@ -70,7 +71,7 @@ export function DonutChart({ data, height = 200 }: { data: { name: string; value
         <ResponsiveContainer width="100%" height="100%">
           <PieChart>
             <Tooltip content={<TooltipBox />} />
-            <Pie data={total ? data : [{ name: "Keine Daten", value: 1 }]} dataKey="value" nameKey="name" innerRadius="68%" outerRadius="100%" stroke="none" paddingAngle={total ? 2 : 0}>
+            <Pie data={total ? data : [{ name: t("Keine Daten"), value: 1 }]} dataKey="value" nameKey="name" innerRadius="68%" outerRadius="100%" stroke="none" paddingAngle={total ? 2 : 0}>
               {(total ? data : [{ name: "", value: 1 }]).map((d, i) => (
                 <Cell key={i} fill={total ? ((d as { color?: string }).color ?? CHART_COLORS[i % CHART_COLORS.length]) : "rgb(148 163 184 / 0.12)"} />
               ))}
@@ -80,7 +81,7 @@ export function DonutChart({ data, height = 200 }: { data: { name: string; value
         <div className="pointer-events-none absolute inset-0 grid place-items-center text-center">
           <div>
             <div className="nx-num text-2xl font-semibold">{total}</div>
-            <div className="text-[11px] text-muted-foreground">Gesamt</div>
+            <div className="text-[11px] text-muted-foreground">{t("Gesamt")}</div>
           </div>
         </div>
       </div>

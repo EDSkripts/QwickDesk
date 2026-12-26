@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { t } from "@/lib/i18n";
 import Link from "next/link";
 import { ExternalLink } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -10,15 +11,15 @@ import { loadStatusPage } from "@/lib/server/status-data";
 import { SERVICES } from "@/lib/status/services";
 import { StatusAdmin } from "./status-admin";
 
-export const metadata: Metadata = { title: "Statusseite" };
+export const metadata: Metadata = { get title() { return t("Statusseite"); } };
 
 export default async function StatusAdminPage() {
   await requirePermission("settings.manage");
   if (currentTenant()) {
     return (
       <>
-        <PageHeader kicker="System" title="Statusseite" />
-        <Panel><p className="text-sm text-muted-foreground">Die Statusseite gilt für die ganze Plattform und wird nur in der Hauptverwaltung gepflegt.</p></Panel>
+        <PageHeader kicker="System" title={t("Statusseite")} />
+        <Panel><p className="text-sm text-muted-foreground">{t("Die Statusseite gilt für die ganze Plattform und wird nur in der Hauptverwaltung gepflegt.")}</p></Panel>
       </>
     );
   }
@@ -33,11 +34,11 @@ export default async function StatusAdminPage() {
     <>
       <PageHeader
         kicker="System"
-        title="Statusseite"
-        description="Alle Dienste werden jede Minute automatisch geprüft. Hier meldest du Störungen und Wartungen, die öffentlich auf der Statusseite erscheinen."
+        title={t("Statusseite")}
+        description={t("Alle Dienste werden jede Minute automatisch geprüft. Hier meldest du Störungen und Wartungen, die öffentlich auf der Statusseite erscheinen.")}
         actions={
           <Button asChild variant="outline" className="rounded-full">
-            <Link href="/status" target="_blank">Öffentliche Seite <ExternalLink /></Link>
+            <Link href="/status" target="_blank">{t("Öffentliche Seite")} <ExternalLink /></Link>
           </Button>
         }
       />

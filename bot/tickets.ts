@@ -4,6 +4,7 @@ import {
   type ButtonInteraction, type ChatInputCommandInteraction, type GuildMember, type Message, type ModalSubmitInteraction, type OverwriteResolvable,
   type PartialMessage, type StringSelectMenuInteraction, type TextChannel,
 } from "discord.js";
+import { t as tt, intlLocale } from "@/lib/i18n";
 import type { TicketStatus } from "@/generated/prisma/client";
 import { db } from "@/lib/server/db";
 import { recordEvent, recordError } from "@/lib/server/events";
@@ -31,7 +32,7 @@ const slug = (s: string) => s.toLowerCase().normalize("NFKD").replace(/[^a-z0-9]
 /** Panel im Components-V2-Format (Logo, Kategorien, Hinweise, Auslastung, Banner, Auswahlmenü). */
 export async function buildPanel() {
   const guild = await getGuild();
-  const p = await renderPanel({ serverName: guild?.name ?? "unserem Server", interactive: true });
+  const p = await renderPanel({ serverName: guild?.name ?? tt("unserem Server"), interactive: true });
   return {
     flags: p.flags,
     components: p.components as never,
@@ -43,9 +44,9 @@ export async function buildPanel() {
 export async function publishPanel(channelId?: string) {
   const s = await reloadSettings();
   const target = channelId ?? s?.panelChannelId;
-  if (!target) throw new Error("Kein Panel-Kanal konfiguriert");
+  if (!target) throw new Error(tt("Kein Panel-Kanal konfiguriert"));
   const channel = await ctx.client!.channels.fetch(target);
-  if (!channel?.isSendable() || channel.type !== ChannelType.GuildText) throw new Error("Panel-Kanal ist kein Textkanal oder nicht erreichbar");
+  if (!channel?.isSendable() || channel.type !== ChannelType.GuildText) throw new Error(tt("Panel-Kanal ist kein Textkanal oder nicht erreichbar"));
   const payload = await buildPanel();
   if (s?.panelMessageId && s.panelChannelId === target) {
     const existing = await channel.messages.fetch(s.panelMessageId).catch(() => null);
@@ -91,8 +92,8 @@ export function ticketModal(categoryId: string, label: string) {
     .setCustomId(`ticket:modal:${categoryId}`)
     .setTitle(`Ticket: ${label}`.slice(0, 45))
     .addComponents(
-      new ActionRowBuilder<TextInputBuilder>().addComponents(new TextInputBuilder().setCustomId("subject").setLabel("Betreff").setStyle(TextInputStyle.Short).setMinLength(3).setMaxLength(100).setRequired(true)),
-      new ActionRowBuilder<TextInputBuilder>().addComponents(new TextInputBuilder().setCustomId("description").setLabel("Beschreibe dein Anliegen").setStyle(TextInputStyle.Paragraph).setMaxLength(1500).setRequired(true)),
+      new ActionRowBuilder<TextInputBuilder>().addComponents(new TextInputBuilder().setCustomId("subject").setLabel(tt("Betreff")).setStyle(TextInputStyle.Short).setMinLength(3).setMaxLength(100).setRequired(true)),
+      new ActionRowBuilder<TextInputBuilder>().addComponents(new TextInputBuilder().setCustomId("description").setLabel(tt("Beschreibe dein Anliegen")).setStyle(TextInputStyle.Paragraph).setMaxLength(1500).setRequired(true)),
     );
 }
 
@@ -103,22 +104,22 @@ async function currentSupport() {
 }
 
 function outsideNotice(sup: NonNullable<Awaited<ReturnType<typeof currentSupport>>>) {
-  return [`🕒 ${sup.text || "Wir sind gerade außerhalb unserer Supportzeiten."}`, sup.next ? `Wir sind wieder ${sup.next} für dich da.` : ""].filter(Boolean).join("\n");
+  return [`🕒 ${sup.text || tt("Wir sind gerade außerhalb unserer Supportzeiten.")}`, sup.next ? tt("Wir sind wieder {0} für dich da.", sup.next) : ""].filter(Boolean).join("\n");
 }
 
 export async function onCategorySelected(i: StringSelectMenuInteraction) {
   const cat = await db.ticketCategory.findUnique({ where: { id: i.values[0] } });
-  if (!cat?.active) return i.reply({ content: "Diese Kategorie ist nicht mehr verfügbar.", ephemeral: true });
+  if (!cat?.active) return i.reply({ content: tt("Diese Kategorie ist nicht mehr verfügbar."), ephemeral: true });
   const sup = await currentSupport();
   if (sup && !sup.open && sup.mode === "block") {
     if (i.message.id === settings().panelMessageId) schedulePanelRefresh(1_000);
-    return i.reply({ content: `${outsideNotice(sup)}\n\nAußerhalb der Supportzeiten können keine neuen Tickets eröffnet werden.`, ephemeral: true });
+    return i.reply({ content: tt("{0}\n\nAußerhalb der Supportzeiten können keine neuen Tickets eröffnet werden.", outsideNotice(sup)), ephemeral: true });
   }
   if (cat.blockWhenFull && cat.maxOpen > 0) {
     const open = await db.ticket.count({ where: { categoryId: cat.id, status: { in: OPEN_STATUSES } } });
     if (open >= cat.maxOpen) {
       if (i.message.id === settings().panelMessageId) schedulePanelRefresh(1_000);
-      return i.reply({ content: `Die Kategorie **${cat.label}** ist gerade voll ausgelastet (${open}/${cat.maxOpen}). Bitte versuche es später erneut.`, ephemeral: true });
+      return i.reply({ content: tt("Die Kategorie **{0}** ist gerade voll ausgelastet ({1}/{2}). Bitte versuche es später erneut.", cat.label, open, cat.maxOpen), ephemeral: true });
     }
   }
   await i.showModal(ticketModal(cat.id, cat.label));
@@ -129,7 +130,7 @@ export async function onCategorySelected(i: StringSelectMenuInteraction) {
 export async function onTicketModal(i: ModalSubmitInteraction, categoryId: string) {
   await i.deferReply({ ephemeral: true });
   const open = await db.ticket.count({ where: { creatorDiscordId: i.user.id, status: { in: OPEN_STATUSES } } });
-  if (open >= MAX_OPEN_PER_USER) return i.editReply(`Du hast bereits ${open} offene Tickets. Bitte warte, bis eines davon bearbeitet wurde.`);
+  if (open >= MAX_OPEN_PER_USER) return i.editReply(tt("Du hast bereits {0} offene Tickets. Bitte warte, bis eines davon bearbeitet wurde.", open));
   try {
     const ticket = await createTicket({
       categoryId, subject: i.fields.getTextInputValue("subject"), description: i.fields.getTextInputValue("description"),
@@ -141,7 +142,7 @@ export async function onTicketModal(i: ModalSubmitInteraction, categoryId: strin
     const sup = await currentSupport();
     const notice = sup && !sup.open ? outsideNotice(sup) : "";
     if (notice && channel) await channel.send({ embeds: [new EmbedBuilder().setColor(COLORS.warning).setDescription(notice)] }).catch(() => undefined);
-    return i.editReply([channel ? `Dein Ticket ${ticketNo(ticket.number)} wurde erstellt: <#${channel.id}>` : `Dein Ticket ${ticketNo(ticket.number)} wurde gespeichert, der Kanal konnte aber nicht erstellt werden. Das Team wurde informiert.`, notice].filter(Boolean).join("\n\n"));
+    return i.editReply([channel ? tt("Dein Ticket {0} wurde erstellt: <#{1}>", ticketNo(ticket.number), channel.id) : tt("Dein Ticket {0} wurde gespeichert, der Kanal konnte aber nicht erstellt werden. Das Team wurde informiert.", ticketNo(ticket.number)), notice].filter(Boolean).join("\n\n"));
   } catch (e) {
     if (e instanceof TicketError) return i.editReply(e.message);
     throw e;
@@ -153,7 +154,7 @@ export async function ensureTicketChannel(ticketId: string): Promise<TextChannel
   const t = await db.ticket.findUnique({ where: { id: ticketId }, include: { category: true } });
   if (!t) return null;
   const guild = await getGuild();
-  if (!guild) throw new Error("Discord-Server nicht erreichbar (Server-ID prüfen)");
+  if (!guild) throw new Error(tt("Discord-Server nicht erreichbar (Server-ID prüfen)"));
   if (t.discordChannelId) {
     const existing = await guild.channels.fetch(t.discordChannelId).catch(() => null);
     if (existing?.type === ChannelType.GuildText) return existing;
@@ -183,10 +184,10 @@ export async function ensureTicketChannel(ticketId: string): Promise<TextChannel
 
   const embed = new EmbedBuilder()
     .setTitle(`${t.category.emoji ?? "🎫"} Ticket ${ticketNo(t.number)} – ${t.subject}`.slice(0, 256))
-    .setDescription(`${t.creatorDiscordId ? `<@${t.creatorDiscordId}>, d` : "D"}anke für dein Ticket! Das Team meldet sich hier so schnell wie möglich.\n\n**Anliegen**\n${(t.description ?? "—").slice(0, 3500)}`)
-    .addFields({ name: "Kategorie", value: t.category.label, inline: true }, { name: "Priorität", value: LABELS.priority[t.priority], inline: true })
+    .setDescription(tt("{0}danke für dein Ticket! Das Team meldet sich hier so schnell wie möglich.\n\n**Anliegen**\n{1}", t.creatorDiscordId ? `<@${t.creatorDiscordId}>, ` : "", (t.description ?? "—").slice(0, 3500)))
+    .addFields({ name: tt("Kategorie"), value: t.category.label, inline: true }, { name: tt("Priorität"), value: LABELS.priority[t.priority], inline: true })
     .setColor(COLORS.brand)
-    .setFooter({ text: "Nachrichten in diesem Kanal werden mit dem Team-Dashboard synchronisiert." });
+    .setFooter({ text: tt("Nachrichten in diesem Kanal werden mit dem Team-Dashboard synchronisiert.") });
   await channel.send({
     content: [t.creatorDiscordId && `<@${t.creatorDiscordId}>`, ...staffRoles.slice(0, 3).map((r) => `<@&${r}>`)].filter(Boolean).join(" ") || undefined,
     embeds: [embed],
@@ -199,12 +200,12 @@ export async function ensureTicketChannel(ticketId: string): Promise<TextChannel
 function ticketButtons(ticketId: string, closed = false) {
   return closed
     ? new ActionRowBuilder<ButtonBuilder>().addComponents(
-        new ButtonBuilder().setCustomId(`ticket:reopen:${ticketId}`).setLabel("Wieder öffnen").setStyle(ButtonStyle.Secondary).setEmoji("🔓"),
+        new ButtonBuilder().setCustomId(`ticket:reopen:${ticketId}`).setLabel(tt("Wieder öffnen")).setStyle(ButtonStyle.Secondary).setEmoji("🔓"),
         new ButtonBuilder().setCustomId(`ticket:transcript:${ticketId}`).setLabel("Transcript").setStyle(ButtonStyle.Secondary).setEmoji("📄"),
       )
     : new ActionRowBuilder<ButtonBuilder>().addComponents(
-        new ButtonBuilder().setCustomId(`ticket:claim:${ticketId}`).setLabel("Übernehmen").setStyle(ButtonStyle.Primary).setEmoji("✋"),
-        new ButtonBuilder().setCustomId(`ticket:close:${ticketId}`).setLabel("Schließen").setStyle(ButtonStyle.Danger).setEmoji("🔒"),
+        new ButtonBuilder().setCustomId(`ticket:claim:${ticketId}`).setLabel(tt("Übernehmen")).setStyle(ButtonStyle.Primary).setEmoji("✋"),
+        new ButtonBuilder().setCustomId(`ticket:close:${ticketId}`).setLabel(tt("Schließen")).setStyle(ButtonStyle.Danger).setEmoji("🔒"),
         new ButtonBuilder().setCustomId(`ticket:transcript:${ticketId}`).setLabel("Transcript").setStyle(ButtonStyle.Secondary).setEmoji("📄"),
       );
 }
@@ -218,7 +219,7 @@ async function ticketForChannel(channelId: string) {
 async function loadForAction(i: ButtonInteraction | ChatInputCommandInteraction, ticketId?: string) {
   const t = ticketId ? await db.ticket.findUnique({ where: { id: ticketId }, include: { category: true } }) : await ticketForChannel(i.channelId);
   if (!t) {
-    await i.reply({ content: "Dieser Befehl funktioniert nur in einem Ticketkanal.", ephemeral: true });
+    await i.reply({ content: tt("Dieser Befehl funktioniert nur in einem Ticketkanal."), ephemeral: true });
     return null;
   }
   return t;
@@ -228,21 +229,21 @@ export async function claim(i: ButtonInteraction | ChatInputCommandInteraction, 
   const t = await loadForAction(i, ticketId);
   if (!t) return;
   const member = i.member as GuildMember;
-  if (!(await isTicketStaff(member, t.category.supportRoleIds))) return i.reply({ content: "Nur Support-Mitarbeiter können Tickets übernehmen.", ephemeral: true });
+  if (!(await isTicketStaff(member, t.category.supportRoleIds))) return i.reply({ content: tt("Nur Support-Mitarbeiter können Tickets übernehmen."), ephemeral: true });
   const linked = await linkedUser(i.user.id);
-  if (!linked) return i.reply({ content: "Verknüpfe zuerst dein Discord-Konto im Team-Dashboard-Profil, damit die Übernahme zugeordnet werden kann.", ephemeral: true });
-  if (t.assigneeId === linked.id) return i.reply({ content: "Du bearbeitest dieses Ticket bereits.", ephemeral: true });
+  if (!linked) return i.reply({ content: tt("Verknüpfe zuerst dein Discord-Konto im Team-Dashboard-Profil, damit die Übernahme zugeordnet werden kann."), ephemeral: true });
+  if (t.assigneeId === linked.id) return i.reply({ content: tt("Du bearbeitest dieses Ticket bereits."), ephemeral: true });
   await assignTicket({ ticketId: t.id, assigneeId: linked.id, actor: { id: linked.id, label: linked.username }, source: "DISCORD" });
-  await i.reply({ embeds: [new EmbedBuilder().setDescription(`✋ **${linked.username}** hat das Ticket übernommen.`).setColor(COLORS.warning)] });
+  await i.reply({ embeds: [new EmbedBuilder().setDescription(tt("✋ **{0}** hat das Ticket übernommen.", linked.username)).setColor(COLORS.warning)] });
 }
 
 export async function askClose(i: ButtonInteraction, ticketId: string) {
   const t = await loadForAction(i, ticketId);
   if (!t) return;
-  if (!(await canClose(i.member as GuildMember, t))) return i.reply({ content: NO_CLOSE, ephemeral: true });
+  if (!(await canClose(i.member as GuildMember, t))) return i.reply({ content: tt(NO_CLOSE), ephemeral: true });
   await i.showModal(
-    new ModalBuilder().setCustomId(`ticket:closemodal:${t.id}`).setTitle(`${ticketNo(t.number)} schließen`).addComponents(
-      new ActionRowBuilder<TextInputBuilder>().addComponents(new TextInputBuilder().setCustomId("reason").setLabel("Grund (optional)").setStyle(TextInputStyle.Short).setRequired(false).setMaxLength(300)),
+    new ModalBuilder().setCustomId(`ticket:closemodal:${t.id}`).setTitle(tt("{0} schließen", ticketNo(t.number))).addComponents(
+      new ActionRowBuilder<TextInputBuilder>().addComponents(new TextInputBuilder().setCustomId("reason").setLabel(tt("Grund (optional)")).setStyle(TextInputStyle.Short).setRequired(false).setMaxLength(300)),
     ),
   );
 }
@@ -259,51 +260,51 @@ const NO_CLOSE = "Dieses Ticket kann nur vom Team geschlossen werden. Schreib un
 
 export async function close(i: ModalSubmitInteraction | ChatInputCommandInteraction, ticketId: string | undefined, reason: string | null) {
   const t = ticketId ? await db.ticket.findUnique({ where: { id: ticketId }, include: { category: true } }) : await ticketForChannel(i.channelId!);
-  if (!t) return i.reply({ content: "Dieser Befehl funktioniert nur in einem Ticketkanal.", ephemeral: true });
-  if (!(await canClose(i.member as GuildMember, t))) return i.reply({ content: NO_CLOSE, ephemeral: true });
-  if (t.status === "CLOSED" || t.status === "ARCHIVED") return i.reply({ content: "Das Ticket ist bereits geschlossen.", ephemeral: true });
+  if (!t) return i.reply({ content: tt("Dieser Befehl funktioniert nur in einem Ticketkanal."), ephemeral: true });
+  if (!(await canClose(i.member as GuildMember, t))) return i.reply({ content: tt(NO_CLOSE), ephemeral: true });
+  if (t.status === "CLOSED" || t.status === "ARCHIVED") return i.reply({ content: tt("Das Ticket ist bereits geschlossen."), ephemeral: true });
   await i.deferReply();
   const actor = await ticketActorFor(i);
   await setTicketStatus({ ticketId: t.id, status: "CLOSED", actor, source: "DISCORD", reason });
-  await i.editReply({ embeds: [new EmbedBuilder().setDescription(`🔒 Ticket geschlossen von **${actor.label}**${reason ? `\n> ${reason}` : ""}`).setColor(COLORS.neutral)] });
+  await i.editReply({ embeds: [new EmbedBuilder().setDescription(tt("🔒 Ticket geschlossen von **{0}**{1}", actor.label, reason ? `\n> ${reason}` : "")).setColor(COLORS.neutral)] });
   await applyStatusInDiscord(t.id, "CLOSED", actor.label, reason, { announce: false });
 }
 
 export async function reopen(i: ButtonInteraction, ticketId: string) {
   const t = await loadForAction(i, ticketId);
   if (!t) return;
-  if (!(await isTicketStaff(i.member as GuildMember, t.category.supportRoleIds))) return i.reply({ content: "Nur Support-Mitarbeiter können Tickets wieder öffnen.", ephemeral: true });
+  if (!(await isTicketStaff(i.member as GuildMember, t.category.supportRoleIds))) return i.reply({ content: tt("Nur Support-Mitarbeiter können Tickets wieder öffnen."), ephemeral: true });
   const linked = await linkedUser(i.user.id);
-  if (!linked || !(linked.owner || linked.perms.has("tickets.close"))) return i.reply({ content: "Dafür benötigst du die Berechtigung „Tickets schließen“ im Team-Dashboard.", ephemeral: true });
+  if (!linked || !(linked.owner || linked.perms.has("tickets.close"))) return i.reply({ content: tt("Dafür benötigst du die Berechtigung „Tickets schließen“ im Team-Dashboard."), ephemeral: true });
   await i.deferReply();
   await setTicketStatus({ ticketId: t.id, status: "OPEN", actor: { id: linked.id, label: linked.username }, source: "DISCORD" });
-  await i.editReply({ embeds: [new EmbedBuilder().setDescription(`🔓 Ticket wieder geöffnet von **${linked.username}**`).setColor(COLORS.brand)] });
+  await i.editReply({ embeds: [new EmbedBuilder().setDescription(tt("🔓 Ticket wieder geöffnet von **{0}**", linked.username)).setColor(COLORS.brand)] });
   await applyStatusInDiscord(t.id, "OPEN", linked.username, null, { announce: false });
 }
 
 export async function participant(i: ChatInputCommandInteraction, mode: "add" | "remove") {
   const t = await loadForAction(i);
   if (!t) return;
-  if (!(await isTicketStaff(i.member as GuildMember, t.category.supportRoleIds))) return i.reply({ content: "Nur Support-Mitarbeiter können Teilnehmer verwalten.", ephemeral: true });
-  const user = i.options.getUser("nutzer", true);
-  if (user.bot) return i.reply({ content: "Bots können nicht hinzugefügt werden.", ephemeral: true });
+  if (!(await isTicketStaff(i.member as GuildMember, t.category.supportRoleIds))) return i.reply({ content: tt("Nur Support-Mitarbeiter können Teilnehmer verwalten."), ephemeral: true });
+  const user = i.options.getUser("user", true);
+  if (user.bot) return i.reply({ content: tt("Bots können nicht hinzugefügt werden."), ephemeral: true });
   const ids = new Set(t.extraDiscordIds);
   if (mode === "add") ids.add(user.id);
   else ids.delete(user.id);
   await db.ticket.update({ where: { id: t.id }, data: { extraDiscordIds: [...ids] } });
   await setMemberAccess(t.discordChannelId!, user.id, mode === "add");
   const actor = await ticketActorFor(i);
-  await db.ticketMessage.create({ data: { ticketId: t.id, source: "SYSTEM", authorName: "System", isStaff: true, content: `${user.globalName ?? user.username} ${mode === "add" ? "hinzugefügt" : "entfernt"} (${actor.label})` } });
-  await recordEvent({ type: mode === "add" ? "ticket_user_added" : "ticket_user_removed", category: "tickets", module: "Tickets", actor, source: "DISCORD", report: false, summary: `${ticketNo(t.number)}: Teilnehmer ${mode === "add" ? "hinzugefügt" : "entfernt"}`, audit: { action: mode, entityType: "Ticket", entityId: t.id } });
-  await i.reply({ content: mode === "add" ? `<@${user.id}> wurde zum Ticket hinzugefügt.` : `<@${user.id}> wurde aus dem Ticket entfernt.`, allowedMentions: { users: [user.id] } });
+  await db.ticketMessage.create({ data: { ticketId: t.id, source: "SYSTEM", authorName: "System", isStaff: true, content: `${user.globalName ?? user.username} ${mode === "add" ? tt("hinzugefügt") : "entfernt"} (${actor.label})` } });
+  await recordEvent({ type: mode === "add" ? "ticket_user_added" : "ticket_user_removed", category: "tickets", module: "Tickets", actor, source: "DISCORD", report: false, summary: tt("{0}: Teilnehmer {1}", ticketNo(t.number), mode === "add" ? tt("hinzugefügt") : "entfernt"), audit: { action: mode, entityType: "Ticket", entityId: t.id } });
+  await i.reply({ content: mode === "add" ? tt("<@{0}> wurde zum Ticket hinzugefügt.", user.id) : tt("<@{0}> wurde aus dem Ticket entfernt.", user.id), allowedMentions: { users: [user.id] } });
 }
 
 export async function transcriptCommand(i: ButtonInteraction | ChatInputCommandInteraction, ticketId?: string) {
   const t = await loadForAction(i, ticketId);
   if (!t) return;
-  if (!(await canClose(i.member as GuildMember, t, "view"))) return i.reply({ content: "Keine Berechtigung.", ephemeral: true });
+  if (!(await canClose(i.member as GuildMember, t, "view"))) return i.reply({ content: tt("Keine Berechtigung."), ephemeral: true });
   const { html, filename } = await buildTranscript(t.id);
-  await i.reply({ content: `📄 Transcript für ${ticketNo(t.number)}`, files: [new AttachmentBuilder(Buffer.from(html, "utf8"), { name: filename })], ephemeral: true });
+  await i.reply({ content: tt("📄 Transcript für {0}", ticketNo(t.number)), files: [new AttachmentBuilder(Buffer.from(html, "utf8"), { name: filename })], ephemeral: true });
 }
 
 async function setMemberAccess(channelId: string, userId: string, allow: boolean) {
@@ -324,8 +325,8 @@ export async function applyStatusInDiscord(ticketId: string, status: TicketStatu
   const members = [t.creatorDiscordId, ...t.extraDiscordIds].filter((x): x is string => !!x);
 
   if (opts.announce) {
-    const text = status === "CLOSED" ? `🔒 Ticket geschlossen von **${actorLabel}** (Dashboard)${reason ? `\n> ${reason}` : ""}`
-      : status === "ARCHIVED" ? `🗄️ Ticket archiviert von **${actorLabel}**`
+    const text = status === "CLOSED" ? tt("🔒 Ticket geschlossen von **{0}** (Dashboard){1}", actorLabel, reason ? `\n> ${reason}` : "")
+      : status === "ARCHIVED" ? tt("🗄️ Ticket archiviert von **{0}**", actorLabel)
         : `Status: **${LABELS.ticketStatus[status]}** (${actorLabel})`;
     await ch.send({ embeds: [new EmbedBuilder().setDescription(text).setColor(STATUS_COLOR[status])] });
   }
@@ -335,13 +336,13 @@ export async function applyStatusInDiscord(ticketId: string, status: TicketStatu
     await syncTicketChannelName(t.id);
     const auto = (await db.discordSettings.findUnique({ where: { id: "default" }, select: { ticketAutoArchiveMinutes: true } }))?.ticketAutoArchiveMinutes ?? 0;
     await ch.send({
-      ...(auto > 0 ? { embeds: [new EmbedBuilder().setColor(COLORS.neutral).setDescription(`🗄️ Dieses Ticket wird in **${auto === 1 ? "1 Minute" : `${auto} Minuten`}** automatisch archiviert und der Kanal gelöscht. Mit „Wieder öffnen“ lässt sich das verhindern.`)] } : {}),
+      ...(auto > 0 ? { embeds: [new EmbedBuilder().setColor(COLORS.neutral).setDescription(tt("🗄️ Dieses Ticket wird in **{0}** automatisch archiviert und der Kanal gelöscht. Mit „Wieder öffnen“ lässt sich das verhindern.", auto === 1 ? "1 Minute" : tt("{0} Minuten", auto)))] } : {}),
       components: [ticketButtons(t.id, true)],
     });
-    await postTranscript(t.id, `Geschlossen von ${actorLabel}${reason ? ` – ${reason}` : ""}`);
+    await postTranscript(t.id, tt("Geschlossen von {0}{1}", actorLabel, reason ? ` – ${reason}` : ""));
   } else if (status === "ARCHIVED") {
-    await postTranscript(t.id, `Archiviert von ${actorLabel}`);
-    await ch.delete(`Ticket ${ticketNo(t.number)} archiviert`).catch(() => undefined);
+    await postTranscript(t.id, tt("Archiviert von {0}", actorLabel));
+    await ch.delete(tt("Ticket {0} archiviert", ticketNo(t.number))).catch(() => undefined);
     await db.ticket.update({ where: { id: t.id }, data: { discordChannelId: null } });
   } else if (OPEN_STATUSES.includes(status) && ch.name.includes("closed-")) {
     for (const id of members) await ch.permissionOverwrites.edit(id, { SendMessages: true }, { type: OverwriteType.Member }).catch(() => undefined);
@@ -364,7 +365,7 @@ export async function syncTicketChannelName(ticketId: string) {
   if (ch?.type !== ChannelType.GuildText) return;
   const want = ticketChannelName(ch.name, t.status);
   if (ch.name === want || !renameLimiter.tryTake(ch.id)) return;
-  await ch.setName(want, "Ticketstatus").catch((e) => recordError("bot", e, "Ticketkanal umbenennen"));
+  await ch.setName(want, tt("Ticketstatus")).catch((e) => recordError("bot", e, "Ticketkanal umbenennen"));
 }
 
 /** Sicherheitsnetz: alle Ticketkanäle mit Status abgleichen (auch Änderungen ohne Bot-Beteiligung). */
@@ -383,14 +384,14 @@ export async function postTranscript(ticketId: string, note: string) {
     const ch = await ctx.client!.channels.fetch(target).catch(() => null);
     if (ch?.isSendable()) {
       await ch.send({
-        embeds: [new EmbedBuilder().setTitle(`📄 Transcript ${ticketNo(ticket.number)}`).setDescription(`${ticket.subject}\n${note}`.slice(0, 4000)).addFields({ name: "Ersteller", value: ticket.creatorName, inline: true }, { name: "Kategorie", value: ticket.category.label, inline: true }).setColor(COLORS.neutral).setTimestamp()],
+        embeds: [new EmbedBuilder().setTitle(`📄 Transcript ${ticketNo(ticket.number)}`).setDescription(`${ticket.subject}\n${note}`.slice(0, 4000)).addFields({ name: tt("Ersteller"), value: ticket.creatorName, inline: true }, { name: tt("Kategorie"), value: ticket.category.label, inline: true }).setColor(COLORS.neutral).setTimestamp()],
         files: [file()],
       });
     }
   }
   if (ticket.creatorDiscordId) {
     const user = await ctx.client!.users.fetch(ticket.creatorDiscordId).catch(() => null);
-    await user?.send({ content: `Dein Ticket ${ticketNo(ticket.number)} („${ticket.subject}“) wurde geschlossen. Hier ist der Verlauf:`, files: [file()] }).catch(() => undefined);
+    await user?.send({ content: tt("Dein Ticket {0} („{1}“) wurde geschlossen. Hier ist der Verlauf:", ticketNo(ticket.number), ticket.subject), files: [file()] }).catch(() => undefined);
   }
 }
 
@@ -407,7 +408,7 @@ export async function onMessage(message: Message) {
   const refId = message.reference?.messageId;
   const parent = refId ? await db.ticketMessage.findUnique({ where: { discordMessageId: refId }, select: { id: true, ticketId: true } }) : null;
   await addTicketMessage({
-    ticketId: t.id, content: message.content || "(Anhang)", source: "DISCORD", isStaff: staff, discordMessageId: message.id,
+    ticketId: t.id, content: message.content || tt("(Anhang)"), source: "DISCORD", isStaff: staff, discordMessageId: message.id,
     replyToId: parent?.ticketId === t.id ? parent.id : null,
     // Team: nur Benutzername (nie Server-Nickname/Klarname); Ersteller wie in Discord angezeigt
     authorName: staff ? (linked?.username ?? message.author.username) : (message.member?.displayName ?? message.author.globalName ?? message.author.username),
@@ -440,7 +441,7 @@ export async function onChannelDelete(channelId: string) {
   if (!t) return;
   await db.ticket.update({ where: { id: t.id }, data: { discordChannelId: null } });
   if (OPEN_STATUSES.includes(t.status)) {
-    await setTicketStatus({ ticketId: t.id, status: "CLOSED", actor: { id: null, label: "Discord" }, source: "DISCORD", reason: "Ticketkanal wurde in Discord gelöscht" });
+    await setTicketStatus({ ticketId: t.id, status: "CLOSED", actor: { id: null, label: "Discord" }, source: "DISCORD", reason: tt("Ticketkanal wurde in Discord gelöscht") });
   }
 }
 
@@ -450,13 +451,13 @@ export async function deliverWebMessage(messageId: string) {
     where: { id: messageId },
     include: { ticket: true, attachments: true, authorUser: { select: { username: true } }, replyTo: { select: { source: true, authorDiscordId: true, discordMessageId: true, deletedAt: true } } },
   });
-  if (!m || m.syncStatus === "SYNCED" || m.discordMessageId) return "bereits synchronisiert";
+  if (!m || m.syncStatus === "SYNCED" || m.discordMessageId) return tt("bereits synchronisiert");
   if (!m.ticket.discordChannelId) {
     await db.ticketMessage.update({ where: { id: m.id }, data: { syncStatus: "NOT_REQUIRED" } });
-    return "kein Kanal";
+    return tt("kein Kanal");
   }
   const ch = await ctx.client!.channels.fetch(m.ticket.discordChannelId).catch(() => null);
-  if (!ch?.isSendable()) throw new Error("Ticketkanal nicht erreichbar");
+  if (!ch?.isSendable()) throw new Error(tt("Ticketkanal nicht erreichbar"));
   const files: AttachmentBuilder[] = [];
   for (const a of m.attachments) {
     if (a.storagePath) files.push(new AttachmentBuilder(await readStoredFile(a.storagePath), { name: a.filename }));
@@ -490,7 +491,7 @@ export async function announceAssignment(ticketId: string, assignee: string, cla
   if (!t?.discordChannelId) return;
   const ch = await ctx.client!.channels.fetch(t.discordChannelId).catch(() => null);
   if (!ch?.isSendable()) return;
-  await ch.send({ embeds: [new EmbedBuilder().setDescription(claim ? `✋ **${assignee}** hat das Ticket übernommen.` : `👤 Ticket zugewiesen an **${assignee}**`).setColor(COLORS.warning)] });
+  await ch.send({ embeds: [new EmbedBuilder().setDescription(claim ? tt("✋ **{0}** hat das Ticket übernommen.", assignee) : tt("👤 Ticket zugewiesen an **{0}**", assignee)).setColor(COLORS.warning)] });
 }
 
 export async function updateParticipant(ticketId: string, discordId: string, mode: "add" | "remove") {
@@ -499,12 +500,12 @@ export async function updateParticipant(ticketId: string, discordId: string, mod
 }
 
 export async function postTranscriptRequest(ticketId: string, requestedBy: string) {
-  await postTranscript(ticketId, `Angefordert von ${requestedBy} (Dashboard)`);
+  await postTranscript(ticketId, tt("Angefordert von {0} (Dashboard)", requestedBy));
 }
 
 export async function deleteChannel(channelId: string) {
   const ch = await ctx.client!.channels.fetch(channelId).catch(() => null);
-  if (ch && "delete" in ch) await ch.delete("Ticket im Dashboard gelöscht").catch((e) => recordError("bot", e, "Ticketkanal löschen"));
+  if (ch && "delete" in ch) await ch.delete(tt("Ticket im Dashboard gelöscht")).catch((e) => recordError("bot", e, "Ticketkanal löschen"));
 }
 
 export const ticketLink = (number: number) => `${appUrl()}/tickets/${number}`;
@@ -513,15 +514,15 @@ export const ticketLink = (number: number) => `${appUrl()}/tickets/${number}`;
 
 export async function pingTicketEvent(p: { ticketId: string; title: string; start: string; allDay: boolean }) {
   const t = await db.ticket.findUnique({ where: { id: p.ticketId }, include: { assignee: { select: { discordId: true, username: true } } } });
-  if (!t?.discordChannelId || t.status === "CLOSED" || t.status === "ARCHIVED") return "übersprungen (kein offenes Ticket)";
+  if (!t?.discordChannelId || t.status === "CLOSED" || t.status === "ARCHIVED") return tt("übersprungen (kein offenes Ticket)");
   const ch = await ctx.client!.channels.fetch(t.discordChannelId).catch(() => null);
-  if (ch?.type !== ChannelType.GuildText) return "übersprungen (kein Kanal)";
+  if (ch?.type !== ChannelType.GuildText) return tt("übersprungen (kein Kanal)");
   const users = [...new Set([t.creatorDiscordId, t.assignee?.discordId].filter((x): x is string => !!x))];
   const when = new Date(p.start);
-  const time = p.allDay ? "heute (ganztägig)" : `heute um **${when.toLocaleTimeString("de-DE", { hour: "2-digit", minute: "2-digit", timeZone: "Europe/Berlin" })} Uhr**`;
+  const time = p.allDay ? tt("heute (ganztägig)") : tt("heute um **{0} Uhr**", when.toLocaleTimeString(intlLocale(), { hour: "2-digit", minute: "2-digit", timeZone: "Europe/Berlin" }));
   await ch.send({
     content: users.map((u) => `<@${u}>`).join(" ") || undefined,
-    embeds: [new EmbedBuilder().setColor(COLORS.brand).setTitle("📅 Termin heute").setDescription(`**${p.title}**\n${time}${t.assignee ? `\nBearbeiter: **${t.assignee.username}**` : ""}`)],
+    embeds: [new EmbedBuilder().setColor(COLORS.brand).setTitle(tt("📅 Termin heute")).setDescription(`**${p.title}**\n${time}${t.assignee ? tt("\nBearbeiter: **{0}**", t.assignee.username) : ""}`)],
     allowedMentions: { users },
   });
   return `gepingt: ${users.length}`;
@@ -530,27 +531,27 @@ export async function pingTicketEvent(p: { ticketId: string; title: string; star
 // ───────────── Terminanfrage im Ticket (Annehmen / Ablehnen / Vielleicht) ─────────────
 
 const RSVP = {
-  ACCEPTED: { label: "Annehmen", emoji: "✅", text: "✅ Angenommen", color: COLORS.success },
-  DECLINED: { label: "Ablehnen", emoji: "❌", text: "❌ Abgelehnt", color: COLORS.danger },
-  MAYBE: { label: "Vielleicht", emoji: "🤔", text: "🤔 Vielleicht", color: COLORS.warning },
+  ACCEPTED: { get label() { return tt("Annehmen"); }, emoji: "✅", get text() { return tt("✅ Angenommen"); }, color: COLORS.success },
+  DECLINED: { get label() { return tt("Ablehnen"); }, emoji: "❌", get text() { return tt("❌ Abgelehnt"); }, color: COLORS.danger },
+  MAYBE: { get label() { return tt("Vielleicht"); }, emoji: "🤔", get text() { return tt("🤔 Vielleicht"); }, color: COLORS.warning },
 } as const;
 type RsvpKey = keyof typeof RSVP;
 
 function whenText(start: Date, end: Date, allDay: boolean) {
-  const day = start.toLocaleDateString("de-DE", { weekday: "long", day: "2-digit", month: "2-digit", year: "numeric", timeZone: "Europe/Berlin" });
-  if (allDay) return `${day} (ganztägig)`;
-  const t = (d: Date) => d.toLocaleTimeString("de-DE", { hour: "2-digit", minute: "2-digit", timeZone: "Europe/Berlin" });
-  return `${day}, ${t(start)}–${t(end)} Uhr`;
+  const day = start.toLocaleDateString(intlLocale(), { weekday: "long", day: "2-digit", month: "2-digit", year: "numeric", timeZone: "Europe/Berlin" });
+  if (allDay) return tt("{0} (ganztägig)", day);
+  const t = (d: Date) => d.toLocaleTimeString(intlLocale(), { hour: "2-digit", minute: "2-digit", timeZone: "Europe/Berlin" });
+  return tt("{0}, {1}–{2} Uhr", day, t(start), t(end));
 }
 
 function rsvpMessage(ev: { id: string; title: string; startAt: Date; endAt: Date; allDay: boolean; location: string | null; description: string | null; ticketRsvp: string | null }, creatorId: string, assignee: string | null) {
   const answered = ev.ticketRsvp && ev.ticketRsvp in RSVP ? RSVP[ev.ticketRsvp as RsvpKey] : null;
   const embed = new EmbedBuilder()
     .setColor(answered?.color ?? COLORS.brand)
-    .setTitle(`📅 Terminanfrage: ${ev.title}`.slice(0, 256))
-    .setDescription(`<@${creatorId}>, passt dir dieser Termin?\n\n🗓️ **${whenText(ev.startAt, ev.endAt, ev.allDay)}**${ev.location ? `\n📍 ${ev.location}` : ""}${ev.description ? `\n\n${ev.description.slice(0, 600)}` : ""}`)
-    .addFields({ name: "Deine Antwort", value: answered ? answered.text : "⏳ Noch offen – bitte wähle unten aus.", inline: true }, ...(assignee ? [{ name: "Bearbeiter", value: assignee, inline: true }] : []))
-    .setFooter({ text: "Du kannst deine Antwort jederzeit ändern." });
+    .setTitle(tt("📅 Terminanfrage: {0}", ev.title).slice(0, 256))
+    .setDescription(tt("<@{0}>, passt dir dieser Termin?\n\n🗓️ **{1}**{2}{3}", creatorId, whenText(ev.startAt, ev.endAt, ev.allDay), ev.location ? `\n📍 ${ev.location}` : "", ev.description ? `\n\n${ev.description.slice(0, 600)}` : ""))
+    .addFields({ name: tt("Deine Antwort"), value: answered ? answered.text : tt("⏳ Noch offen – bitte wähle unten aus."), inline: true }, ...(assignee ? [{ name: tt("Bearbeiter"), value: assignee, inline: true }] : []))
+    .setFooter({ text: tt("Du kannst deine Antwort jederzeit ändern.") });
   const row = new ActionRowBuilder<ButtonBuilder>().addComponents(
     (Object.keys(RSVP) as RsvpKey[]).map((k) =>
       new ButtonBuilder().setCustomId(`ticket:rsvp:${ev.id}:${k}`).setLabel(RSVP[k].label).setEmoji(RSVP[k].emoji)
@@ -564,39 +565,39 @@ function rsvpMessage(ev: { id: string; title: string; startAt: Date; endAt: Date
 export async function requestEventRsvp(eventId: string) {
   const ev = await db.calendarEvent.findUnique({ where: { id: eventId }, include: { ticket: { include: { assignee: { select: { username: true } } } } } });
   const t = ev?.ticket;
-  if (!ev || !t?.discordChannelId || !t.creatorDiscordId) return "übersprungen (kein Ticketkanal)";
-  if (t.status === "CLOSED" || t.status === "ARCHIVED") return "übersprungen (Ticket geschlossen)";
+  if (!ev || !t?.discordChannelId || !t.creatorDiscordId) return tt("übersprungen (kein Ticketkanal)");
+  if (t.status === "CLOSED" || t.status === "ARCHIVED") return tt("übersprungen (Ticket geschlossen)");
   const ch = await ctx.client!.channels.fetch(t.discordChannelId).catch(() => null);
-  if (ch?.type !== ChannelType.GuildText) return "übersprungen (kein Kanal)";
+  if (ch?.type !== ChannelType.GuildText) return tt("übersprungen (kein Kanal)");
   if (ev.ticketRsvpMessageId) {
     const old = await ch.messages.fetch(ev.ticketRsvpMessageId).catch(() => null);
-    await old?.edit({ embeds: [new EmbedBuilder().setColor(COLORS.neutral).setDescription(`~~📅 Terminanfrage: ${ev.title}~~\nDieser Termin wurde geändert – bitte die neue Anfrage unten beantworten.`)], components: [] }).catch(() => undefined);
+    await old?.edit({ embeds: [new EmbedBuilder().setColor(COLORS.neutral).setDescription(tt("~~📅 Terminanfrage: {0}~~\nDieser Termin wurde geändert – bitte die neue Anfrage unten beantworten.", ev.title))], components: [] }).catch(() => undefined);
   }
   const msg = await ch.send({ content: `<@${t.creatorDiscordId}>`, ...rsvpMessage(ev, t.creatorDiscordId, t.assignee?.username ?? null), allowedMentions: { users: [t.creatorDiscordId] } });
   await db.calendarEvent.update({ where: { id: ev.id }, data: { ticketRsvpMessageId: msg.id } });
-  await db.ticketMessage.create({ data: { ticketId: t.id, source: "SYSTEM", authorName: "System", isStaff: true, syncStatus: "NOT_REQUIRED", content: `Terminanfrage gesendet: ${ev.title} (${whenText(ev.startAt, ev.endAt, ev.allDay)})` } });
-  return "Anfrage gesendet";
+  await db.ticketMessage.create({ data: { ticketId: t.id, source: "SYSTEM", authorName: "System", isStaff: true, syncStatus: "NOT_REQUIRED", content: tt("Terminanfrage gesendet: {0} ({1})", ev.title, whenText(ev.startAt, ev.endAt, ev.allDay)) } });
+  return tt("Anfrage gesendet");
 }
 
 /** Knopf „Annehmen / Ablehnen / Vielleicht“ – nur der Ticket-Ersteller darf antworten */
 export async function onRsvp(i: ButtonInteraction, eventId: string, answer: string) {
-  if (!(answer in RSVP)) return i.reply({ content: "Unbekannte Antwort.", flags: MessageFlags.Ephemeral });
+  if (!(answer in RSVP)) return i.reply({ content: tt("Unbekannte Antwort."), flags: MessageFlags.Ephemeral });
   const ev = await db.calendarEvent.findUnique({ where: { id: eventId }, include: { ticket: { include: { assignee: { select: { username: true } } } } } });
   const t = ev?.ticket;
-  if (!ev || !t?.creatorDiscordId) return i.reply({ content: "Dieser Termin existiert nicht mehr.", flags: MessageFlags.Ephemeral });
-  if (i.user.id !== t.creatorDiscordId) return i.reply({ content: "Nur der Ersteller des Tickets kann auf diese Terminanfrage antworten.", flags: MessageFlags.Ephemeral });
-  if (ev.ticketRsvpMessageId && i.message.id !== ev.ticketRsvpMessageId) return i.reply({ content: "Diese Anfrage ist veraltet – bitte die neueste Terminanfrage im Ticket beantworten.", flags: MessageFlags.Ephemeral });
+  if (!ev || !t?.creatorDiscordId) return i.reply({ content: tt("Dieser Termin existiert nicht mehr."), flags: MessageFlags.Ephemeral });
+  if (i.user.id !== t.creatorDiscordId) return i.reply({ content: tt("Nur der Ersteller des Tickets kann auf diese Terminanfrage antworten."), flags: MessageFlags.Ephemeral });
+  if (ev.ticketRsvpMessageId && i.message.id !== ev.ticketRsvpMessageId) return i.reply({ content: tt("Diese Anfrage ist veraltet – bitte die neueste Terminanfrage im Ticket beantworten."), flags: MessageFlags.Ephemeral });
   const key = answer as RsvpKey;
   const changed = ev.ticketRsvp !== key;
   const updated = await db.calendarEvent.update({ where: { id: ev.id }, data: { ticketRsvp: key, ticketRsvpAt: new Date() } });
   await i.update(rsvpMessage(updated, t.creatorDiscordId, t.assignee?.username ?? null));
   if (!changed) return;
-  await db.ticketMessage.create({ data: { ticketId: t.id, source: "SYSTEM", authorName: "System", isStaff: true, syncStatus: "NOT_REQUIRED", content: `Terminanfrage „${ev.title}“: ${t.creatorName} hat ${RSVP[key].text.replace(/^\S+ /, "").toLowerCase()} geantwortet.` } });
+  await db.ticketMessage.create({ data: { ticketId: t.id, source: "SYSTEM", authorName: "System", isStaff: true, syncStatus: "NOT_REQUIRED", content: tt("Terminanfrage „{0}“: {1} hat {2} geantwortet.", ev.title, t.creatorName, RSVP[key].text.replace(/^\S+ /, "").toLowerCase()) } });
   const notify = [...new Set([t.assigneeId, ev.creatorId].filter((x): x is string => !!x))];
   if (notify.length) {
     await notifyUsers(notify, { type: "event", title: `${RSVP[key].emoji} ${t.creatorName}: ${RSVP[key].text.replace(/^\S+ /, "")}`, body: `${ev.title} · ${ticketNo(t.number)}`, link: `/tickets/${t.number}` });
   }
-  await recordEvent({ type: "ticket_event_rsvp", category: "tickets", module: "Tickets", actor: { id: null, label: t.creatorName }, source: "DISCORD", report: false, summary: `${ticketNo(t.number)}: Terminanfrage ${RSVP[key].text.replace(/^\S+ /, "").toLowerCase()} – ${ev.title}` });
+  await recordEvent({ type: "ticket_event_rsvp", category: "tickets", module: "Tickets", actor: { id: null, label: t.creatorName }, source: "DISCORD", report: false, summary: tt("{0}: Terminanfrage {1} – {2}", ticketNo(t.number), RSVP[key].text.replace(/^\S+ /, "").toLowerCase(), ev.title) });
 }
 
 // ───────────── Umbenennen & Eskalation (aus dem Dashboard) ─────────────
@@ -610,22 +611,22 @@ async function ticketChannel(ticketId: string) {
 
 export async function renameTicketInDiscord(ticketId: string, by: string) {
   const r = await ticketChannel(ticketId);
-  if (!r) return "übersprungen (kein Kanal)";
+  if (!r) return tt("übersprungen (kein Kanal)");
   const { t, ch } = r;
-  await ch.setTopic(`${ticketNo(t.number)} · ${t.category.label} · ${t.subject}`.slice(0, 1024), "Ticket umbenannt").catch((e) => recordError("bot", e, "Ticket-Thema setzen"));
-  await ch.send({ embeds: [new EmbedBuilder().setColor(COLORS.neutral).setDescription(`✏️ Ticket umbenannt von **${by}**\n> ${t.subject}`.slice(0, 4000))] });
+  await ch.setTopic(`${ticketNo(t.number)} · ${t.category.label} · ${t.subject}`.slice(0, 1024), tt("Ticket umbenannt")).catch((e) => recordError("bot", e, "Ticket-Thema setzen"));
+  await ch.send({ embeds: [new EmbedBuilder().setColor(COLORS.neutral).setDescription(tt("✏️ Ticket umbenannt von **{0}**\n> {1}", by, t.subject).slice(0, 4000))] });
 }
 
 export async function escalateInDiscord(p: { ticketId: string; level: number; name: string; roleIds: string[]; by: string; note: string | null }) {
   const r = await ticketChannel(p.ticketId);
-  if (!r) return "übersprungen (kein Kanal)";
+  if (!r) return tt("übersprungen (kein Kanal)");
   const { ch } = r;
   const allow = { ViewChannel: true, SendMessages: true, ReadMessageHistory: true, AttachFiles: true, EmbedLinks: true };
   const roles = p.roleIds.filter((id) => ch.guild.roles.cache.has(id));
-  for (const id of roles) await ch.permissionOverwrites.edit(id, allow, { type: OverwriteType.Role, reason: `Eskalation Stufe ${p.level}` }).catch((e) => recordError("bot", e, "Eskalation: Rollenzugriff"));
+  for (const id of roles) await ch.permissionOverwrites.edit(id, allow, { type: OverwriteType.Role, reason: tt("Eskalation Stufe {0}", p.level) }).catch((e) => recordError("bot", e, "Eskalation: Rollenzugriff"));
   await ch.send({
     content: roles.map((id) => `<@&${id}>`).join(" ") || undefined,
-    embeds: [new EmbedBuilder().setColor(COLORS.warning).setTitle(`⬆️ Eskaliert an Stufe ${p.level}: ${p.name}`.slice(0, 256)).setDescription(`Weitergegeben von **${p.by}**${p.note ? `\n> ${p.note}` : ""}`.slice(0, 4000))],
+    embeds: [new EmbedBuilder().setColor(COLORS.warning).setTitle(tt("⬆️ Eskaliert an Stufe {0}: {1}", p.level, p.name).slice(0, 256)).setDescription(tt("Weitergegeben von **{0}**{1}", p.by, p.note ? `\n> ${p.note}` : "").slice(0, 4000))],
     allowedMentions: { roles },
   });
 }
@@ -633,12 +634,12 @@ export async function escalateInDiscord(p: { ticketId: string; level: number; na
 /** Rollen-Zugriff entfernen – Support-Rollen (Grundzugriff) bleiben unangetastet */
 export async function setTicketRoleAccess(ticketId: string, roleId: string, mode: "add" | "remove") {
   const r = await ticketChannel(ticketId);
-  if (!r) return "übersprungen (kein Kanal)";
+  if (!r) return tt("übersprungen (kein Kanal)");
   const { t, ch } = r;
   const base = new Set([...settings().supportRoleIds, ...t.category.supportRoleIds]);
   if (mode === "remove") {
-    if (base.has(roleId)) return "übersprungen (Support-Rolle mit Grundzugriff)";
-    await ch.permissionOverwrites.delete(roleId, "Zugriff im Dashboard entfernt").catch(() => undefined);
+    if (base.has(roleId)) return tt("übersprungen (Support-Rolle mit Grundzugriff)");
+    await ch.permissionOverwrites.delete(roleId, tt("Zugriff im Dashboard entfernt")).catch(() => undefined);
   } else {
     await ch.permissionOverwrites.edit(roleId, { ViewChannel: true, SendMessages: true, ReadMessageHistory: true, AttachFiles: true }, { type: OverwriteType.Role });
   }

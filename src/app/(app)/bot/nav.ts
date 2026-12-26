@@ -1,4 +1,5 @@
 import type { ModuleKey } from "@/lib/bot/modules";
+import { t } from "@/lib/i18n";
 
 export const MODULE_ROUTES: Record<ModuleKey, string> = {
   welcome: "/bot/welcome",
@@ -27,8 +28,8 @@ export const MODULE_ROUTES: Record<ModuleKey, string> = {
 };
 
 export const CORE_ROUTES = [
-  { href: "/bot", label: "Übersicht", icon: "LayoutGrid" },
-  { href: "/bot/general", label: "Kanäle & Rollen", icon: "Cable" },
-  { href: "/bot/tickets", label: "Ticket-Panel", icon: "Ticket" },
-  { href: "/bot/roles", label: "Rollen-Synchronisation", icon: "RefreshCcw" },
+  { href: "/bot", get label() { return t("Übersicht"); }, icon: "LayoutGrid" },
+  { href: "/bot/general", get label() { return t("Kanäle & Rollen"); }, icon: "Cable" },
+  { href: "/bot/tickets", get label() { return t("Ticket-Panel"); }, icon: "Ticket" },
+  { href: "/bot/roles", get label() { return t("Rollen-Synchronisation"); }, icon: "RefreshCcw" },
 ] as const;

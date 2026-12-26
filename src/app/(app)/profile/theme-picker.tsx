@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { t as tt } from "@/lib/i18n";
 import { Check, RotateCcw } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useAction } from "@/components/common/use-action";
@@ -33,7 +34,7 @@ export function ThemePicker({ initial }: { initial: Theme }) {
       </div>
 
       <div>
-        <p className="mv-label mb-2.5">Vorlagen</p>
+        <p className="mv-label mb-2.5">{tt("Vorlagen")}</p>
         <div className="grid grid-cols-3 gap-2 sm:grid-cols-5">
           {THEME_PRESETS.map((p) => {
             const on = same(theme, p.theme);
@@ -56,32 +57,32 @@ export function ThemePicker({ initial }: { initial: Theme }) {
       </div>
 
       <div className="grid gap-4 sm:grid-cols-3">
-        <ColorField label="Startfarbe" value={theme.from} onChange={(from) => setTheme((t) => ({ ...t, from }))} />
-        <ColorField label="Endfarbe" value={theme.to} onChange={(to) => setTheme((t) => ({ ...t, to }))} />
+        <ColorField label={tt("Startfarbe")} value={theme.from} onChange={(from) => setTheme((t) => ({ ...t, from }))} />
+        <ColorField label={tt("Endfarbe")} value={theme.to} onChange={(to) => setTheme((t) => ({ ...t, to }))} />
         <label className="block">
-          <span className="mv-label mb-2 block">Richtung · {theme.angle}°</span>
+          <span className="mv-label mb-2 block">{tt("Richtung ·")} {theme.angle}°</span>
           <input
             type="range" min={0} max={360} step={5} value={theme.angle}
             onChange={(e) => setTheme((t) => ({ ...t, angle: Number(e.target.value) }))}
             className="h-10 w-full accent-[var(--accent-from)]"
-            aria-label="Richtung des Verlaufs in Grad"
+            aria-label={tt("Richtung des Verlaufs in Grad")}
           />
         </label>
       </div>
 
       <div className="flex flex-wrap items-center gap-2">
-        <Button disabled={!dirty || pending} onClick={() => run(() => saveTheme({ theme }))}>Speichern</Button>
-        {dirty && <Button variant="outline" disabled={pending} onClick={() => setTheme(initial)}>Verwerfen</Button>}
+        <Button disabled={!dirty || pending} onClick={() => run(() => saveTheme({ theme }))}>{tt("Speichern")}</Button>
+        {dirty && <Button variant="outline" disabled={pending} onClick={() => setTheme(initial)}>{tt("Verwerfen")}</Button>}
         <Button
           variant="ghost"
           className="ml-auto text-muted-foreground"
           disabled={pending || same(initial, DEFAULT_THEME)}
           onClick={() => { setTheme(DEFAULT_THEME); run(() => saveTheme({ theme: null })); }}
         >
-          <RotateCcw /> Standard
+          <RotateCcw /> {tt("Standard")}
         </Button>
       </div>
-      <p className="text-xs text-muted-foreground">Gilt nur für dich. Die Vorschau zeigt sich sofort überall im Dashboard; gespeichert wird erst mit „Speichern“.</p>
+      <p className="text-xs text-muted-foreground">{tt("Gilt nur für dich. Die Vorschau zeigt sich sofort überall im Dashboard; gespeichert wird erst mit „Speichern“.")}</p>
     </div>
   );
 }
@@ -104,7 +105,7 @@ function ColorField({ label, value, onChange }: { label: string; value: string; 
           }}
           className="w-full bg-transparent font-mono text-sm outline-none"
           maxLength={7}
-          aria-label={`${label} als Hex-Wert`}
+          aria-label={tt("{0} als Hex-Wert", label)}
         />
       </span>
     </label>

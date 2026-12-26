@@ -1,10 +1,11 @@
 /** Sichtbarkeit von Aufgaben-Projekten – reine Regeln (ohne Datenbank), auch für Tests. */
+import { t } from "@/lib/i18n";
 export type ProjectAccess = { visibility: "TEAM" | "PRIVATE" | "SHARED"; ownerId: string | null; memberIds: string[] };
 
 export const PROJECT_VISIBILITY = {
-  TEAM: "Ganzes Team",
-  PRIVATE: "Nur ich (privat)",
-  SHARED: "Bestimmte Personen",
+  get TEAM() { return t("Ganzes Team"); },
+  get PRIVATE() { return t("Nur ich (privat)"); },
+  get SHARED() { return t("Bestimmte Personen"); },
 } as const;
 
 /** Wer ein Projekt (und damit seine Aufgaben) sieht. Auch Admins sehen private Projekte anderer nicht. */

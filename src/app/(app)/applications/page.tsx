@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { t } from "@/lib/i18n";
 import Link from "next/link";
 import { ClipboardList, PanelTop, Settings2 } from "lucide-react";
 import type { Prisma } from "@/generated/prisma/client";
@@ -11,7 +12,7 @@ import { LABELS, applicationNo, displayName, fmtDate, fmtRelative } from "@/lib/
 import { sp, type PageArgs } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
-export const metadata: Metadata = { title: "Bewerbungen" };
+export const metadata: Metadata = { get title() { return t("Bewerbungen"); } };
 const PAGE_SIZE = 25;
 const STATUSES = ["NEW", "IN_REVIEW", "INTERVIEW", "ON_HOLD", "ACCEPTED", "REJECTED"] as const;
 
@@ -44,18 +45,18 @@ export default async function ApplicationsPage({ searchParams }: PageArgs) {
     <>
       <PageHeader
         kicker="Discord"
-        title="Bewerbungen"
-        description="Bewerbungen gehen über das Discord-Panel oder /bewerbung ein und werden hier bearbeitet."
+        title={t("Bewerbungen")}
+        description={t("Bewerbungen gehen über das Discord-Panel oder /bewerbung ein und werden hier bearbeitet.")}
         actions={hasPerm(user, "applications.configure") && (
           <div className="flex flex-wrap gap-2">
-            <Button variant="secondary" asChild><Link href="/applications/panel"><PanelTop /> Discord-Panel</Link></Button>
-            <Button variant="secondary" asChild><Link href="/applications/form"><Settings2 /> Formular & Positionen</Link></Button>
+            <Button variant="secondary" asChild><Link href="/applications/panel"><PanelTop /> {t("Discord-Panel")}</Link></Button>
+            <Button variant="secondary" asChild><Link href="/applications/form"><Settings2 /> {t("Formular & Positionen")}</Link></Button>
           </div>
         )}
       />
       <div className="mb-4 flex flex-wrap gap-1.5">
         <Link href="/applications" className={cn("rounded-lg border px-3 py-1.5 text-sm transition-colors", !status ? "border-white/20 bg-white/[0.07]" : "text-muted-foreground hover:text-foreground")}>
-          Alle <span className="nx-num ml-1 text-muted-foreground">{counts.reduce((a, c) => a + c._count, 0)}</span>
+          {t("Alle")} <span className="nx-num ml-1 text-muted-foreground">{counts.reduce((a, c) => a + c._count, 0)}</span>
         </Link>
         {STATUSES.map((s) => (
           <Link key={s} href={`/applications?status=${s}`} className={cn("rounded-lg border px-3 py-1.5 text-sm transition-colors", status === s ? "border-white/20 bg-white/[0.07]" : "text-muted-foreground hover:text-foreground")}>
@@ -63,21 +64,21 @@ export default async function ApplicationsPage({ searchParams }: PageArgs) {
           </Link>
         ))}
       </div>
-      <FilterBar searchPlaceholder="Nummer, Name, Discord …" filters={[{ key: "position", label: "Alle Positionen", options: positions.map((p) => ({ value: p.id, label: p.name })) }]} />
+      <FilterBar searchPlaceholder={t("Nummer, Name, Discord …")} filters={[{ key: "position", label: t("Alle Positionen"), options: positions.map((p) => ({ value: p.id, label: p.name })) }]} />
 
       <div className="nx-card overflow-hidden">
         {apps.length === 0 ? (
-          <EmptyState icon={ClipboardList} title="Keine Bewerbungen" description="Sobald sich jemand über Discord bewirbt, erscheint die Bewerbung hier." />
+          <EmptyState icon={ClipboardList} title={t("Keine Bewerbungen")} description={t("Sobald sich jemand über Discord bewirbt, erscheint die Bewerbung hier.")} />
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full min-w-[760px] text-sm">
               <thead>
                 <tr className="border-b text-left text-xs text-muted-foreground">
-                  <th className="px-5 py-3 font-medium">Bewerber</th>
+                  <th className="px-5 py-3 font-medium">{t("Bewerber")}</th>
                   <th className="px-3 py-3 font-medium">Position</th>
                   <th className="px-3 py-3 font-medium">Status</th>
-                  <th className="px-3 py-3 font-medium">Bearbeiter</th>
-                  <th className="px-5 py-3 text-right font-medium">Eingegangen</th>
+                  <th className="px-3 py-3 font-medium">{t("Bearbeiter")}</th>
+                  <th className="px-5 py-3 text-right font-medium">{t("Eingegangen")}</th>
                 </tr>
               </thead>
               <tbody>
@@ -88,7 +89,7 @@ export default async function ApplicationsPage({ searchParams }: PageArgs) {
                         <span className="flex items-center gap-2">
                           <span className="nx-num text-xs text-muted-foreground">{applicationNo(a.number)}</span>
                           <span className="font-medium group-hover:text-brand">{a.applicantName}</span>
-                          {a.anonymizedAt && <Pill>anonymisiert</Pill>}
+                          {a.anonymizedAt && <Pill>{t("anonymisiert")}</Pill>}
                         </span>
                         {a.applicantDiscordTag && <span className="text-xs text-muted-foreground">@{a.applicantDiscordTag}</span>}
                       </Link>

@@ -1,4 +1,5 @@
 import type { ApplicationStatus, Source } from "@/generated/prisma/client";
+import { t } from "@/lib/i18n";
 import { db } from "@/lib/server/db";
 import { recordEvent, type Actor } from "@/lib/server/events";
 import { enqueueDiscord, notifyPermission, notifyUsers } from "@/lib/server/notify";
@@ -25,11 +26,11 @@ export async function questionsFor(positionId: string) {
 
 export function validateAnswer(q: { label: string; type: string; required: boolean; options: string[]; minLength: number | null; maxLength: number | null }, raw: string | undefined) {
   const v = (raw ?? "").trim();
-  if (!v) return q.required ? `„${q.label}“ ist ein Pflichtfeld.` : null;
-  if (q.minLength && v.length < q.minLength) return `„${q.label}“: mindestens ${q.minLength} Zeichen.`;
-  if (q.maxLength && v.length > q.maxLength) return `„${q.label}“: höchstens ${q.maxLength} Zeichen.`;
-  if (q.type === "NUMBER" && !/^-?\d+([.,]\d+)?$/.test(v)) return `„${q.label}“ muss eine Zahl sein.`;
-  if (q.type === "SELECT" && q.options.length && !q.options.some((o) => o.toLowerCase() === v.toLowerCase())) return `„${q.label}“: bitte eine der Optionen wählen (${q.options.join(", ")}).`;
+  if (!v) return q.required ? t("„{0}“ ist ein Pflichtfeld.", q.label) : null;
+  if (q.minLength && v.length < q.minLength) return t("„{0}“: mindestens {1} Zeichen.", q.label, q.minLength);
+  if (q.maxLength && v.length > q.maxLength) return t("„{0}“: höchstens {1} Zeichen.", q.label, q.maxLength);
+  if (q.type === "NUMBER" && !/^-?\d+([.,]\d+)?$/.test(v)) return t("„{0}“ muss eine Zahl sein.", q.label);
+  if (q.type === "SELECT" && q.options.length && !q.options.some((o) => o.toLowerCase() === v.toLowerCase())) return t("„{0}“: bitte eine der Optionen wählen ({1}).", q.label, q.options.join(", "));
   return null;
 }
 
@@ -40,12 +41,12 @@ export async function submitApplication(input: {
   attachments?: { storagePath: string; mimeType: string; size: number; filename: string }[];
 }) {
   const position = await db.applicationPosition.findUnique({ where: { id: input.positionId } });
-  if (!position || !position.active) throw new ApplicationError("Diese Position nimmt derzeit keine Bewerbungen an.");
+  if (!position || !position.active) throw new ApplicationError(t("Diese Position nimmt derzeit keine Bewerbungen an."));
   if (input.applicantDiscordId) {
     const open = await db.application.findFirst({
       where: { applicantDiscordId: input.applicantDiscordId, positionId: position.id, status: { in: ["NEW", "IN_REVIEW", "INTERVIEW", "ON_HOLD"] } },
     });
-    if (open) throw new ApplicationError(`Du hast bereits eine offene Bewerbung (${applicationNo(open.number)}) für diese Position.`);
+    if (open) throw new ApplicationError(t("Du hast bereits eine offene Bewerbung ({0}) für diese Position.", applicationNo(open.number)));
   }
   const questions = await questionsFor(position.id);
   for (const q of questions) {
@@ -69,13 +70,13 @@ export async function submitApplication(input: {
     await recordEvent(
       {
         type: "application_received", category: "applications", module: "Bewerbungen", actor: { id: null, label: input.applicantName }, source: input.source,
-        summary: `Neue Bewerbung ${applicationNo(a.number)} für ${position.name}`,
-        fields: [{ name: "Bewerbung", value: applicationNo(a.number) }, { name: "Position", value: position.name }],
+        summary: t("Neue Bewerbung {0} für {1}", applicationNo(a.number), position.name),
+        fields: [{ name: t("Bewerbung"), value: applicationNo(a.number) }, { name: "Position", value: position.name }],
         audit: { action: "create", entityType: "Application", entityId: a.id, newValue: { number: a.number, position: position.name } },
       },
       tx,
     );
-    await notifyPermission("applications.view", { type: "application", title: `Neue Bewerbung ${applicationNo(a.number)}`, body: position.name, link: `/applications/${a.number}` }, null, tx);
+    await notifyPermission("applications.view", { type: "application", title: t("Neue Bewerbung {0}", applicationNo(a.number)), body: position.name, link: `/applications/${a.number}` }, null, tx);
     return a;
   });
   // Ankündigung im Bewerbungskanal (Bot postet Embed mit Entscheidungs-Buttons)
@@ -85,8 +86,8 @@ export async function submitApplication(input: {
 
 export async function setApplicationStatus(input: { applicationId: string; status: ApplicationStatus; actor: Actor; source: Source; message?: string | null }) {
   const a = await db.application.findUnique({ where: { id: input.applicationId }, include: { jobPosition: true } });
-  if (!a) throw new ApplicationError("Bewerbung nicht gefunden.");
-  if (a.anonymizedAt) throw new ApplicationError("Diese Bewerbung wurde bereits anonymisiert.");
+  if (!a) throw new ApplicationError(t("Bewerbung nicht gefunden."));
+  if (a.anonymizedAt) throw new ApplicationError(t("Diese Bewerbung wurde bereits anonymisiert."));
   if (a.status === input.status) return a;
   const final = FINAL_STATUSES.includes(input.status);
   const privacy = await getSetting("privacy");
@@ -110,7 +111,7 @@ export async function setApplicationStatus(input: { applicationId: string; statu
         category: "applications", module: "Bewerbungen", actor: input.actor, source: input.source,
         severity: input.status === "ACCEPTED" ? "SUCCESS" : input.status === "REJECTED" ? "WARNING" : "INFO",
         summary: `${applicationNo(a.number)} (${a.jobPosition.name}): ${LABELS.applicationStatus[a.status]} → ${LABELS.applicationStatus[input.status]}`,
-        fields: [{ name: "Bewerbung", value: applicationNo(a.number) }, { name: "Position", value: a.jobPosition.name }, { name: "Status", value: LABELS.applicationStatus[input.status] }],
+        fields: [{ name: t("Bewerbung"), value: applicationNo(a.number) }, { name: "Position", value: a.jobPosition.name }, { name: "Status", value: LABELS.applicationStatus[input.status] }],
         audit: { action: "status", entityType: "Application", entityId: a.id, oldValue: { status: a.status }, newValue: { status: input.status } },
       },
       tx,
@@ -135,35 +136,35 @@ export async function addApplicationNote(input: { applicationId: string; content
     const r = await tx.applicationReview.create({
       data: { applicationId: input.applicationId, authorId: input.actor.id ?? null, authorName: input.actor.label, type: "NOTE", content: input.content.slice(0, 4000), source: input.source },
     });
-    await recordEvent({ type: "application_note", category: "applications", module: "Bewerbungen", actor: input.actor, source: input.source, summary: "Notiz zu Bewerbung hinzugefügt", report: false, audit: { action: "note", entityType: "Application", entityId: input.applicationId } }, tx);
+    await recordEvent({ type: "application_note", category: "applications", module: "Bewerbungen", actor: input.actor, source: input.source, summary: t("Notiz zu Bewerbung hinzugefügt"), report: false, audit: { action: "note", entityType: "Application", entityId: input.applicationId } }, tx);
     return r;
   });
 }
 
 export async function assignApplication(input: { applicationId: string; assigneeId: string | null; actor: Actor; source: Source }) {
   const a = await db.application.findUnique({ where: { id: input.applicationId } });
-  if (!a) throw new ApplicationError("Bewerbung nicht gefunden.");
+  if (!a) throw new ApplicationError(t("Bewerbung nicht gefunden."));
   const assignee = input.assigneeId ? await db.user.findUnique({ where: { id: input.assigneeId } }) : null;
-  if (input.assigneeId && (!assignee || assignee.status !== "ACTIVE")) throw new ApplicationError("Mitarbeiter nicht gefunden oder inaktiv.");
+  if (input.assigneeId && (!assignee || assignee.status !== "ACTIVE")) throw new ApplicationError(t("Mitarbeiter nicht gefunden oder inaktiv."));
   return db.$transaction(async (tx) => {
     const u = await tx.application.update({ where: { id: a.id }, data: { assigneeId: input.assigneeId, ...(a.status === "NEW" && input.assigneeId ? { status: "IN_REVIEW" } : {}) } });
     await tx.applicationReview.create({
       data: {
         applicationId: a.id, authorId: input.actor.id ?? null, authorName: input.actor.label, type: "ASSIGNMENT", source: input.source,
-        content: assignee ? `Zugewiesen an ${displayName(assignee)}` : "Zuweisung entfernt",
+        content: assignee ? t("Zugewiesen an {0}", displayName(assignee)) : t("Zuweisung entfernt"),
         ...(a.status === "NEW" && input.assigneeId ? { fromStatus: "NEW" as const, toStatus: "IN_REVIEW" as const } : {}),
       },
     });
     await recordEvent(
       {
         type: "application_assigned", category: "applications", module: "Bewerbungen", actor: input.actor, source: input.source, report: false,
-        summary: `${applicationNo(a.number)} zugewiesen an ${assignee ? displayName(assignee) : "niemand"}`,
+        summary: t("{0} zugewiesen an {1}", applicationNo(a.number), assignee ? displayName(assignee) : "niemand"),
         audit: { action: "assign", entityType: "Application", entityId: a.id, targetUserId: input.assigneeId, oldValue: { assigneeId: a.assigneeId }, newValue: { assigneeId: input.assigneeId } },
       },
       tx,
     );
     if (input.assigneeId && input.assigneeId !== input.actor.id) {
-      await notifyUsers([input.assigneeId], { type: "application", title: `Dir wurde ${applicationNo(a.number)} zugewiesen`, link: `/applications/${a.number}` }, tx);
+      await notifyUsers([input.assigneeId], { type: "application", title: t("Dir wurde {0} zugewiesen", applicationNo(a.number)), link: `/applications/${a.number}` }, tx);
     }
     return u;
   });
@@ -188,10 +189,10 @@ export async function anonymizeApplication(applicationId: string, actor: Actor) 
     await tx.applicationReview.updateMany({ where: { applicationId, type: { in: ["NOTE", "MESSAGE"] } }, data: { content: "[anonymisiert]" } });
     await tx.application.update({
       where: { id: applicationId },
-      data: { applicantName: `Anonym ${applicationNo(a.number)}`, applicantDiscordId: null, applicantDiscordTag: null, decision: null, anonymizedAt: new Date() },
+      data: { applicantName: t("Anonym {0}", applicationNo(a.number)), applicantDiscordId: null, applicantDiscordTag: null, decision: null, anonymizedAt: new Date() },
     });
     await recordEvent(
-      { type: "application_anonymized", category: "applications", module: "Bewerbungen", actor, source: actor.id ? "WEB" : "SYSTEM", report: false, summary: `${applicationNo(a.number)} anonymisiert (Datenschutz)`, audit: { action: "anonymize", entityType: "Application", entityId: applicationId } },
+      { type: "application_anonymized", category: "applications", module: "Bewerbungen", actor, source: actor.id ? "WEB" : "SYSTEM", report: false, summary: t("{0} anonymisiert (Datenschutz)", applicationNo(a.number)), audit: { action: "anonymize", entityType: "Application", entityId: applicationId } },
       tx,
     );
   });

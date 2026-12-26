@@ -5,7 +5,9 @@
  * Titel: BotAsset mit kind "music" (eigene Bibliothek, getrennt von der Wartemusik).
  * „Jetzt läuft“ erscheint im Chat des Sprachkanals – mit Knopf zum Überspringen.
  */
+import { setProcessLocale } from "@/lib/i18n/register";
 import "../bot/env";
+import { t as tt } from "@/lib/i18n";
 import { execFile, spawn, type ChildProcess } from "node:child_process";
 import {
   AudioPlayerStatus, NoSubscriberBehavior, StreamType, VoiceConnectionStatus,
@@ -64,8 +66,9 @@ let state: { enabled: boolean; cfg: Cfg; guildId: string | null } = { enabled: f
 async function loadState() {
   const [m, s] = await Promise.all([
     db.botModule.findUnique({ where: { key: "music" } }),
-    db.discordSettings.findUnique({ where: { id: "default" }, select: { guildId: true, musicBotTokenEnc: true } }),
+    db.discordSettings.findUnique({ where: { id: "default" }, select: { guildId: true, musicBotTokenEnc: true, botLocale: true } }),
   ]);
+  setProcessLocale(s?.botLocale);
   state = { enabled: m?.enabled ?? false, cfg: parseModuleConfig("music", m?.config), guildId: s?.guildId ?? process.env.DISCORD_GUILD_ID ?? null };
   let t: string | null = null;
   if (s?.musicBotTokenEnc) {
@@ -116,7 +119,7 @@ function resolveYouTube(url: string): Promise<{ title: string; stream: string }>
       (err, stdout, stderr) => {
         const lines = stdout.trim().split("\n").map((l) => l.trim()).filter(Boolean);
         if (err || lines.length < 2 || !/^https?:\/\//.test(lines[1])) {
-          return reject(new Error(`YouTube-Link nicht abspielbar: ${(stderr || err?.message || "keine Audio-Adresse").toString().split("\n").filter(Boolean).pop()?.slice(0, 300)}`));
+          return reject(new Error(tt("YouTube-Link nicht abspielbar: {0}", (stderr || err?.message || tt("keine Audio-Adresse")).toString().split("\n").filter(Boolean).pop()?.slice(0, 300))));
         }
         resolve({ title: lines[0], stream: lines[1] });
       });
@@ -128,10 +131,10 @@ async function resolveStation(entry: string): Promise<{ name: string; stream: st
   const id = radioDeStationId(entry);
   if (!id) return { name: new URL(entry).hostname.replace(/^www\./, ""), stream: entry, logo: null, stationId: null };
   const res = await fetch(`https://prod.radio-api.net/stations/details?stationIds=${encodeURIComponent(id)}`, { signal: AbortSignal.timeout(15_000) });
-  if (!res.ok) throw new Error(`radio.de antwortet mit ${res.status}`);
+  if (!res.ok) throw new Error(tt("radio.de antwortet mit {0}", res.status));
   const [st] = (await res.json()) as { name?: string; logo300x300?: string; streams?: { url?: string; status?: string }[] }[];
   const stream = st?.streams?.find((x) => x.url && x.status !== "INVALID")?.url;
-  if (!stream) throw new Error(`Sender „${id}“ hat keinen abspielbaren Stream`);
+  if (!stream) throw new Error(tt("Sender „{0}“ hat keinen abspielbaren Stream", id));
   return { name: st?.name ?? id, stream, logo: st?.logo300x300 ?? null, stationId: id };
 }
 
@@ -151,7 +154,7 @@ async function rememberTitle(url: string, t: string) {
 
 /** Anzeigename eines Playlist-Eintrags (Datei oder Link) */
 async function entryName(entry: string) {
-  if (isYouTubeEntry(entry)) return ytTitles.get(entry) ?? "YouTube-Titel";
+  if (isYouTubeEntry(entry)) return ytTitles.get(entry) ?? tt("YouTube-Titel");
   if (entry.startsWith("http")) { const id = radioDeStationId(entry); return id ? `Radio: ${id}` : `Radio: ${new URL(entry).hostname}`; }
   return (await db.botAsset.findUnique({ where: { id: entry }, select: { name: true } }))?.name ?? null;
 }
@@ -266,10 +269,10 @@ const title = (name: string) => name.replace(/\.(mp3|ogg|wav|m4a|flac)$/i, "");
 function nowPlayingRow() {
   const c = state.cfg;
   const row = new ActionRowBuilder<ButtonBuilder>();
-  if (c.volumeInChat) row.addComponents(new ButtonBuilder().setCustomId("music:voldown").setEmoji("🔉").setLabel("Leiser").setStyle(ButtonStyle.Secondary).setDisabled(c.volume <= 5));
+  if (c.volumeInChat) row.addComponents(new ButtonBuilder().setCustomId("music:voldown").setEmoji("🔉").setLabel(tt("Leiser")).setStyle(ButtonStyle.Secondary).setDisabled(c.volume <= 5));
   const radioOne = c.source === "radio" && c.stations.length <= 1;
-  if (!radioOne) row.addComponents(new ButtonBuilder().setCustomId("music:skip").setLabel(c.source === "radio" ? "Nächster Sender" : "Überspringen").setEmoji("⏭️").setStyle(ButtonStyle.Secondary));
-  if (c.volumeInChat) row.addComponents(new ButtonBuilder().setCustomId("music:volup").setEmoji("🔊").setLabel("Lauter").setStyle(ButtonStyle.Secondary).setDisabled(c.volume >= 100));
+  if (!radioOne) row.addComponents(new ButtonBuilder().setCustomId("music:skip").setLabel(c.source === "radio" ? tt("Nächster Sender") : tt("Überspringen")).setEmoji("⏭️").setStyle(ButtonStyle.Secondary));
+  if (c.volumeInChat) row.addComponents(new ButtonBuilder().setCustomId("music:volup").setEmoji("🔊").setLabel(tt("Lauter")).setStyle(ButtonStyle.Secondary).setDisabled(c.volume >= 100));
   return row.components.length ? [row] : [];
 }
 
@@ -279,13 +282,13 @@ function nowPlayingEmbed(name: string, next: string | null) {
   if (currentIsLive) {
     embed.setAuthor({ name: "📻 Radio" }).setTitle(name.slice(0, 256));
     if (currentLogo) embed.setThumbnail(currentLogo);
-    embed.setDescription(liveSong ? `🎵 **${liveSong}**`.slice(0, 4000) : "Live-Stream");
+    embed.setDescription(liveSong ? `🎵 **${liveSong}**`.slice(0, 4000) : tt("Live-Stream"));
   } else {
-    embed.setAuthor({ name: "Jetzt läuft" }).setTitle(`🎵 ${title(name)}`.slice(0, 256));
-    if (next) embed.setDescription(`Als Nächstes: **${title(next)}**`.slice(0, 4000));
+    embed.setAuthor({ name: tt("Jetzt läuft") }).setTitle(`🎵 ${title(name)}`.slice(0, 256));
+    if (next) embed.setDescription(tt("Als Nächstes: **{0}**", title(next)).slice(0, 4000));
   }
   if (currentUrl && !currentUrl.includes("stream")) embed.setURL(currentUrl);
-  const foot = [`🔊 Lautstärke ${c.volume} %`, skipNote].filter(Boolean).join(" · ");
+  const foot = [tt("🔊 Lautstärke {0} %", c.volume), skipNote].filter(Boolean).join(" · ");
   embed.setFooter({ text: foot.slice(0, 200) });
   return embed;
 }
@@ -337,11 +340,11 @@ async function mayControl(i: ButtonInteraction): Promise<GuildMember | null> {
   const c = state.cfg;
   const member = i.member as GuildMember | null;
   if (!member || member.voice.channelId !== c.voiceChannelId) {
-    await i.reply({ content: "Du musst im Musik-Kanal sein, um den Musik-Bot zu steuern.", flags: MessageFlags.Ephemeral });
+    await i.reply({ content: tt("Du musst im Musik-Kanal sein, um den Musik-Bot zu steuern."), flags: MessageFlags.Ephemeral });
     return null;
   }
   if (c.skipRoleIds.length && !member.roles.cache.some((r) => c.skipRoleIds.includes(r.id))) {
-    await i.reply({ content: "Du darfst den Musik-Bot hier nicht steuern.", flags: MessageFlags.Ephemeral });
+    await i.reply({ content: tt("Du darfst den Musik-Bot hier nicht steuern."), flags: MessageFlags.Ephemeral });
     return null;
   }
   return member;
@@ -350,8 +353,8 @@ async function mayControl(i: ButtonInteraction): Promise<GuildMember | null> {
 async function onSkipButton(i: ButtonInteraction) {
   const member = await mayControl(i);
   if (!member) return;
-  const what = state.cfg.source === "radio" ? "Sender gewechselt" : "Übersprungen";
-  if (!skip(`⏭️ ${what} von ${member.displayName}`)) return i.reply({ content: "Gerade läuft nichts.", flags: MessageFlags.Ephemeral });
+  const what = state.cfg.source === "radio" ? tt("Sender gewechselt") : tt("Übersprungen");
+  if (!skip(tt("⏭️ {0} von {1}", what, member.displayName))) return i.reply({ content: tt("Gerade läuft nichts."), flags: MessageFlags.Ephemeral });
   return i.deferUpdate();
 }
 
@@ -378,7 +381,7 @@ async function checkDashboardSkip() {
   if (!v?.at || v.at <= lastSkipSeen) return;
   const fresh = lastSkipSeen !== 0 && Date.now() - v.at < 60_000;
   lastSkipSeen = v.at;
-  if (fresh) skip(`⏭️ Übersprungen von ${v.by ?? "Dashboard"} (Dashboard)`);
+  if (fresh) skip(tt("⏭️ Übersprungen von {0} (Dashboard)", v.by ?? "Dashboard"));
 }
 
 async function ensurePlaying(channel: VoiceBasedChannel) {
@@ -432,14 +435,14 @@ async function start() {
   token = await loadState();
   if (!token) {
     console.log("[music] Kein Musik-Bot-Token hinterlegt – warte (Bot → Musik-Bot im Dashboard).");
-    await status(false, "Kein Token hinterlegt");
+    await status(false, tt("Kein Token hinterlegt"));
     return;
   }
   client = new Client({ intents: [GatewayIntentBits.Guilds, GatewayIntentBits.GuildVoiceStates] });
   client.once(Events.ClientReady, async (c) => {
     console.log(`[music] Angemeldet als ${c.user.tag} – ${c.guilds.cache.size} Server`);
     await status(true, null);
-    await recordEvent({ type: "music_bot_started", category: "bot", module: "Musik-Bot", actor: SYSTEM_ACTOR, source: "SYSTEM", severity: "SUCCESS", summary: `Musik-Bot gestartet als ${c.user.tag}` }).catch(() => undefined);
+    await recordEvent({ type: "music_bot_started", category: "bot", module: "Musik-Bot", actor: SYSTEM_ACTOR, source: "SYSTEM", severity: "SUCCESS", summary: tt("Musik-Bot gestartet als {0}", c.user.tag) }).catch(() => undefined);
     await reconcile();
   });
   client.on(Events.VoiceStateUpdate, (o, n) => {
@@ -457,7 +460,7 @@ async function start() {
     loginFailures++;
     const invalid = (e as { code?: string })?.code === "TokenInvalid";
     await recordError("music", e, "Anmeldung");
-    await status(false, invalid ? "Anmeldung fehlgeschlagen – Token prüfen" : "Keine Verbindung zu Discord – neuer Versuch läuft automatisch");
+    await status(false, invalid ? tt("Anmeldung fehlgeschlagen – Token prüfen") : tt("Keine Verbindung zu Discord – neuer Versuch läuft automatisch"));
     await client?.destroy().catch(() => undefined);
     client = null;
   });
@@ -483,9 +486,9 @@ setInterval(async () => {
     }
     if (client?.isReady()) {
       const g = state.guildId ? client.guilds.cache.get(state.guildId) : undefined;
-      await status(true, g ? null : "Musik-Bot ist nicht auf dem eingestellten Server – bitte einladen");
+      await status(true, g ? null : tt("Musik-Bot ist nicht auf dem eingestellten Server – bitte einladen"));
       await reconcile();
-      if (currentId && playingKey && playingKey !== entriesKey()) skip("🔁 Neue Auswahl aus dem Dashboard"); // Quelle/Sender geändert
+      if (currentId && playingKey && playingKey !== entriesKey()) skip(tt("🔁 Neue Auswahl aus dem Dashboard")); // Quelle/Sender geändert
       else if (currentId && appliedVolume !== state.cfg.volume) { applyVolume(); await refreshNowPlaying(); }
     }
   } catch (e) {

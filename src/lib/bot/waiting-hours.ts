@@ -2,12 +2,13 @@
  * Öffnungszeiten des Support-Warteraums – reine Logik, genutzt von Bot und Dashboard.
  */
 import { isSupportOpen, nextOpening, parseSupportHours, type SupportDay, type SupportHoursSettings } from "@/lib/support-hours";
+import { t } from "@/lib/i18n";
 
 export type WaitingHoursMode = "off" | "tickets" | "custom";
 export const WAITING_HOURS_MODES: Record<WaitingHoursMode, string> = {
-  off: "Keine Öffnungszeiten",
-  tickets: "Wie Ticket-Supportzeiten",
-  custom: "Eigene Zeiten",
+  get off() { return t("Keine Öffnungszeiten"); },
+  get tickets() { return t("Wie Ticket-Supportzeiten"); },
+  get custom() { return t("Eigene Zeiten"); },
 };
 
 /** Gültiger Wochenplan des Warteraums oder null (= immer geöffnet). */

@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { t, intlLocale } from "@/lib/i18n";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
@@ -26,9 +27,9 @@ const POLL_MS = 3000;
 function listTime(iso: string) {
   const d = new Date(iso);
   const day = fmtDay(d);
-  if (day === "Heute") return fmtTime(d);
-  if (day === "Gestern") return "Gestern";
-  return d.toLocaleDateString("de-DE", { day: "2-digit", month: "2-digit", year: "2-digit" });
+  if (day === t("Heute")) return fmtTime(d);
+  if (day === t("Gestern")) return t("Gestern");
+  return d.toLocaleDateString(intlLocale(), { day: "2-digit", month: "2-digit", year: "2-digit" });
 }
 
 /** Kanal-Avatar: Initialen auf dezentem Verlauf, Schloss bei privaten Chats */
@@ -37,7 +38,7 @@ function ChannelAvatar({ c, size = "md" }: { c: Channel; size?: "md" | "sm" }) {
     <span className={cn("relative grid shrink-0 place-items-center rounded-full border border-white/10 bg-gradient-to-br from-white/[0.14] to-white/[0.03] font-semibold text-foreground/90", size === "md" ? "size-12 text-sm" : "size-10 text-xs")}>
       {initials(c.name) || <Hash className="size-4" />}
       {c.private && (
-        <span className="absolute -right-0.5 -bottom-0.5 grid size-4.5 place-items-center rounded-full border border-background bg-[#1b1b1e]" title="Privater Chat">
+        <span className="absolute -right-0.5 -bottom-0.5 grid size-4.5 place-items-center rounded-full border border-background bg-[#1b1b1e]" title={t("Privater Chat")}>
           <Lock className="size-2.5" />
         </span>
       )}
@@ -195,8 +196,8 @@ export function ChatClient({ me, canManage, channels, activeId, initial, initial
   }, [channels, last, query]);
 
   const subtitle = active.private
-    ? `Privat · ${active.memberCount} ${active.memberCount === 1 ? "Mitglied" : "Mitglieder"}`
-    : active.description || "Ganzes Team";
+    ? t("Privat · {0} {1}", active.memberCount, active.memberCount === 1 ? t("Mitglied") : t("Mitglieder"))
+    : active.description || t("Ganzes Team");
 
   return (
     <div className="nx-card grid h-[calc(100dvh-7.5rem)] min-h-[480px] grid-cols-[minmax(0,1fr)] overflow-hidden p-0 lg:grid-cols-[360px_minmax(0,1fr)]">
@@ -205,22 +206,22 @@ export function ChatClient({ me, canManage, channels, activeId, initial, initial
         <div className="flex items-center justify-between px-4 pt-4 pb-3">
           <h1 className="text-xl font-semibold tracking-[-0.02em]">Chats</h1>
           {canManage && (
-            <Button size="icon-sm" variant="ghost" aria-label="Neuen Chat anlegen" title="Neuen Chat anlegen" onClick={() => setDialog("new")}><MessageSquarePlus /></Button>
+            <Button size="icon-sm" variant="ghost" aria-label={t("Neuen Chat anlegen")} title={t("Neuen Chat anlegen")} onClick={() => setDialog("new")}><MessageSquarePlus /></Button>
           )}
         </div>
         <div className="px-3 pb-2">
           <label className="flex items-center gap-2 rounded-full border border-white/[0.07] bg-white/[0.04] px-3.5 py-2 text-sm focus-within:border-white/20">
             <Search className="size-4 shrink-0 text-muted-foreground" />
-            <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Chats durchsuchen" aria-label="Chats durchsuchen" className="min-w-0 flex-1 bg-transparent outline-none placeholder:text-muted-foreground" />
+            <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder={t("Chats durchsuchen")} aria-label={t("Chats durchsuchen")} className="min-w-0 flex-1 bg-transparent outline-none placeholder:text-muted-foreground" />
           </label>
         </div>
         <nav className="min-h-0 flex-1 overflow-y-auto px-2 pb-2 nx-scroll" aria-label="Chats">
-          {list.length === 0 && <p className="px-3 py-8 text-center text-sm text-muted-foreground">Kein Chat gefunden.</p>}
+          {list.length === 0 && <p className="px-3 py-8 text-center text-sm text-muted-foreground">{t("Kein Chat gefunden.")}</p>}
           {list.map((c) => {
             const isActive = c.id === activeId && !showList;
             const n = c.id === activeId && !showList ? 0 : unread[c.id] ?? 0;
             const l = last[c.id];
-            const preview = !l ? (c.description || "Noch keine Nachrichten") : l.deleted ? "Nachricht gelöscht" : `${l.mine ? "Du" : (l.author?.split(" ")[0] ?? "Jemand")}: ${l.body}`;
+            const preview = !l ? (c.description || t("Noch keine Nachrichten")) : l.deleted ? t("Nachricht gelöscht") : `${l.mine ? t("Du") : (l.author?.split(" ")[0] ?? t("Jemand"))}: ${l.body}`;
             return (
               <Link key={c.id} href={`/chat?c=${c.id}`} aria-current={isActive ? "page" : undefined}
                 className={cn("flex items-center gap-3 rounded-2xl px-2.5 py-2.5 transition-colors", isActive ? "bg-white/[0.08]" : "hover:bg-white/[0.04]")}>
@@ -247,7 +248,7 @@ export function ChatClient({ me, canManage, channels, activeId, initial, initial
       {/* ───────── Unterhaltung ───────── */}
       <section className={cn("min-h-0 min-w-0 flex-col lg:flex", showList ? "hidden" : "flex")}>
         <header className="flex items-center gap-3 border-b border-white/[0.07] bg-white/[0.02] px-3 py-2.5 sm:px-4">
-          <Link href="/chat?view=list" className="-ml-1 rounded-full p-1.5 text-muted-foreground hover:bg-white/5 hover:text-foreground lg:hidden" aria-label="Zurück zur Chatliste"><ArrowLeft className="size-5" /></Link>
+          <Link href="/chat?view=list" className="-ml-1 rounded-full p-1.5 text-muted-foreground hover:bg-white/5 hover:text-foreground lg:hidden" aria-label={t("Zurück zur Chatliste")}><ArrowLeft className="size-5" /></Link>
           <ChannelAvatar c={active} size="sm" />
           <div className="min-w-0 flex-1">
             <h2 className="truncate font-semibold">{active.name}</h2>
@@ -255,9 +256,9 @@ export function ChatClient({ me, canManage, channels, activeId, initial, initial
           </div>
           {canManage && (
             <div className="flex gap-1">
-              <Button size="icon-sm" variant="ghost" aria-label="Chat bearbeiten" title="Chat bearbeiten" onClick={() => setDialog("edit")}><Pencil /></Button>
+              <Button size="icon-sm" variant="ghost" aria-label={t("Chat bearbeiten")} title={t("Chat bearbeiten")} onClick={() => setDialog("edit")}><Pencil /></Button>
               {(active.private || channels.filter((c) => !c.private).length > 1) && (
-                <ConfirmButton size="icon-sm" variant="ghost" title={`„${active.name}“ entfernen?`} description="Der Chat verschwindet für alle. Nachrichten bleiben in der Datenbank erhalten."
+                <ConfirmButton size="icon-sm" variant="ghost" title={t("„{0}“ entfernen?", active.name)} description={t("Der Chat verschwindet für alle. Nachrichten bleiben in der Datenbank erhalten.")}
                   onConfirm={() => run(() => archiveChannel({ id: active.id }), { onSuccess: () => router.push("/chat") })}><Archive /></ConfirmButton>
               )}
             </div>
@@ -271,12 +272,12 @@ export function ChatClient({ me, canManage, channels, activeId, initial, initial
         >
           {hasMore && (
             <div className="mb-3 text-center">
-              <Button size="sm" variant="secondary" className="rounded-full" onClick={loadOlder} disabled={loadingOlder}>{loadingOlder && <Loader2 className="animate-spin" />} Ältere Nachrichten laden</Button>
+              <Button size="sm" variant="secondary" className="rounded-full" onClick={loadOlder} disabled={loadingOlder}>{loadingOlder && <Loader2 className="animate-spin" />} {t("Ältere Nachrichten laden")}</Button>
             </div>
           )}
           {messages.length === 0 && (
             <div className="mx-auto mt-16 max-w-xs rounded-2xl border border-white/[0.07] bg-[#141416]/90 px-4 py-3 text-center text-sm text-muted-foreground">
-              Noch keine Nachrichten in „{active.name}“. Schreib die erste!
+              {t("Noch keine Nachrichten in „")}{active.name}{t("“. Schreib die erste!")}
             </div>
           )}
           {messages.map((m, i) => {
@@ -315,17 +316,17 @@ export function ChatClient({ me, canManage, channels, activeId, initial, initial
                   >
                     {!mine && first && (
                       <div className="mb-0.5 flex items-baseline gap-1.5 text-[12.5px] font-semibold" style={{ color: m.author?.color && m.author.color !== "#000000" ? m.author.color : undefined }}>
-                        <span className="truncate">{m.author?.name ?? "Ehemaliges Mitglied"}</span>
+                        <span className="truncate">{m.author?.name ?? t("Ehemaliges Mitglied")}</span>
                         {m.author && <span className="truncate text-[11px] font-normal text-muted-foreground">{m.author.role}</span>}
                       </div>
                     )}
                     {m.deleted ? (
-                      <p className={cn("pr-14 italic", mine ? "opacity-70" : "text-muted-foreground")}>🚫 Nachricht gelöscht</p>
+                      <p className={cn("pr-14 italic", mine ? "opacity-70" : "text-muted-foreground")}>{t("🚫 Nachricht gelöscht")}</p>
                     ) : editing?.id === m.id ? (
                       <div className="space-y-1.5 py-1">
                         <Textarea autoFocus value={editing.body} maxLength={CHAT_MAX} rows={2} className="bg-black/20 text-foreground" onChange={(e) => setEditing({ id: m.id, body: e.target.value })}
                           onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); void saveEdit(); } if (e.key === "Escape") setEditing(null); }} />
-                        <p className="text-[11px] opacity-70">Enter speichern · Esc abbrechen</p>
+                        <p className="text-[11px] opacity-70">{t("Enter speichern · Esc abbrechen")}</p>
                       </div>
                     ) : (
                       <p className="break-words whitespace-pre-wrap">
@@ -335,11 +336,11 @@ export function ChatClient({ me, canManage, channels, activeId, initial, initial
                       </p>
                     )}
                     <span className={cn("absolute right-2.5 bottom-1 flex items-center gap-1 text-[10.5px]", mine ? "opacity-75" : "text-muted-foreground")}>
-                      {m.editedAt && !m.deleted && <span>bearbeitet</span>}
+                      {m.editedAt && !m.deleted && <span>{t("bearbeitet")}</span>}
                       {fmtTime(m.createdAt)}
                       {mine && !m.deleted && (read
-                        ? <CheckCheck className="size-3.5 opacity-100" aria-label="Gelesen" />
-                        : <Check className="size-3.5" aria-label="Gesendet" />)}
+                        ? <CheckCheck className="size-3.5 opacity-100" aria-label={t("Gelesen")} />
+                        : <Check className="size-3.5" aria-label={t("Gesendet")} />)}
                     </span>
                   </div>
                   {!mine && !m.deleted && canManage && editing?.id !== m.id && (
@@ -369,25 +370,25 @@ export function ChatClient({ me, canManage, channels, activeId, initial, initial
                 onChange={(e) => setDraft(e.target.value)}
                 maxLength={CHAT_MAX}
                 rows={1}
-                placeholder="Nachricht"
-                aria-label={`Nachricht an ${active.name}`}
+                placeholder={t("Nachricht")}
+                aria-label={t("Nachricht an {0}", active.name)}
                 className="max-h-40 min-h-9 flex-1 resize-none bg-transparent py-2 text-[14.5px] outline-none placeholder:text-muted-foreground"
                 onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); void send(); } }}
               />
             </div>
-            <button type="button" onClick={send} disabled={sending || !draft.trim()} aria-label="Senden" title="Senden (Enter)"
+            <button type="button" onClick={send} disabled={sending || !draft.trim()} aria-label={t("Senden")} title={t("Senden (Enter)")}
               className="mv-accent mv-accent-glow grid size-11 shrink-0 place-items-center rounded-full transition-opacity disabled:opacity-40 disabled:shadow-none">
               {sending ? <Loader2 className="size-5 animate-spin" /> : <SendHorizontal className="size-5" />}
             </button>
           </div>
-          <p className="mt-1 hidden pl-2 text-[11px] text-muted-foreground sm:block">Enter senden · Shift+Enter neue Zeile · @name erwähnt jemanden{canManage ? " · @team erwähnt alle" : ""}</p>
+          <p className="mt-1 hidden pl-2 text-[11px] text-muted-foreground sm:block">{t("Enter senden · Shift+Enter neue Zeile · @name erwähnt jemanden")}{canManage ? t(" · @team erwähnt alle") : ""}</p>
         </div>
       </section>
 
       {dialog && (
         <ChannelDialog
           key={dialog + active.id} open onOpenChange={(o) => !o && setDialog(null)} pending={pending} team={team} me={me}
-          title={dialog === "new" ? "Neuer Chat" : `„${active.name}“ bearbeiten`}
+          title={dialog === "new" ? t("Neuer Chat") : t("„{0}“ bearbeiten", active.name)}
           initial={dialog === "edit"
             ? { name: active.name, description: active.description ?? "", private: active.private, memberIds: active.memberIds }
             : { name: "", description: "", private: false, memberIds: [] }}
@@ -405,8 +406,8 @@ export function ChatClient({ me, canManage, channels, activeId, initial, initial
 function MsgActions({ mine, canEdit, onEdit, onDelete }: { mine?: boolean; canEdit?: boolean; onEdit?: () => void; onDelete: () => void }) {
   return (
     <div className={cn("mb-1 flex shrink-0 gap-0.5 opacity-0 transition-opacity group-hover:opacity-100 focus-within:opacity-100", mine ? "order-none" : "")}>
-      {canEdit && onEdit && <Button size="icon-sm" variant="ghost" className="size-7 rounded-full" aria-label="Nachricht bearbeiten" onClick={onEdit}><Pencil className="size-3.5" /></Button>}
-      <ConfirmButton size="icon-sm" variant="ghost" className="size-7 rounded-full" title="Nachricht löschen?" description="Die Nachricht wird für alle entfernt." onConfirm={onDelete}><Trash2 className="size-3.5" /></ConfirmButton>
+      {canEdit && onEdit && <Button size="icon-sm" variant="ghost" className="size-7 rounded-full" aria-label={t("Nachricht bearbeiten")} onClick={onEdit}><Pencil className="size-3.5" /></Button>}
+      <ConfirmButton size="icon-sm" variant="ghost" className="size-7 rounded-full" title={t("Nachricht löschen?")} description={t("Die Nachricht wird für alle entfernt.")} onConfirm={onDelete}><Trash2 className="size-3.5" /></ConfirmButton>
     </div>
   );
 }

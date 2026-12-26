@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import { t as tt } from "@/lib/i18n";
 import { Lock, Users } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
@@ -36,35 +37,35 @@ export function ChannelDialog({ open, onOpenChange, title, initial, team, me, pe
         private: isPrivate, memberIds: isPrivate ? [...members] : [],
       })}>
       <FormRow label="Name" htmlFor="ch-name"><Input id="ch-name" name="name" required maxLength={40} defaultValue={initial.name} placeholder="z. B. support-team" /></FormRow>
-      <FormRow label="Beschreibung" htmlFor="ch-desc"><Input id="ch-desc" name="description" maxLength={200} defaultValue={initial.description} /></FormRow>
+      <FormRow label={tt("Beschreibung")} htmlFor="ch-desc"><Input id="ch-desc" name="description" maxLength={200} defaultValue={initial.description} /></FormRow>
 
       <label className="flex items-start gap-3 rounded-lg border p-3 text-sm">
-        <Switch checked={isPrivate} onCheckedChange={setPrivate} className="mt-0.5" aria-label="Privater Kanal" />
+        <Switch checked={isPrivate} onCheckedChange={setPrivate} className="mt-0.5" aria-label={tt("Privater Kanal")} />
         <span>
-          <span className="flex items-center gap-1.5 font-medium"><Lock className="size-3.5" /> Privater Kanal</span>
-          <span className="block text-xs text-muted-foreground">Nur die ausgewählten Mitglieder sehen den Kanal und seine Nachrichten. Alle anderen sehen ihn gar nicht.</span>
+          <span className="flex items-center gap-1.5 font-medium"><Lock className="size-3.5" /> {tt("Privater Kanal")}</span>
+          <span className="block text-xs text-muted-foreground">{tt("Nur die ausgewählten Mitglieder sehen den Kanal und seine Nachrichten. Alle anderen sehen ihn gar nicht.")}</span>
         </span>
       </label>
 
       {isPrivate && (
         <div className="space-y-2">
           <div className="flex items-center justify-between gap-2">
-            <span className="flex items-center gap-1.5 text-sm font-medium"><Users className="size-4" /> Mitglieder</span>
-            <span className="text-xs text-muted-foreground">{members.size} ausgewählt</span>
+            <span className="flex items-center gap-1.5 text-sm font-medium"><Users className="size-4" /> {tt("Mitglieder")}</span>
+            <span className="text-xs text-muted-foreground">{members.size} {tt("ausgewählt")}</span>
           </div>
-          <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Teammitglied suchen …" aria-label="Teammitglied suchen" className="h-8" />
+          <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder={tt("Teammitglied suchen …")} aria-label={tt("Teammitglied suchen")} className="h-8" />
           <div className="max-h-60 space-y-0.5 overflow-y-auto rounded-lg border p-1">
             {list.map((t) => {
               const self = t.id === me;
               return (
                 <label key={t.id} className="flex cursor-pointer items-center gap-2.5 rounded-md px-2 py-1.5 text-sm hover:bg-white/[0.04]">
-                  <Checkbox checked={members.has(t.id)} disabled={self} onCheckedChange={(v) => toggle(t.id, !!v)} aria-label={`${t.name} als Mitglied`} />
+                  <Checkbox checked={members.has(t.id)} disabled={self} onCheckedChange={(v) => toggle(t.id, !!v)} aria-label={tt("{0} als Mitglied", t.name)} />
                   <span className="min-w-0 flex-1 truncate">{t.name}</span>
                   <span className="shrink-0 text-xs text-muted-foreground">{self ? "du" : `@${t.username}`}</span>
                 </label>
               );
             })}
-            {!list.length && <p className="px-2 py-3 text-center text-xs text-muted-foreground">Niemand gefunden.</p>}
+            {!list.length && <p className="px-2 py-3 text-center text-xs text-muted-foreground">{tt("Niemand gefunden.")}</p>}
           </div>
         </div>
       )}

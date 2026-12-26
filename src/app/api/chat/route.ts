@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { t } from "@/lib/i18n";
 import { getCurrentUser } from "@/lib/auth/dal";
 import { can } from "@/lib/permissions";
 import { db } from "@/lib/server/db";
@@ -14,12 +15,12 @@ export const dynamic = "force-dynamic";
  */
 export async function GET(req: Request) {
   const user = await getCurrentUser();
-  if (!user) return NextResponse.json({ error: "Nicht angemeldet" }, { status: 401 });
-  if (!can(user.access, "messages.use")) return NextResponse.json({ error: "Keine Berechtigung" }, { status: 403 });
+  if (!user) return NextResponse.json({ error: t("Nicht angemeldet") }, { status: 401 });
+  if (!can(user.access, "messages.use")) return NextResponse.json({ error: t("Keine Berechtigung") }, { status: 403 });
   const url = new URL(req.url);
   const channelId = url.searchParams.get("channel") ?? "";
   const channel = channelId ? await findVisibleChannel(channelId, user.id) : null;
-  if (!channel) return NextResponse.json({ error: "Kanal nicht gefunden" }, { status: 404 });
+  if (!channel) return NextResponse.json({ error: t("Kanal nicht gefunden") }, { status: 404 });
 
   const now = new Date();
   const before = url.searchParams.get("before");

@@ -4,6 +4,7 @@
  * Keine Server-Abhängigkeiten – läuft auch im Browser.
  */
 import { z } from "zod";
+import { t as tt } from "@/lib/i18n";
 
 export const SUPPORT_TZ = "Europe/Berlin";
 export const WEEKDAYS = ["Montag", "Dienstag", "Mittwoch", "Donnerstag", "Freitag", "Samstag", "Sonntag"] as const;
@@ -14,7 +15,7 @@ export const supportDaySchema = z.object({ open: z.boolean(), from: time, to: ti
 export const supportHoursSchema = z.array(supportDaySchema).length(7);
 export type SupportDay = z.infer<typeof supportDaySchema>;
 
-export const OUTSIDE_MODES = { info: "Tickets erlauben, mit Hinweis", block: "Keine neuen Tickets" } as const;
+export const OUTSIDE_MODES = { get info() { return tt("Tickets erlauben, mit Hinweis"); }, get block() { return tt("Keine neuen Tickets"); } } as const;
 export type OutsideMode = keyof typeof OUTSIDE_MODES;
 
 export function defaultSupportHours(): SupportDay[] {
@@ -63,20 +64,20 @@ export function nextOpening(days: SupportDay[], now = new Date()): string | null
     const d = days[(day + offset) % 7];
     if (!d.open) continue;
     if (offset === 0 && toMin(d.from) <= minute) continue;
-    const when = offset === 0 ? "heute" : offset === 1 ? "morgen" : WEEKDAYS[(day + offset) % 7];
-    return `${when} um ${d.from} Uhr`;
+    const when = offset === 0 ? tt("heute") : offset === 1 ? tt("morgen") : tt(WEEKDAYS[(day + offset) % 7]);
+    return tt("{0} um {1} Uhr", when, d.from);
   }
   return null;
 }
 
 /** Kompakte Wochenübersicht – gleiche Zeiten an Folgetagen werden zusammengefasst (Mo–Fr · 16:00–22:00 Uhr). */
 export function scheduleLines(days: SupportDay[]) {
-  const label = (d: SupportDay) => (d.open ? `${d.from}–${d.to} Uhr` : "geschlossen");
+  const label = (d: SupportDay) => (d.open ? tt("{0}–{1} Uhr", d.from, d.to) : tt("geschlossen"));
   const lines: string[] = [];
   let start = 0;
   for (let i = 1; i <= 7; i++) {
     if (i < 7 && label(days[i]) === label(days[start])) continue;
-    const span = i - 1 === start ? SHORT[start] : `${SHORT[start]}–${SHORT[i - 1]}`;
+    const span = i - 1 === start ? tt(SHORT[start]) : `${tt(SHORT[start])}–${tt(SHORT[i - 1])}`;
     lines.push(`${span} · ${label(days[start])}`);
     start = i;
   }

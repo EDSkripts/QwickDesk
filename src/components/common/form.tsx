@@ -1,6 +1,7 @@
 "use client";
 
 import { Loader2 } from "lucide-react";
+import { t } from "@/lib/i18n";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Label } from "@/components/ui/label";
@@ -34,7 +35,7 @@ export function FormRow({ label, htmlFor, children, hint, className }: { label: 
 }
 
 export function FormDialog({
-  open, onOpenChange, title, description, children, onSubmit, pending, submitLabel = "Speichern", wide, destructive,
+  open, onOpenChange, title, description, children, onSubmit, pending, submitLabel = t("Speichern"), wide, destructive,
 }: {
   open: boolean; onOpenChange: (o: boolean) => void; title: string; description?: string; children: React.ReactNode;
   onSubmit: (fd: FormData) => void; pending?: boolean; submitLabel?: string; wide?: boolean; destructive?: boolean;
@@ -56,7 +57,7 @@ export function FormDialog({
           <div className="space-y-4">{children}</div>
           <DialogFooter>
             <Button type="button" variant="ghost" onClick={() => onOpenChange(false)}>
-              Abbrechen
+              {t("Abbrechen")}
             </Button>
             <Button type="submit" disabled={pending} variant={destructive ? "destructive" : "default"}>
               {pending && <Loader2 className="animate-spin" />}
@@ -70,7 +71,7 @@ export function FormDialog({
 }
 
 export function ConfirmButton({
-  children, title, description, onConfirm, variant = "destructive", size = "sm", confirmLabel = "Bestätigen", pending, className,
+  children, title, description, onConfirm, variant = "destructive", size = "sm", confirmLabel = t("Bestätigen"), pending, className,
 }: {
   children: React.ReactNode; title: string; description?: string; onConfirm: () => void;
   variant?: "destructive" | "outline" | "ghost" | "default" | "secondary"; size?: "sm" | "default" | "icon" | "icon-sm" | "xs"; confirmLabel?: string; pending?: boolean; className?: string;
@@ -89,7 +90,7 @@ import {
   AlertDialogTitle, AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
 
-export function ConfirmDialogTrigger({ children, title, description, onConfirm, confirmLabel = "Bestätigen", pending }: {
+export function ConfirmDialogTrigger({ children, title, description, onConfirm, confirmLabel = t("Bestätigen"), pending }: {
   children: React.ReactNode; title: string; description?: string; onConfirm: () => void; confirmLabel?: string; pending?: boolean;
 }) {
   return (
@@ -101,7 +102,7 @@ export function ConfirmDialogTrigger({ children, title, description, onConfirm, 
           {description && <AlertDialogDescription>{description}</AlertDialogDescription>}
         </AlertDialogHeader>
         <AlertDialogFooter>
-          <AlertDialogCancel>Abbrechen</AlertDialogCancel>
+          <AlertDialogCancel>{t("Abbrechen")}</AlertDialogCancel>
           <AlertDialogAction onClick={onConfirm} disabled={pending}>
             {confirmLabel}
           </AlertDialogAction>

@@ -1,6 +1,7 @@
 "use server";
 
 import { cookies } from "next/headers";
+import { t } from "@/lib/i18n";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { mainDb as db, markRequestTenant, TENANT_COOKIE } from "@/lib/server/db";
@@ -32,7 +33,7 @@ export async function loginAction(_prev: FormState, formData: FormData): Promise
     password: formData.get("password"),
     remember: formData.get("remember") === "on",
   });
-  if (!parsed.success) return { error: parsed.error.issues[0].message };
+  if (!parsed.success) return { error: t(parsed.error.issues[0].message) };
   const { identifier, password, remember } = parsed.data;
   const { ip } = await requestMeta();
   const ident = identifier.toLowerCase();
@@ -44,7 +45,7 @@ export async function loginAction(_prev: FormState, formData: FormData): Promise
   ]);
   if (!ipLimit.ok || !idLimit.ok) {
     await db.loginAttempt.create({ data: { identifier: ident, ip, success: false } });
-    return { error: `Zu viele Anmeldeversuche. Bitte in ${Math.ceil(Math.max(ipLimit.retryAfter, idLimit.retryAfter) / 60)} Minuten erneut versuchen.` };
+    return { error: t("Zu viele Anmeldeversuche. Bitte in {0} Minuten erneut versuchen.", Math.ceil(Math.max(ipLimit.retryAfter, idLimit.retryAfter) / 60)) };
   }
 
   const sec = await getSetting("security");
@@ -55,12 +56,12 @@ export async function loginAction(_prev: FormState, formData: FormData): Promise
   if (!user || !user.passwordHash || !user.loginEnabled) {
     await burnPasswordCheck(password);
     await db.loginAttempt.create({ data: { identifier: ident, ip, success: false } });
-    return { error: GENERIC_LOGIN_ERROR };
+    return { error: t(GENERIC_LOGIN_ERROR) };
   }
 
   if (user.lockedUntil && user.lockedUntil > new Date()) {
     await burnPasswordCheck(password);
-    return { error: "Dieses Konto ist wegen zu vieler Fehlversuche vorübergehend gesperrt." };
+    return { error: t("Dieses Konto ist wegen zu vieler Fehlversuche vorübergehend gesperrt.") };
   }
 
   const valid = await verifyPassword(user.passwordHash, password);
@@ -80,16 +81,16 @@ export async function loginAction(_prev: FormState, formData: FormData): Promise
         actor: { id: null, label: "System" },
         source: "WEB",
         severity: "SECURITY",
-        summary: `Konto ${user.username} nach ${sec.maxFailedLogins} Fehlversuchen für ${sec.lockMinutes} Minuten gesperrt`,
-        fields: [{ name: "Konto", value: user.username }],
-        result: "Gesperrt",
+        summary: t("Konto {0} nach {1} Fehlversuchen für {2} Minuten gesperrt", user.username, sec.maxFailedLogins, sec.lockMinutes),
+        fields: [{ name: t("Konto"), value: user.username }],
+        result: t("Gesperrt"),
         audit: { action: "lock", entityType: "User", entityId: user.id, targetUserId: user.id, ip },
       });
     }
-    return { error: GENERIC_LOGIN_ERROR };
+    return { error: t(GENERIC_LOGIN_ERROR) };
   }
 
-  if (user.status !== "ACTIVE") return { error: "Dieses Konto ist deaktiviert. Wende dich an die Teamleitung." };
+  if (user.status !== "ACTIVE") return { error: t("Dieses Konto ist deaktiviert. Wende dich an die Teamleitung.") };
 
   await db.user.update({ where: { id: user.id }, data: { failedLogins: 0, lockedUntil: null, lastLoginAt: new Date(), lastActiveAt: new Date() } });
   await db.loginAttempt.create({ data: { identifier: ident, ip, success: true } });
@@ -100,7 +101,7 @@ export async function loginAction(_prev: FormState, formData: FormData): Promise
     module: "Authentifizierung",
     actor: { id: user.id, label: user.username },
     source: "WEB",
-    summary: `${user.username} hat sich angemeldet${remember ? " (angemeldet bleiben)" : ""}`,
+    summary: t("{0} hat sich angemeldet{1}", user.username, remember ? t(" (angemeldet bleiben)") : ""),
     report: false,
     audit: { action: "login", entityType: "User", entityId: user.id, ip },
   });
@@ -120,7 +121,7 @@ export async function logoutAction() {
       module: "Authentifizierung",
       actor: { id: user.id, label: user.displayName },
       source: "WEB",
-      summary: `${user.displayName} hat sich abgemeldet`,
+      summary: t("{0} hat sich abgemeldet", user.displayName),
       report: false,
       audit: { action: "logout", entityType: "User", entityId: user.id },
     });
@@ -133,8 +134,8 @@ export async function forgotPasswordAction(_prev: FormState, formData: FormData)
   markRequestTenant(null);
   (await cookies()).delete(TENANT_COOKIE);
   const email = z.string().trim().toLowerCase().email().safeParse(formData.get("email"));
-  const neutral = { success: "Falls ein Konto mit dieser E-Mail existiert, wurde ein Link zum Zurücksetzen versendet." };
-  if (!email.success) return { error: "Bitte eine gültige E-Mail-Adresse eingeben." };
+  const neutral = { success: t("Falls ein Konto mit dieser E-Mail existiert, wurde ein Link zum Zurücksetzen versendet.") };
+  if (!email.success) return { error: t("Bitte eine gültige E-Mail-Adresse eingeben.") };
   const { ip } = await requestMeta();
   const rl = await rateLimit(`forgot:${ip}`, 5, 15 * 60);
   if (!rl.ok) return neutral;
@@ -147,8 +148,8 @@ export async function forgotPasswordAction(_prev: FormState, formData: FormData)
   const link = `${process.env.APP_URL ?? "http://localhost:3000"}/reset-password?token=${token}`;
   const mail = await sendMail(
     user.email,
-    "QwickDesk – Passwort zurücksetzen",
-    `Hallo ${user.username},\n\nüber folgenden Link kannst du innerhalb von 60 Minuten ein neues Passwort festlegen:\n${link}\n\nFalls du das nicht angefordert hast, ignoriere diese E-Mail.`,
+    t("QwickDesk – Passwort zurücksetzen"),
+    t("Hallo {0},\n\nüber folgenden Link kannst du innerhalb von 60 Minuten ein neues Passwort festlegen:\n{1}\n\nFalls du das nicht angefordert hast, ignoriere diese E-Mail.", user.username, link),
   ).catch((e) => {
     console.error("[mail] Versand fehlgeschlagen", e);
     return { sent: false as const };
@@ -164,7 +165,7 @@ export async function forgotPasswordAction(_prev: FormState, formData: FormData)
     actor: { id: user.id, label: user.username },
     source: "WEB",
     severity: "SECURITY",
-    summary: `Passwort-Zurücksetzung für ${user.username} angefordert`,
+    summary: t("Passwort-Zurücksetzung für {0} angefordert", user.username),
     report: false,
     audit: { action: "password_reset_request", entityType: "User", entityId: user.id, ip },
   });
@@ -178,16 +179,16 @@ export async function resetPasswordAction(_prev: FormState, formData: FormData):
   const token = String(formData.get("token") ?? "");
   const password = String(formData.get("password") ?? "");
   const confirm = String(formData.get("confirm") ?? "");
-  if (password !== confirm) return { error: "Die Passwörter stimmen nicht überein." };
+  if (password !== confirm) return { error: t("Die Passwörter stimmen nicht überein.") };
   const policy = passwordPolicyError(password);
   if (policy) return { error: policy };
 
   const { ip } = await requestMeta();
   const rl = await rateLimit(`reset:${ip}`, 10, 15 * 60);
-  if (!rl.ok) return { error: "Zu viele Versuche. Bitte später erneut versuchen." };
+  if (!rl.ok) return { error: t("Zu viele Versuche. Bitte später erneut versuchen.") };
 
   const row = await db.passwordResetToken.findUnique({ where: { id: sha256(token) }, include: { user: true } });
-  if (!row || row.usedAt || row.expiresAt < new Date()) return { error: "Dieser Link ist ungültig oder abgelaufen." };
+  if (!row || row.usedAt || row.expiresAt < new Date()) return { error: t("Dieser Link ist ungültig oder abgelaufen.") };
 
   await db.$transaction([
     db.user.update({ where: { id: row.userId }, data: { passwordHash: await hashPassword(password), failedLogins: 0, lockedUntil: null } }),
@@ -201,9 +202,9 @@ export async function resetPasswordAction(_prev: FormState, formData: FormData):
     actor: { id: row.userId, label: row.user.username },
     source: "WEB",
     severity: "SECURITY",
-    summary: `Passwort von ${row.user.username} wurde zurückgesetzt, alle Sessions widerrufen`,
-    fields: [{ name: "Konto", value: row.user.username }],
+    summary: t("Passwort von {0} wurde zurückgesetzt, alle Sessions widerrufen", row.user.username),
+    fields: [{ name: t("Konto"), value: row.user.username }],
     audit: { action: "password_reset", entityType: "User", entityId: row.userId, targetUserId: row.userId, ip },
   });
-  return { success: "Passwort aktualisiert. Du kannst dich jetzt anmelden." };
+  return { success: t("Passwort aktualisiert. Du kannst dich jetzt anmelden.") };
 }

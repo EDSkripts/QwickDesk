@@ -1,4 +1,5 @@
 import "server-only";
+import { t, tr } from "@/lib/i18n";
 import { z } from "zod";
 import { can, type PermissionKey } from "@/lib/permissions";
 import { recordError } from "@/lib/server/events";
@@ -24,29 +25,29 @@ export function secureAction<S extends z.ZodType, T>(
 ) {
   return async (raw: z.input<S>): Promise<ActionResult<T>> => {
     const user = await getCurrentUser();
-    if (!user) return { ok: false, error: "Nicht angemeldet." };
+    if (!user) return { ok: false, error: t("Nicht angemeldet.") };
     if (perm) {
       const perms = Array.isArray(perm) ? perm : [perm];
-      if (!perms.some((p) => can(user.access, p))) return { ok: false, error: "Keine Berechtigung für diese Aktion." };
+      if (!perms.some((p) => can(user.access, p))) return { ok: false, error: t("Keine Berechtigung für diese Aktion.") };
     }
     const rl = await rateLimit(`action:${user.id}`, 120, 60);
-    if (!rl.ok) return { ok: false, error: "Zu viele Anfragen – bitte kurz warten." };
+    if (!rl.ok) return { ok: false, error: t("Zu viele Anfragen – bitte kurz warten.") };
 
     const parsed = schema.safeParse(raw);
     if (!parsed.success) {
       const fieldErrors: Record<string, string> = {};
-      for (const issue of parsed.error.issues) fieldErrors[issue.path.join(".")] ??= issue.message;
-      return { ok: false, error: parsed.error.issues[0]?.message ?? "Ungültige Eingabe.", fieldErrors };
+      for (const issue of parsed.error.issues) fieldErrors[issue.path.join(".")] ??= tr(issue.message);
+      return { ok: false, error: tr(parsed.error.issues[0]?.message) ?? t("Ungültige Eingabe."), fieldErrors };
     }
     try {
       const res = await handler(parsed.data, user);
       return res ?? { ok: true };
     } catch (err) {
-      if (err instanceof ActionError) return { ok: false, error: err.message };
+      if (err instanceof ActionError) return { ok: false, error: tr(err.message) };
       // redirect()/notFound() von Next durchreichen
       if (err && typeof err === "object" && "digest" in err) throw err;
       await recordError("web", err, "Server Action fehlgeschlagen");
-      return { ok: false, error: "Ein unerwarteter Fehler ist aufgetreten." };
+      return { ok: false, error: t("Ein unerwarteter Fehler ist aufgetreten.") };
     }
   };
 }

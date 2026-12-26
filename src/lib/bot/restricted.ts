@@ -2,6 +2,7 @@
  * Eingeschränkte Kanäle: erkennt, was eine Nachricht enthält, und ob sie im Kanal erlaubt ist.
  * Gemeinsam von Bot (Laufzeit) und Tests genutzt.
  */
+import { t } from "@/lib/i18n";
 export type RestrictRule = { commands: boolean; images: boolean; videos: boolean };
 export type MessageShape = {
   content: string;
@@ -44,7 +45,7 @@ export function isAllowed(rule: RestrictRule, kind: ReturnType<typeof classifyMe
 
 /** „Bilder und Videos“ – für die Hinweisnachricht */
 export function allowedLabel(rule: RestrictRule) {
-  const parts = [rule.images && "Bilder", rule.videos && "Videos", rule.commands && "Befehle"].filter(Boolean) as string[];
-  if (!parts.length) return "keine Nachrichten";
-  return parts.length === 1 ? parts[0] : `${parts.slice(0, -1).join(", ")} und ${parts[parts.length - 1]}`;
+  const parts = [rule.images && t("Bilder"), rule.videos && "Videos", rule.commands && t("Befehle")].filter(Boolean) as string[];
+  if (!parts.length) return t("keine Nachrichten");
+  return parts.length === 1 ? parts[0] : t("{0} und {1}", parts.slice(0, -1).join(", "), parts[parts.length - 1]);
 }

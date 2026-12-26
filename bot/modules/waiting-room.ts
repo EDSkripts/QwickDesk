@@ -1,4 +1,5 @@
 import { spawn, type ChildProcess } from "node:child_process";
+import { t } from "@/lib/i18n";
 import {
   AudioPlayerStatus, NoSubscriberBehavior, StreamType, VoiceConnectionStatus,
   createAudioPlayer, createAudioResource, entersState, getVoiceConnection, joinVoiceChannel,
@@ -116,7 +117,7 @@ export function stop() {
 
 function notifyRow(sessionId: string, disabled = false) {
   return new ActionRowBuilder<ButtonBuilder>().addComponents(
-    new ButtonBuilder().setCustomId(`wait:take:${sessionId}`).setStyle(ButtonStyle.Success).setEmoji("🎧").setLabel("Übernehmen").setDisabled(disabled),
+    new ButtonBuilder().setCustomId(`wait:take:${sessionId}`).setStyle(ButtonStyle.Success).setEmoji("🎧").setLabel(t("Übernehmen")).setDisabled(disabled),
   );
 }
 
@@ -138,7 +139,7 @@ async function onJoin(member: GuildMember, channel: VoiceBasedChannel) {
   if (ch) {
     const msg = await ch.send({
       content: c.notifyRoleId ? `<@&${c.notifyRoleId}>` : undefined,
-      embeds: [new EmbedBuilder().setColor(COLORS.brand).setDescription(fillTemplate(c.message, { user: `<@${member.id}>`, username: member.user.username, waiting })).setFooter({ text: st.open ? `${waiting} im Warteraum` : `${waiting} im Warteraum · außerhalb der Öffnungszeiten` }).setTimestamp()],
+      embeds: [new EmbedBuilder().setColor(COLORS.brand).setDescription(fillTemplate(c.message, { user: `<@${member.id}>`, username: member.user.username, waiting })).setFooter({ text: st.open ? t("{0} im Warteraum", waiting) : t("{0} im Warteraum · außerhalb der Öffnungszeiten", waiting) }).setTimestamp()],
       components: [notifyRow(session.id)],
       allowedMentions: { roles: c.notifyRoleId ? [c.notifyRoleId] : [] },
     });
@@ -155,7 +156,7 @@ async function onLeave(member: GuildMember, channel: VoiceBasedChannel | null) {
   const s = await db.supportWaitSession.findFirst({ where: { userId: member.id, handledAt: null, leftAt: null }, orderBy: { joinedAt: "desc" } });
   if (s) {
     await db.supportWaitSession.update({ where: { id: s.id }, data: { leftAt: new Date() } });
-    await updateNotify(s, new EmbedBuilder().setColor(0x64748b).setDescription(`👋 <@${member.id}> hat den Warteraum verlassen (nach ${Math.max(1, Math.round((Date.now() - s.joinedAt.getTime()) / 60_000))} Min.).`));
+    await updateNotify(s, new EmbedBuilder().setColor(0x64748b).setDescription(t("👋 <@{0}> hat den Warteraum verlassen (nach {1} Min.).", member.id, Math.max(1, Math.round((Date.now() - s.joinedAt.getTime()) / 60_000)))));
   }
   if (humansIn(channel) === 0) {
     if (leaveTimer) clearTimeout(leaveTimer);
@@ -173,25 +174,25 @@ export async function onVoiceState(oldS: VoiceState, newS: VoiceState) {
 
 export async function take(i: ButtonInteraction, sessionId: string) {
   if (!i.inCachedGuild()) return;
-  if (!(await isTicketStaff(i.member))) return i.reply({ content: "Nur das Support-Team kann übernehmen.", flags: MessageFlags.Ephemeral });
+  if (!(await isTicketStaff(i.member))) return i.reply({ content: t("Nur das Support-Team kann übernehmen."), flags: MessageFlags.Ephemeral });
   const s = await db.supportWaitSession.findUnique({ where: { id: sessionId } });
-  if (!s || s.handledAt || s.leftAt) return i.reply({ content: "Diese Anfrage ist bereits erledigt.", flags: MessageFlags.Ephemeral });
+  if (!s || s.handledAt || s.leftAt) return i.reply({ content: t("Diese Anfrage ist bereits erledigt."), flags: MessageFlags.Ephemeral });
   const c = cfg("waitingRoom");
   const target = await i.guild.members.fetch(s.userId).catch(() => null);
-  if (!target?.voice.channelId || target.voice.channelId !== c.voiceChannelId) return i.reply({ content: "Das Mitglied ist nicht mehr im Warteraum.", flags: MessageFlags.Ephemeral });
+  if (!target?.voice.channelId || target.voice.channelId !== c.voiceChannelId) return i.reply({ content: t("Das Mitglied ist nicht mehr im Warteraum."), flags: MessageFlags.Ephemeral });
 
   const mine = i.member.voice.channel;
   const room = mine && mine.id !== c.voiceChannelId
     ? mine
     : c.supportRoomIds.map((id) => i.guild.channels.cache.get(id)).find((ch): ch is VoiceBasedChannel => !!ch && (ch.type === ChannelType.GuildVoice || ch.type === ChannelType.GuildStageVoice) && humansIn(ch) === 0);
-  if (!room) return i.reply({ content: "Kein freier Support-Raum gefunden. Betritt zuerst einen Sprachkanal, dann verschiebe ich das Mitglied zu dir.", flags: MessageFlags.Ephemeral });
+  if (!room) return i.reply({ content: t("Kein freier Support-Raum gefunden. Betritt zuerst einen Sprachkanal, dann verschiebe ich das Mitglied zu dir."), flags: MessageFlags.Ephemeral });
 
-  await target.voice.setChannel(room, `Support übernommen von ${i.user.username}`);
+  await target.voice.setChannel(room, t("Support übernommen von {0}", i.user.username));
   if (i.member.voice.channelId && i.member.voice.channelId !== room.id) await i.member.voice.setChannel(room).catch(() => undefined);
   const waitMin = Math.max(0, Math.round((Date.now() - s.joinedAt.getTime()) / 60_000));
   await db.supportWaitSession.update({ where: { id: s.id }, data: { handledAt: new Date(), handledById: i.user.id, handledByTag: i.user.username } });
-  await i.update({ content: null, embeds: [new EmbedBuilder().setColor(0x2fc77a).setDescription(`✅ <@${s.userId}> wurde von <@${i.user.id}> übernommen → <#${room.id}> (Wartezeit ${waitMin} Min.)`).setTimestamp()], components: [notifyRow(s.id, true)], allowedMentions: { parse: [] } });
-  await recordEvent({ type: "waiting_room_taken", category: "tickets", module: "Support-Warteraum", actor: SYSTEM_ACTOR, source: "DISCORD", report: false, summary: `${i.user.username} hat ${s.userTag} übernommen (${waitMin} Min. gewartet)` });
+  await i.update({ content: null, embeds: [new EmbedBuilder().setColor(0x2fc77a).setDescription(t("✅ <@{0}> wurde von <@{1}> übernommen → <#{2}> (Wartezeit {3} Min.)", s.userId, i.user.id, room.id, waitMin)).setTimestamp()], components: [notifyRow(s.id, true)], allowedMentions: { parse: [] } });
+  await recordEvent({ type: "waiting_room_taken", category: "tickets", module: "Support-Warteraum", actor: SYSTEM_ACTOR, source: "DISCORD", report: false, summary: t("{0} hat {1} übernommen ({2} Min. gewartet)", i.user.username, s.userTag, waitMin) });
 }
 
 /** Nach Neustart: offene Sitzungen ohne Mitglied im Warteraum schließen, Musik fortsetzen. */

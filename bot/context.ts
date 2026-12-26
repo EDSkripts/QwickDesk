@@ -1,9 +1,11 @@
 import type { Client, Guild } from "discord.js";
+import { t } from "@/lib/i18n";
 import type { DiscordSettings as DiscordSettingsRow } from "@/generated/prisma/client";
 
 /** Wie von db geliefert: Rollenlisten als string[] (siehe stringLists in lib/server/db.ts). */
 type DiscordSettings = Omit<DiscordSettingsRow, "supportRoleIds" | "teamRoleIds" | "applicationPingRoleIds"> & { supportRoleIds: string[]; teamRoleIds: string[]; applicationPingRoleIds: string[] };
 import { db } from "@/lib/server/db";
+import { setProcessLocale } from "@/lib/i18n/register";
 import { decryptSecret } from "@/lib/server/crypto";
 
 /** Laufzeitkontext des Bots: Client + gecachte Einstellungen aus der Datenbank. */
@@ -11,11 +13,12 @@ export const ctx: { client: Client | null; settings: DiscordSettings | null } = 
 
 export async function reloadSettings() {
   ctx.settings = await db.discordSettings.findUnique({ where: { id: "default" } });
+  setProcessLocale(ctx.settings?.botLocale);
   return ctx.settings;
 }
 
 export function settings(): DiscordSettings {
-  if (!ctx.settings) throw new Error("Discord-Einstellungen nicht geladen");
+  if (!ctx.settings) throw new Error(t("Discord-Einstellungen nicht geladen"));
   return ctx.settings;
 }
 

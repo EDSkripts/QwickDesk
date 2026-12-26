@@ -1,6 +1,7 @@
 "use server";
 
 import { z } from "zod";
+import { t } from "@/lib/i18n";
 import { ActionError, secureAction } from "@/lib/auth/action";
 import { actorOf } from "@/lib/auth/dal";
 import { mainDb } from "@/lib/server/db";
@@ -17,17 +18,17 @@ export const setServerFeature = secureAction(
     enabled: z.boolean(),
   }),
   async ({ guildId, feature, enabled }, user) => {
-    if (!(await isPlatformAdmin(user.id))) throw new ActionError("Nur das QwickDesk-Team kann Bereiche freischalten.");
+    if (!(await isPlatformAdmin(user.id))) throw new ActionError(t("Nur das QwickDesk-Team kann Bereiche freischalten."));
     const key = feature as keyof typeof GUILD_FEATURES;
     const next = await setGuildFeature(guildId, key, enabled);
-    if (!next) throw new ActionError("Server nicht gefunden.");
+    if (!next) throw new ActionError(t("Server nicht gefunden."));
     const label = GUILD_FEATURES[key].label;
     await recordEvent({
       type: "guild_feature_changed", category: "settings", module: "Team-Verwaltung", actor: actorOf(user), source: "WEB",
-      summary: `„${label}“ für Server ${guildId} ${enabled ? "freigeschaltet" : "gesperrt"}`,
+      summary: t("„{0}“ für Server {1} {2}", label, guildId, enabled ? t("freigeschaltet") : t("gesperrt")),
       audit: { action: "update", entityType: "Guild", entityId: guildId, newValue: { [key]: enabled } },
     }, mainDb);
-    return { ok: true, message: `„${label}“ ${enabled ? "freigeschaltet" : "gesperrt"}.` };
+    return { ok: true, message: t("„{0}“ {1}.", label, enabled ? t("freigeschaltet") : t("gesperrt")) };
   },
 );
 
@@ -36,15 +37,15 @@ export const setAllServerModules = secureAction(
   null,
   z.object({ guildId: z.string().regex(/^\d{17,20}$/, "Ungültige Server-ID"), enabled: z.boolean() }),
   async ({ guildId, enabled }, user) => {
-    if (!(await isPlatformAdmin(user.id))) throw new ActionError("Nur das QwickDesk-Team kann Module freischalten.");
+    if (!(await isPlatformAdmin(user.id))) throw new ActionError(t("Nur das QwickDesk-Team kann Module freischalten."));
     const keys = LOCKED_MODULES.map(moduleFeatureKey);
     const next = await setGuildFeatures(guildId, keys, enabled);
-    if (!next) throw new ActionError("Server nicht gefunden.");
+    if (!next) throw new ActionError(t("Server nicht gefunden."));
     await recordEvent({
       type: "guild_feature_changed", category: "settings", module: "Team-Verwaltung", actor: actorOf(user), source: "WEB",
-      summary: `Alle Module für Server ${guildId} ${enabled ? "freigeschaltet" : "gesperrt"}`,
+      summary: t("Alle Module für Server {0} {1}", guildId, enabled ? t("freigeschaltet") : t("gesperrt")),
       audit: { action: "update", entityType: "Guild", entityId: guildId, newValue: Object.fromEntries(keys.map((k) => [k, enabled])) },
     }, mainDb);
-    return { ok: true, message: enabled ? "Alle Module freigeschaltet." : "Alle Module gesperrt – dort steht jetzt „In Arbeit“." };
+    return { ok: true, message: enabled ? t("Alle Module freigeschaltet.") : t("Alle Module gesperrt – dort steht jetzt „In Arbeit“.") };
   },
 );

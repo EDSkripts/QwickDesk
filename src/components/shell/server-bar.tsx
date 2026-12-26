@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { t } from "@/lib/i18n";
 import { useRouter } from "next/navigation";
 import { ArrowLeftRight, Server } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -15,10 +16,10 @@ export function ServerBar({ tenant }: { tenant: { guildId: string; name: string;
         {/* eslint-disable-next-line @next/next/no-img-element */}
         {tenant.icon ? <img src={tenant.icon} alt="" className="size-7 rounded-lg" /> : <Server className="size-5 text-muted-foreground" />}
         <p className="min-w-0 flex-1 truncate text-sm">
-          <span className="text-muted-foreground">Du verwaltest </span><span className="font-medium">{tenant.name}</span>
+          <span className="text-muted-foreground">{t("Du verwaltest")} </span><span className="font-medium">{tenant.name}</span>
         </p>
-        <Button asChild size="sm" variant="ghost"><Link href="/servers"><ArrowLeftRight /> Server wechseln</Link></Button>
-        <Button size="sm" variant="outline" onClick={async () => { await leaveServer({}); router.push("/servers"); router.refresh(); }}>Zum Hauptserver</Button>
+        <Button asChild size="sm" variant="ghost"><Link href="/servers"><ArrowLeftRight /> {t("Server wechseln")}</Link></Button>
+        <Button size="sm" variant="outline" onClick={async () => { await leaveServer({}); router.push("/servers"); router.refresh(); }}>{t("Zum Hauptserver")}</Button>
       </div>
     </div>
   );

@@ -1,3 +1,4 @@
+import { intlLocale, t, getBotLocale } from "@/lib/i18n";
 /**
  * KI-Assistent (Claude API): beantwortet Fragen aus dem Discord mit der eigenen Wissensbasis
  * und – wenn eingeschaltet – mit Websuche (Anthropic-Server-Tools web_search/web_fetch).
@@ -48,17 +49,22 @@ export class AiNotConfiguredError extends Error {}
 
 export async function askAssistant(c: AiConfig, input: AskInput, opts: { apiKey?: string | null; knowledge?: Knowledge[] } = {}): Promise<AskResult> {
   const apiKey = opts.apiKey ?? (await getAiApiKey());
-  if (!apiKey) throw new AiNotConfiguredError("Es ist noch kein Claude-API-Schlüssel hinterlegt.");
+  if (!apiKey) throw new AiNotConfiguredError(t("Es ist noch kein Claude-API-Schlüssel hinterlegt."));
   const knowledge = opts.knowledge ?? (await db.aiKnowledge.findMany({ where: { enabled: true }, orderBy: { createdAt: "asc" }, select: { id: true, title: true, content: true, sourceUrl: true } }));
 
   const client = new Anthropic({ apiKey, timeout: 120_000, maxRetries: 2 });
-  const date = new Date().toLocaleDateString("de-DE", { timeZone: "Europe/Berlin", weekday: "long", day: "2-digit", month: "long", year: "numeric" });
+  const date = new Date().toLocaleDateString(intlLocale(), { timeZone: "Europe/Berlin", weekday: "long", day: "2-digit", month: "long", year: "numeric" });
   const history = (input.history ?? []).filter((h) => h.content.trim()).map((h) => `[${h.author}]: ${h.content.slice(0, 600)}`).join("\n");
-  const userText = `<kontext>
+  const userText = getBotLocale() === "de" ? `<kontext>
 Server: ${input.serverName} · Kanal: #${input.channelName} · Heute: ${date}${history ? `\nLetzte Nachrichten im Kanal (älteste zuerst):\n${history}` : ""}
 </kontext>
 
 Frage von ${input.askerName}:
+${input.question.slice(0, 4000)}` : `<context>
+Server: ${input.serverName} · Channel: #${input.channelName} · Today: ${date}${history ? `\nLatest messages in the channel (oldest first):\n${history}` : ""}
+</context>
+
+Question from ${input.askerName}:
 ${input.question.slice(0, 4000)}`;
 
   const domains = c.allowedDomains.map((d) => d.trim().toLowerCase().replace(/^https?:\/\//, "").replace(/\/.*$/, "")).filter(Boolean);
@@ -111,8 +117,8 @@ ${input.question.slice(0, 4000)}`;
     }
   }
   text = text.trim();
-  if (refused) text = "Dazu kann ich leider nichts sagen. Wende dich bei Fragen gern über ein Support-Ticket an das Team.";
-  else if (!text) text = response?.stop_reason === "pause_turn" ? "Die Suche hat zu lange gedauert – bitte stell die Frage noch einmal etwas genauer." : "Darauf habe ich gerade keine Antwort. Versuch es bitte mit einer anderen Formulierung.";
+  if (refused) text = t("Dazu kann ich leider nichts sagen. Wende dich bei Fragen gern über ein Support-Ticket an das Team.");
+  else if (!text) text = response?.stop_reason === "pause_turn" ? t("Die Suche hat zu lange gedauert – bitte stell die Frage noch einmal etwas genauer.") : t("Darauf habe ich gerade keine Antwort. Versuch es bitte mit einer anderen Formulierung.");
   return { text, sources: [...sources].slice(0, 3).map(([url, title]) => ({ url, title })), refused, model: response?.model ?? c.model, usage };
 }
 
@@ -124,9 +130,9 @@ export function estimateCostUsd(model: string, u: { input: number; output: numbe
 
 /** Fehlertext für Nutzer im Discord, ohne interne Details. */
 export function aiErrorMessage(e: unknown) {
-  if (e instanceof AiNotConfiguredError) return "Der KI-Assistent ist noch nicht eingerichtet.";
-  if (e instanceof Anthropic.AuthenticationError || e instanceof Anthropic.PermissionDeniedError) return "Der KI-Assistent ist gerade nicht erreichbar (Zugang ungültig). Das Team wurde informiert.";
-  if (e instanceof Anthropic.RateLimitError) return "Gerade kommen zu viele Fragen auf einmal – bitte versuch es in einer Minute noch einmal.";
-  if (e instanceof Anthropic.APIConnectionError || e instanceof Anthropic.InternalServerError) return "Der KI-Dienst antwortet gerade nicht. Bitte versuch es gleich noch einmal.";
-  return "Da ist etwas schiefgelaufen. Das Team wurde informiert.";
+  if (e instanceof AiNotConfiguredError) return t("Der KI-Assistent ist noch nicht eingerichtet.");
+  if (e instanceof Anthropic.AuthenticationError || e instanceof Anthropic.PermissionDeniedError) return t("Der KI-Assistent ist gerade nicht erreichbar (Zugang ungültig). Das Team wurde informiert.");
+  if (e instanceof Anthropic.RateLimitError) return t("Gerade kommen zu viele Fragen auf einmal – bitte versuch es in einer Minute noch einmal.");
+  if (e instanceof Anthropic.APIConnectionError || e instanceof Anthropic.InternalServerError) return t("Der KI-Dienst antwortet gerade nicht. Bitte versuch es gleich noch einmal.");
+  return t("Da ist etwas schiefgelaufen. Das Team wurde informiert.");
 }

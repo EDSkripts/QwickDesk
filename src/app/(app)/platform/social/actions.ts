@@ -1,6 +1,7 @@
 "use server";
 
 import { z } from "zod";
+import { t } from "@/lib/i18n";
 import { ActionError, secureAction } from "@/lib/auth/action";
 import { actorOf } from "@/lib/auth/dal";
 import { encryptSecret } from "@/lib/server/crypto";
@@ -12,7 +13,7 @@ import { SOCIAL_APPS_KEY, SOCIAL_APP_KEYS, clearSocialAppsCache, loadStoredSocia
 const LABEL = { twitch: "Twitch", tiktok: "TikTok", instagram: "Instagram" } as const;
 
 async function team(userId: string) {
-  if (!(await isPlatformAdmin(userId))) throw new ActionError("Nur das QwickDesk-Team kann Plattform-Zugänge verwalten.");
+  if (!(await isPlatformAdmin(userId))) throw new ActionError(t("Nur das QwickDesk-Team kann Plattform-Zugänge verwalten."));
 }
 
 async function store(list: StoredSocialApps, userId: string) {
@@ -32,12 +33,12 @@ export const saveSocialApp = secureAction(null, z.object({
   await team(user.id);
   const list = await loadStoredSocialApps(true);
   const prev = list[key];
-  if (!secret && !prev) throw new ActionError("Bitte das Geheimnis (Client Secret) eintragen.");
-  if (secret && secret.length < 8) throw new ActionError("Das Geheimnis ist zu kurz.");
+  if (!secret && !prev) throw new ActionError(t("Bitte das Geheimnis (Client Secret) eintragen."));
+  if (secret && secret.length < 8) throw new ActionError(t("Das Geheimnis ist zu kurz."));
   list[key] = { id, secretEnc: secret ? encryptSecret(secret) : prev!.secretEnc, updatedAt: new Date().toISOString() };
   await store(list, user.id);
-  await recordEvent({ type: "social_app_saved", category: "settings", module: "Social Media", actor: actorOf(user), source: "WEB", summary: `${LABEL[key]}-Zugang ${prev ? "geändert" : "hinterlegt"}`, audit: { action: "update", entityType: "SocialApp", entityId: key } }, mainDb);
-  return { ok: true, message: `${LABEL[key]}-Zugang gespeichert. Alle Server können ihn ab sofort nutzen.` };
+  await recordEvent({ type: "social_app_saved", category: "settings", module: "Social Media", actor: actorOf(user), source: "WEB", summary: t("{0}-Zugang {1}", LABEL[key], prev ? t("geändert") : "hinterlegt"), audit: { action: "update", entityType: "SocialApp", entityId: key } }, mainDb);
+  return { ok: true, message: t("{0}-Zugang gespeichert. Alle Server können ihn ab sofort nutzen.", LABEL[key]) };
 });
 
 export const removeSocialApp = secureAction(null, z.object({ key }), async ({ key }, user) => {
@@ -46,6 +47,6 @@ export const removeSocialApp = secureAction(null, z.object({ key }), async ({ ke
   if (!list[key]) return { ok: true };
   delete list[key];
   await store(list, user.id);
-  await recordEvent({ type: "social_app_removed", category: "settings", module: "Social Media", actor: actorOf(user), source: "WEB", summary: `${LABEL[key]}-Zugang entfernt`, audit: { action: "delete", entityType: "SocialApp", entityId: key } }, mainDb);
-  return { ok: true, message: `${LABEL[key]}-Zugang entfernt.` };
+  await recordEvent({ type: "social_app_removed", category: "settings", module: "Social Media", actor: actorOf(user), source: "WEB", summary: t("{0}-Zugang entfernt", LABEL[key]), audit: { action: "delete", entityType: "SocialApp", entityId: key } }, mainDb);
+  return { ok: true, message: t("{0}-Zugang entfernt.", LABEL[key]) };
 });

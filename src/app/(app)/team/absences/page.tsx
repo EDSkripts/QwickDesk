@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { t } from "@/lib/i18n";
 import { addDays, differenceInCalendarDays, startOfDay } from "date-fns";
 import { Plane } from "lucide-react";
 import { hasPerm, requirePermission } from "@/lib/auth/dal";
@@ -8,7 +9,7 @@ import { UserAvatar } from "@/components/common/user-avatar";
 import { LABELS, displayName, fmtDate, fmtRelative } from "@/lib/format";
 import { AbsenceRequestButton, AbsenceReview, AbsenceCancel } from "./absence-client";
 
-export const metadata: Metadata = { title: "Abwesenheiten" };
+export const metadata: Metadata = { get title() { return t("Abwesenheiten"); } };
 
 const userSel = { id: true, username: true, firstName: true, lastName: true, avatarPath: true } as const;
 
@@ -38,7 +39,7 @@ export default async function AbsencesPage() {
       <div className="min-w-0 flex-1">
         <div className="text-sm font-medium">{displayName(a.user)}</div>
         <div className="text-xs text-muted-foreground">
-          {fmtDate(a.startDate)} – {fmtDate(a.endDate)} · {differenceInCalendarDays(a.endDate, a.startDate) + 1} Tag(e){a.reason ? ` · ${a.reason}` : ""}
+          {fmtDate(a.startDate)} – {fmtDate(a.endDate)} · {differenceInCalendarDays(a.endDate, a.startDate) + 1} {t("Tag(e)")}{a.reason ? ` · ${a.reason}` : ""}
         </div>
       </div>
       <Pill tone={a.type === "SICK" ? "danger" : a.type === "VACATION" ? "brand" : "neutral"}>{LABELS.absenceType[a.type]}</Pill>
@@ -50,19 +51,19 @@ export default async function AbsencesPage() {
     <>
       <PageHeader
         kicker="Team"
-        title="Abwesenheiten"
-        description="Urlaub beantragen, Krankheit melden und Abwesenheiten im Blick behalten. Genehmigte Abwesenheiten erscheinen im Kalender."
+        title={t("Abwesenheiten")}
+        description={t("Urlaub beantragen, Krankheit melden und Abwesenheiten im Blick behalten. Genehmigte Abwesenheiten erscheinen im Kalender.")}
         actions={<AbsenceRequestButton members={members.map((m) => ({ id: m.id, name: displayName(m) }))} selfId={user.id} />}
       />
       <div className="mb-4 grid grid-cols-2 gap-3 md:grid-cols-3">
-        <StatCard label="Offene Anträge" value={pending.length} tone={pending.length ? "warning" : "default"} />
-        <StatCard label="Aktuell abwesend" value={current.length} />
-        <StatCard label="Geplant" value={upcoming.length} />
+        <StatCard label={t("Offene Anträge")} value={pending.length} tone={pending.length ? "warning" : "default"} />
+        <StatCard label={t("Aktuell abwesend")} value={current.length} />
+        <StatCard label={t("Geplant")} value={upcoming.length} />
       </div>
 
       <div className="grid gap-4 xl:grid-cols-2">
-        <Panel title="Offene Anträge" bodyClassName="p-0 pb-2">
-          {pending.length === 0 ? <EmptyState icon={Plane} title="Keine offenen Anträge" /> : (
+        <Panel title={t("Offene Anträge")} bodyClassName="p-0 pb-2">
+          {pending.length === 0 ? <EmptyState icon={Plane} title={t("Keine offenen Anträge")} /> : (
             <ul className="divide-y divide-border/60">
               {pending.map((a) => (
                 <Row key={a.id} a={a} actions={
@@ -75,22 +76,22 @@ export default async function AbsencesPage() {
             </ul>
           )}
         </Panel>
-        <Panel title="Aktuell abwesend" bodyClassName="p-0 pb-2">
-          {current.length === 0 ? <EmptyState icon={Plane} title="Niemand abwesend" /> : (
+        <Panel title={t("Aktuell abwesend")} bodyClassName="p-0 pb-2">
+          {current.length === 0 ? <EmptyState icon={Plane} title={t("Niemand abwesend")} /> : (
             <ul className="divide-y divide-border/60">
-              {current.map((a) => <Row key={a.id} a={a} actions={<span className="text-xs text-muted-foreground">zurück {fmtRelative(addDays(a.endDate, 1))}</span>} />)}
+              {current.map((a) => <Row key={a.id} a={a} actions={<span className="text-xs text-muted-foreground">{t("zurück")} {fmtRelative(addDays(a.endDate, 1))}</span>} />)}
             </ul>
           )}
         </Panel>
-        <Panel title="Geplant" bodyClassName="p-0 pb-2">
-          {upcoming.length === 0 ? <EmptyState icon={Plane} title="Nichts geplant" /> : (
+        <Panel title={t("Geplant")} bodyClassName="p-0 pb-2">
+          {upcoming.length === 0 ? <EmptyState icon={Plane} title={t("Nichts geplant")} /> : (
             <ul className="divide-y divide-border/60">
               {upcoming.map((a) => <Row key={a.id} a={a} actions={(a.user.id === user.id || canManage) && <AbsenceCancel id={a.id} />} />)}
             </ul>
           )}
         </Panel>
-        <Panel title="Verlauf" bodyClassName="p-0 pb-2">
-          {history.length === 0 ? <EmptyState icon={Plane} title="Kein Verlauf" /> : (
+        <Panel title={t("Verlauf")} bodyClassName="p-0 pb-2">
+          {history.length === 0 ? <EmptyState icon={Plane} title={t("Kein Verlauf")} /> : (
             <ul className="divide-y divide-border/60">
               {history.map((a) => <Row key={a.id} a={a} actions={<StatusPill status={a.status} label={LABELS.absenceStatus[a.status]} />} />)}
             </ul>

@@ -1,4 +1,5 @@
 import { daysAgo } from "@/lib/time";
+import { t as tt } from "@/lib/i18n";
 import type { Metadata } from "next";
 import type { Prisma } from "@/generated/prisma/client";
 import { hasPerm, requirePermission } from "@/lib/auth/dal";
@@ -9,7 +10,7 @@ import { TaskBoard, type BoardTask, type BoardProject } from "./task-board";
 import { canManageProject, visibleProjectWhere } from "@/lib/task-projects";
 import { columnFor, ensureColumns } from "@/lib/server/task-columns";
 
-export const metadata: Metadata = { title: "Aufgaben" };
+export const metadata: Metadata = { get title() { return tt("Aufgaben"); } };
 
 export default async function TasksPage({ searchParams }: PageArgs) {
   const user = await requirePermission("tasks.view");

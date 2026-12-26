@@ -1,4 +1,5 @@
 import "server-only";
+import { t } from "@/lib/i18n";
 import { mainDb as db } from "@/lib/server/db";
 import type { DiscordGuildAccess } from "@/lib/auth/discord-oauth";
 
@@ -8,7 +9,7 @@ export const SERVER_ADMIN_ROLE = "Server-Admin";
 export async function serverAdminRoleId() {
   const r = await db.role.upsert({
     where: { name: SERVER_ADMIN_ROLE },
-    create: { name: SERVER_ADMIN_ROLE, color: "#94a3b8", position: 1, description: "Über Discord angemeldet – verwaltet nur eigene Server." },
+    create: { name: SERVER_ADMIN_ROLE, color: "#94a3b8", position: 1, description: t("Über Discord angemeldet – verwaltet nur eigene Server.") },
     update: {},
     select: { id: true },
   });

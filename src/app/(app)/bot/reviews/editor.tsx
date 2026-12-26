@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import { t } from "@/lib/i18n";
 import { EyeOff, MessageSquareReply, Send, Star, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -19,11 +20,11 @@ type R = {
   id: string; number: number; userTag: string; avatarUrl: string | null; rating: number; comment: string; hidden: boolean;
   staffReply: string | null; published: boolean; createdAt: string; updatedAt: string;
 };
-const SORTS = { new: "Neueste", best: "Beste zuerst", worst: "Schlechteste zuerst" } as const;
+const SORTS = { get new() { return t("Neueste"); }, get best() { return t("Beste zuerst"); }, get worst() { return t("Schlechteste zuerst"); } } as const;
 
 function Stars({ value, className = "size-4" }: { value: number; className?: string }) {
   return (
-    <span className="inline-flex gap-0.5" aria-label={`${value} von 5 Sternen`}>
+    <span className="inline-flex gap-0.5" aria-label={t("{0} von 5 Sternen", value)}>
       {[1, 2, 3, 4, 5].map((n) => <Star key={n} className={`${className} ${n <= Math.round(value) ? "fill-warning text-warning" : "text-muted-foreground/40"}`} />)}
     </span>
   );
@@ -52,12 +53,12 @@ export function ReviewsEditor({ initial, reviews, channels, roles, enabled, pane
   return (
     <div className={manageOnly ? "grid gap-5" : "grid gap-5 xl:grid-cols-[minmax(0,1fr)_380px]"}>
       <div className="min-w-0 space-y-5">
-        <Panel title="Gesamtbewertung" description="Ausgeblendete Bewertungen zählen nicht mit.">
+        <Panel title={t("Gesamtbewertung")} description={t("Ausgeblendete Bewertungen zählen nicht mit.")}>
           <div className="grid gap-6 sm:grid-cols-[auto_1fr] sm:items-center">
             <div className="text-center sm:pr-6">
               <div className="text-5xl font-semibold tabular-nums">{fmtAvg(sum.avg)}</div>
               <div className="mt-2"><Stars value={sum.avg ?? 0} className="size-5" /></div>
-              <div className="mt-1 text-sm text-muted-foreground">{sum.count} {sum.count === 1 ? "Bewertung" : "Bewertungen"}</div>
+              <div className="mt-1 text-sm text-muted-foreground">{sum.count} {sum.count === 1 ? t("Bewertung") : t("Bewertungen")}</div>
             </div>
             <ul className="space-y-1.5">
               {sum.dist.map((d) => {
@@ -76,22 +77,22 @@ export function ReviewsEditor({ initial, reviews, channels, roles, enabled, pane
           </div>
         </Panel>
 
-        <Panel title="Bewertungen" description="Was die Community über deinen Server schreibt.">
+        <Panel title={t("Bewertungen")} description={t("Was die Community über deinen Server schreibt.")}>
           <div className="mb-4 flex flex-wrap items-center gap-2">
             {(["ALL", 5, 4, 3, 2, 1, "HIDDEN"] as const).map((k) => (
               <button key={k} type="button" onClick={() => setFilter(k)} className={`rounded-full border px-3 py-1 text-xs ${filter === k ? "border-white/40 text-foreground" : "text-muted-foreground"}`}>
-                {k === "ALL" ? `Alle ${reviews.length}` : k === "HIDDEN" ? `Ausgeblendet ${reviews.filter((r) => r.hidden).length}` : `${k} ★ ${visible.filter((r) => r.rating === k).length}`}
+                {k === "ALL" ? t("Alle {0}", reviews.length) : k === "HIDDEN" ? t("Ausgeblendet {0}", reviews.filter((r) => r.hidden).length) : `${k} ★ ${visible.filter((r) => r.rating === k).length}`}
               </button>
             ))}
           </div>
           <div className="mb-4 flex flex-col gap-2 sm:flex-row">
-            <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Suchen nach Nummer, Person oder Text" className="h-9" />
+            <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder={t("Suchen nach Nummer, Person oder Text")} className="h-9" />
             <NativeSelect value={sort} onChange={(e) => setSort(e.target.value as keyof typeof SORTS)} className="h-9 sm:w-48">
               {Object.entries(SORTS).map(([k, l]) => <option key={k} value={k}>{l}</option>)}
             </NativeSelect>
           </div>
           {list.length === 0 ? (
-            <EmptyState title={reviews.length ? "Keine Treffer" : "Noch keine Bewertungen"} description={reviews.length ? "Filter oder Suche anpassen." : "Sobald jemand im Bewertungskanal auf die Sterne klickt, erscheint die Bewertung hier."} />
+            <EmptyState title={reviews.length ? t("Keine Treffer") : t("Noch keine Bewertungen")} description={reviews.length ? t("Filter oder Suche anpassen.") : t("Sobald jemand im Bewertungskanal auf die Sterne klickt, erscheint die Bewertung hier.")} />
           ) : (
             <ul className="space-y-3">
               {list.map((r) => (
@@ -103,17 +104,17 @@ export function ReviewsEditor({ initial, reviews, channels, roles, enabled, pane
                       <span className="truncate font-medium">{r.userTag}</span>
                       <Stars value={r.rating} />
                       <span className="text-xs text-muted-foreground">{RATING_LABEL[r.rating]}</span>
-                      {r.hidden && <Pill tone="warning">ausgeblendet</Pill>}
-                      {!r.hidden && !r.published && <Pill tone="warning">wartet auf Bot</Pill>}
+                      {r.hidden && <Pill tone="warning">{t("ausgeblendet")}</Pill>}
+                      {!r.hidden && !r.published && <Pill tone="warning">{t("wartet auf Bot")}</Pill>}
                     </div>
                     <span className="text-xs text-muted-foreground">#{r.number} · {fmtRelative(new Date(r.updatedAt))}</span>
                   </div>
                   <p className="mt-2 whitespace-pre-wrap break-words text-sm leading-relaxed">{r.comment}</p>
-                  {r.staffReply && <p className="mt-2 rounded-lg border-l-2 border-white/30 bg-white/5 px-3 py-2 text-sm"><b className="text-xs text-muted-foreground">Antwort des Teams</b><br />{r.staffReply}</p>}
+                  {r.staffReply && <p className="mt-2 rounded-lg border-l-2 border-white/30 bg-white/5 px-3 py-2 text-sm"><b className="text-xs text-muted-foreground">{t("Antwort des Teams")}</b><br />{r.staffReply}</p>}
                   <div className="mt-3 flex flex-wrap gap-2">
-                    <Button size="sm" variant="secondary" onClick={() => setEdit(r)}><MessageSquareReply /> Antworten / Ausblenden</Button>
-                    <ConfirmButton title={`Bewertung #${r.number} löschen?`} description="Die Nachricht in Discord wird entfernt. Die Person kann danach neu bewerten." variant="ghost" size="sm" pending={pending} onConfirm={() => run(() => deleteReview({ id: r.id }))}>
-                      <Trash2 /> Löschen
+                    <Button size="sm" variant="secondary" onClick={() => setEdit(r)}><MessageSquareReply /> {t("Antworten / Ausblenden")}</Button>
+                    <ConfirmButton title={t("Bewertung #{0} löschen?", r.number)} description={t("Die Nachricht in Discord wird entfernt. Die Person kann danach neu bewerten.")} variant="ghost" size="sm" pending={pending} onConfirm={() => run(() => deleteReview({ id: r.id }))}>
+                      <Trash2 /> {t("Löschen")}
                     </ConfirmButton>
                   </div>
                 </li>
@@ -124,25 +125,25 @@ export function ReviewsEditor({ initial, reviews, channels, roles, enabled, pane
       </div>
 
       {!manageOnly && <div className="space-y-5 xl:sticky xl:top-20 xl:self-start">
-        <Panel title="Einstellungen">
+        <Panel title={t("Einstellungen")}>
           <div className="space-y-4">
-            <FormRow label="Bewertungskanal" hint="Am besten ein Kanal, in dem Mitglieder nicht selbst schreiben dürfen – bewertet wird über die Sterne-Buttons.">
+            <FormRow label={t("Bewertungskanal")} hint={t("Am besten ein Kanal, in dem Mitglieder nicht selbst schreiben dürfen – bewertet wird über die Sterne-Buttons.")}>
               <ChannelSelect value={cfg.channelId} onChange={(v) => set({ channelId: v })} channels={channels} />
             </FormRow>
-            <FormRow label="Überschrift"><Input value={cfg.panelTitle} onChange={(e) => set({ panelTitle: e.target.value })} maxLength={100} /></FormRow>
-            <FormRow label="Text im Panel"><Textarea value={cfg.panelText} onChange={(e) => set({ panelText: e.target.value })} rows={4} maxLength={1000} /></FormRow>
-            <NumberField label="Mindestlänge des Kommentars" value={cfg.minLength} onChange={(v) => set({ minLength: v })} min={0} max={500} suffix="Zeichen" />
-            <ToggleRow label="Bewertung änderbar" hint="Erneut auf die Sterne klicken ändert die eigene Bewertung (eine pro Person)." checked={cfg.allowEdit} onChange={(v) => set({ allowEdit: v })} />
-            <ToggleRow label="Panel immer unten halten" hint="Nach jeder neuen Bewertung rückt das Panel ans Kanalende." checked={cfg.keepPanelAtBottom} onChange={(v) => set({ keepPanelAtBottom: v })} />
-            <FormRow label="Rollen, die nicht bewerten dürfen" hint="z. B. das Team"><RoleMulti value={cfg.blockedRoleIds} onChange={(v) => set({ blockedRoleIds: v })} roles={roles} /></FormRow>
+            <FormRow label={t("Überschrift")}><Input value={cfg.panelTitle} onChange={(e) => set({ panelTitle: e.target.value })} maxLength={100} /></FormRow>
+            <FormRow label={t("Text im Panel")}><Textarea value={cfg.panelText} onChange={(e) => set({ panelText: e.target.value })} rows={4} maxLength={1000} /></FormRow>
+            <NumberField label={t("Mindestlänge des Kommentars")} value={cfg.minLength} onChange={(v) => set({ minLength: v })} min={0} max={500} suffix={t("Zeichen")} />
+            <ToggleRow label={t("Bewertung änderbar")} hint={t("Erneut auf die Sterne klicken ändert die eigene Bewertung (eine pro Person).")} checked={cfg.allowEdit} onChange={(v) => set({ allowEdit: v })} />
+            <ToggleRow label={t("Panel immer unten halten")} hint={t("Nach jeder neuen Bewertung rückt das Panel ans Kanalende.")} checked={cfg.keepPanelAtBottom} onChange={(v) => set({ keepPanelAtBottom: v })} />
+            <FormRow label={t("Rollen, die nicht bewerten dürfen")} hint={t("z. B. das Team")}><RoleMulti value={cfg.blockedRoleIds} onChange={(v) => set({ blockedRoleIds: v })} roles={roles} /></FormRow>
             <SaveBar onSave={save} pending={savePending} dirty={dirty} onPublish={publish} publishing={publishing} hint={publishHint} />
           </div>
         </Panel>
         <Panel title="Panel in Discord">
-          {!enabled && <StatusNote tone="warning">Modul oben rechts aktivieren, damit die Sterne-Buttons funktionieren.</StatusNote>}
-          <p className="my-3 text-sm text-muted-foreground">{panelPosted ? "Das Panel ist gepostet. Durchschnitt und Verteilung aktualisiert der Bot automatisch." : "Noch nicht gepostet."}</p>
-          <Button disabled={pending || dirty} onClick={() => run(() => publishReviewPanel({}))}><Send /> {panelPosted ? "Panel neu posten" : "Panel posten"}</Button>
-          {dirty && <p className="mt-2 text-xs text-muted-foreground">Erst die Einstellungen speichern.</p>}
+          {!enabled && <StatusNote tone="warning">{t("Modul oben rechts aktivieren, damit die Sterne-Buttons funktionieren.")}</StatusNote>}
+          <p className="my-3 text-sm text-muted-foreground">{panelPosted ? t("Das Panel ist gepostet. Durchschnitt und Verteilung aktualisiert der Bot automatisch.") : t("Noch nicht gepostet.")}</p>
+          <Button disabled={pending || dirty} onClick={() => run(() => publishReviewPanel({}))}><Send /> {panelPosted ? t("Panel neu posten") : t("Panel posten")}</Button>
+          {dirty && <p className="mt-2 text-xs text-muted-foreground">{t("Erst die Einstellungen speichern.")}</p>}
         </Panel>
       </div>}
 
@@ -155,14 +156,14 @@ function ReviewDialog({ r, onClose }: { r: R | null; onClose: () => void }) {
   const { run, pending } = useAction();
   return (
     <FormDialog
-      key={r?.id} open={!!r} onOpenChange={(o) => !o && onClose()} title={r ? `Bewertung #${r.number} von ${r.userTag}` : ""} pending={pending}
+      key={r?.id} open={!!r} onOpenChange={(o) => !o && onClose()} title={r ? t("Bewertung #{0} von {1}", r.number, r.userTag) : ""} pending={pending}
       onSubmit={(fd) => run(() => updateReview({ id: r!.id, staffReply: String(fd.get("staffReply") ?? ""), hidden: fd.get("hidden") === "on" }), { onSuccess: onClose })}
     >
       {r && (
         <>
-          <FormRow label="Antwort des Teams (öffentlich unter der Bewertung)"><Textarea name="staffReply" defaultValue={r.staffReply ?? ""} rows={4} maxLength={1000} /></FormRow>
+          <FormRow label={t("Antwort des Teams (öffentlich unter der Bewertung)")}><Textarea name="staffReply" defaultValue={r.staffReply ?? ""} rows={4} maxLength={1000} /></FormRow>
           <label className="flex items-center gap-3 text-sm">
-            <Switch name="hidden" defaultChecked={r.hidden} /> <EyeOff className="size-4 shrink-0" /> Ausblenden – Nachricht in Discord entfernen, zählt nicht im Durchschnitt
+            <Switch name="hidden" defaultChecked={r.hidden} /> <EyeOff className="size-4 shrink-0" /> {t("Ausblenden – Nachricht in Discord entfernen, zählt nicht im Durchschnitt")}
           </label>
         </>
       )}

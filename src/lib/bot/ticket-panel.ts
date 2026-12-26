@@ -4,6 +4,7 @@
  * Webhook-Vorschau (ohne interaktive Elemente). Keine discord.js-Abhängigkeit.
  */
 import { fillTemplate } from "./modules";
+import { t as tt } from "@/lib/i18n";
 import { scheduleLines, supportStatus, type SupportHoursSettings } from "../support-hours";
 
 export const IS_COMPONENTS_V2 = 1 << 15;
@@ -27,7 +28,7 @@ export const BANNER_FILE = "banner.png";
 export function loadIndicator(open: number, max: number) {
   const pct = max > 0 ? Math.round((open / max) * 100) : 0;
   const icon = pct >= 100 ? "🔴" : pct >= 80 ? "🟠" : pct >= 50 ? "🟡" : "🟢";
-  const label = pct >= 100 ? "Voll" : pct >= 80 ? "Stark ausgelastet" : pct >= 50 ? "Ausgelastet" : "Verfügbar";
+  const label = pct >= 100 ? tt("Voll") : pct >= 80 ? tt("Stark ausgelastet") : pct >= 50 ? tt("Ausgelastet") : tt("Verfügbar");
   const filled = Math.min(10, Math.round(pct / 10));
   const bar = "▰".repeat(filled) + "▱".repeat(10 - filled);
   return { pct, icon, label, bar };
@@ -57,7 +58,7 @@ export function buildTicketPanel(
   const rules = s.panelRules.split("\n").map((l) => l.trim()).filter(Boolean);
   const rulesText = rules.length || s.panelSignature.trim()
     ? [
-        rules.length ? `**⚠️ Bitte beachte:**\n${rules.slice(0, 8).map((r) => `> ${clip(r, 150)}`).join("\n")}` : "",
+        rules.length ? tt("**⚠️ Bitte beachte:**\n{0}", rules.slice(0, 8).map((r) => `> ${clip(r, 150)}`).join("\n")) : "",
         s.panelSignature.trim() ? clip(fillTemplate(s.panelSignature.trim(), vars), 200) : "",
       ].filter(Boolean).join("\n\n")
     : "";
@@ -65,10 +66,10 @@ export function buildTicketPanel(
   const hoursText = sup
     ? clip([
         "### 🕒 Supportzeiten",
-        sup.open ? "🟢 **Jetzt erreichbar**" : `🔴 **Gerade nicht erreichbar**${sup.next ? ` · wieder ${sup.next}` : ""}`,
+        sup.open ? tt("🟢 **Jetzt erreichbar**") : tt("🔴 **Gerade nicht erreichbar**{0}", sup.next ? tt(" · wieder {0}", sup.next) : ""),
         ...scheduleLines(sup.days).map((l) => `> ${l}`),
-        !sup.open && sup.mode === "block" ? "-# Außerhalb der Supportzeiten können keine neuen Tickets eröffnet werden." : "",
-        "-# Zeiten in deutscher Zeit (Europe/Berlin)",
+        !sup.open && sup.mode === "block" ? tt("-# Außerhalb der Supportzeiten können keine neuen Tickets eröffnet werden.") : "",
+        tt("-# Zeiten in deutscher Zeit (Europe/Berlin)"),
       ].filter(Boolean).join("\n"), 700)
     : "";
   const withCapacity = categories.filter((c) => c.maxOpen > 0);
@@ -79,12 +80,12 @@ export function buildTicketPanel(
         "",
         ...withCapacity.map((c) => {
           const l = loadIndicator(c.open, c.maxOpen);
-          return `${l.icon} **${clip(c.label.toUpperCase(), 40)}** · ${l.label} \`${c.open}/${c.maxOpen}\` ${l.bar} ${l.pct} %${c.blockWhenFull && l.pct >= 100 ? " · _keine neuen Tickets_" : ""}`;
+          return `${l.icon} **${clip(c.label.toUpperCase(), 40)}** · ${l.label} \`${c.open}/${c.maxOpen}\` ${l.bar} ${l.pct} %${c.blockWhenFull && l.pct >= 100 ? tt(" · _keine neuen Tickets_") : ""}`;
         }),
       ].join("\n"), 1200)
     : "";
-  const footer = opts.updatedAt ? `-# Zuletzt aktualisiert <t:${Math.floor(opts.updatedAt.getTime() / 1000)}:R>` : "";
-  const hint = opts.interactive ? "" : "-# ▾ Im echten Panel wählen User hier über ein Auswahlmenü ihre Kategorie.";
+  const footer = opts.updatedAt ? tt("-# Zuletzt aktualisiert <t:{0}:R>", Math.floor(opts.updatedAt.getTime() / 1000)) : "";
+  const hint = opts.interactive ? "" : tt("-# ▾ Im echten Panel wählen User hier über ein Auswahlmenü ihre Kategorie.");
   const used = [header.content, rulesText, hoursText, loadText, footer, hint].reduce((n, t) => n + t.length, 0);
   const budget = Math.max(400, TEXT_LIMIT - used);
 
@@ -109,13 +110,13 @@ export function buildTicketPanel(
       components: [{
         type: T.StringSelect,
         custom_id: "ticket:open",
-        placeholder: "🎫 Wähle eine Kategorie, um ein Ticket zu eröffnen …",
+        placeholder: tt("🎫 Wähle eine Kategorie, um ein Ticket zu eröffnen …"),
         options: categories.slice(0, 25).map((c) => {
           const l = c.maxOpen > 0 ? loadIndicator(c.open, c.maxOpen) : null;
           return {
             label: clip(c.label, 100),
             value: c.id,
-            description: clip(l ? `${l.label} (${c.open}/${c.maxOpen})${c.description ? ` · ${c.description}` : ""}` : c.description || "Ticket eröffnen", 100),
+            description: clip(l ? `${l.label} (${c.open}/${c.maxOpen})${c.description ? ` · ${c.description}` : ""}` : c.description || tt("Ticket eröffnen"), 100),
             ...(c.emoji ? { emoji: parseEmoji(c.emoji) } : {}),
           };
         }),

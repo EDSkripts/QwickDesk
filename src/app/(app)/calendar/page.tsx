@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { t as tt } from "@/lib/i18n";
 import { addDays, endOfMonth, endOfWeek, startOfDay, startOfMonth, startOfWeek } from "date-fns";
 import { hasPerm, requirePermission } from "@/lib/auth/dal";
 import { db } from "@/lib/server/db";
@@ -7,7 +8,7 @@ import { displayName } from "@/lib/format";
 import { sp, type PageArgs } from "@/lib/types";
 import { CalendarView, type CalEvent, type CalFilter, type ViewMode } from "./calendar-client";
 
-export const metadata: Metadata = { title: "Kalender" };
+export const metadata: Metadata = { get title() { return tt("Kalender"); } };
 
 export default async function CalendarPage({ searchParams }: PageArgs) {
   const user = await requirePermission("calendar.view");
@@ -80,7 +81,7 @@ export default async function CalendarPage({ searchParams }: PageArgs) {
   }));
   for (const a of cal === "mine" ? [] : absences) {
     events.push({
-      key: `absence:${a.id}`, id: a.id, title: `${displayName(a.user)} – ${a.type === "SICK" ? "Krank" : a.type === "VACATION" ? "Urlaub" : "Abwesend"}`,
+      key: `absence:${a.id}`, id: a.id, title: `${displayName(a.user)} – ${a.type === "SICK" ? tt("Krank") : a.type === "VACATION" ? tt("Urlaub") : tt("Abwesend")}`,
       description: null, location: null, start: startOfDay(a.startDate).toISOString(), end: addDays(startOfDay(a.endDate), 1).toISOString(),
       seriesStart: a.startDate.toISOString(), seriesEnd: a.endDate.toISOString(), allDay: true, category: "OTHER", visibility: "TEAM", status: "CONFIRMED",
       recurrence: "NONE", recurrenceInterval: 1, recurrenceUntil: null, reminderMinutes: null, notifyDiscord: false, creator: null, participants: [],

@@ -1,4 +1,5 @@
 import "server-only";
+import { t } from "@/lib/i18n";
 import { mainDb } from "@/lib/server/db";
 import { ActionError } from "@/lib/auth/action";
 import { isLockedModuleKey, lockedModulesFor, parseGuildFeatures, type GuildFeatureKey, type GuildFeatures, type LockedModuleKey } from "@/lib/platform-features";
@@ -59,5 +60,5 @@ export async function lockedModules(guildId: string | null | undefined): Promise
 /** Für Server-Aktionen: bricht ab, wenn das Modul auf diesem Server noch nicht freigeschaltet ist. */
 export async function assertModuleUnlocked(guildId: string | null | undefined, key: string) {
   if (!isLockedModuleKey(key)) return;
-  if ((await lockedModules(guildId)).includes(key)) throw new ActionError("Dieses Modul ist noch in Arbeit und für deinen Server noch nicht freigeschaltet.");
+  if ((await lockedModules(guildId)).includes(key)) throw new ActionError(t("Dieses Modul ist noch in Arbeit und für deinen Server noch nicht freigeschaltet."));
 }

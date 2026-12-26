@@ -1,4 +1,5 @@
 import { hash, verify } from "@node-rs/argon2";
+import { t } from "@/lib/i18n";
 
 // Argon2id mit OWASP-Empfehlung (m=19 MiB, t=2, p=1)
 const OPTS = { memoryCost: 19456, timeCost: 2, parallelism: 1, outputLen: 32 } as const;
@@ -23,8 +24,8 @@ export async function burnPasswordCheck(password: string) {
 }
 
 export function passwordPolicyError(pw: string): string | null {
-  if (pw.length < 10) return "Das Passwort muss mindestens 10 Zeichen lang sein.";
-  if (pw.length > 200) return "Das Passwort ist zu lang.";
-  if (!/[a-zA-Z]/.test(pw) || !/\d/.test(pw)) return "Das Passwort muss Buchstaben und Zahlen enthalten.";
+  if (pw.length < 10) return t("Das Passwort muss mindestens 10 Zeichen lang sein.");
+  if (pw.length > 200) return t("Das Passwort ist zu lang.");
+  if (!/[a-zA-Z]/.test(pw) || !/\d/.test(pw)) return t("Das Passwort muss Buchstaben und Zahlen enthalten.");
   return null;
 }

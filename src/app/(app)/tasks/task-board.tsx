@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo, useRef, useState } from "react";
+import { t as tt } from "@/lib/i18n";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import {
   DndContext, DragOverlay, KeyboardSensor, PointerSensor, closestCorners, useDroppable, useSensor, useSensors,
@@ -33,7 +34,7 @@ type Status = "OPEN" | "IN_PROGRESS" | "WAITING" | "DONE" | "CANCELLED";
 const COLUMNS: Status[] = ["OPEN", "IN_PROGRESS", "WAITING", "DONE", "CANCELLED"];
 export type BoardColumn = { id: string; title: string; status: Status };
 /** Art einer Spalte (bestimmt, ob Aufgaben darin als erledigt gelten) */
-const KIND_LABEL: Record<Status, string> = { OPEN: "Offen", IN_PROGRESS: "In Arbeit", WAITING: "Wartend", DONE: "Erledigt", CANCELLED: "Abgebrochen" };
+const KIND_LABEL: Record<Status, string> = { get OPEN() { return tt("Offen"); }, get IN_PROGRESS() { return tt("In Arbeit"); }, get WAITING() { return tt("Wartend"); }, get DONE() { return tt("Erledigt"); }, get CANCELLED() { return tt("Abgebrochen"); } };
 const COL_ACCENT: Record<Status, string> = { OPEN: "bg-brand", IN_PROGRESS: "bg-warning", WAITING: "bg-violet-400", DONE: "bg-success", CANCELLED: "bg-slate-500" };
 
 export type BoardTask = {
@@ -109,7 +110,7 @@ export function TaskBoard({ columns, canManageColumns, projects, projectId, gene
     }
     const i = list.indexOf(id);
     const task = byId.get(id);
-    if (!task?.canEdit) { toast.error("Du kannst diese Aufgabe nicht verschieben."); setCols(build()); return; }
+    if (!task?.canEdit) { toast.error(tt("Du kannst diese Aufgabe nicht verschieben.")); setCols(build()); return; }
     if (col === startCol.current && i === tasks.filter((t) => t.columnId === col).map((t) => t.id).indexOf(id)) return;
     run(() => moveTask({ id, columnId: col, beforeId: list[i - 1] ?? null, afterId: list[i + 1] ?? null }), { onSuccess: () => {} });
   };
@@ -132,34 +133,34 @@ export function TaskBoard({ columns, canManageColumns, projects, projectId, gene
     <>
       <div className="mb-6 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <p className="nx-kicker mb-1.5">Organisation</p>
-          <h1 className="text-2xl font-semibold tracking-[-0.03em] sm:text-[28px]">Aufgaben</h1>
-          <p className="mt-1.5 text-sm text-muted-foreground">Ziehe Karten zwischen den Spalten, um den Status zu ändern.</p>
+          <p className="nx-kicker mb-1.5">{tt("Organisation")}</p>
+          <h1 className="text-2xl font-semibold tracking-[-0.03em] sm:text-[28px]">{tt("Aufgaben")}</h1>
+          <p className="mt-1.5 text-sm text-muted-foreground">{tt("Ziehe Karten zwischen den Spalten, um den Status zu ändern.")}</p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <div className="inline-flex rounded-full border bg-card p-0.5">
-            {[["all", "Alle"], ["mine", "Mir zugewiesen"], ["created", "Von mir erstellt"]].map(([k, l]) => (
+            {[["all", tt("Alle")], ["mine", tt("Mir zugewiesen")], ["created", tt("Von mir erstellt")]].map(([k, l]) => (
               <button key={k} onClick={() => setScope(k)} className={cn("rounded-full px-3.5 py-1.5 text-sm text-muted-foreground transition-colors hover:text-foreground", scope === k && "bg-white/[0.08] text-foreground")}>{l}</button>
             ))}
           </div>
-          {canCreate && <Button className="rounded-full" onClick={() => setCreating(colIds[0] ?? null)}><Plus /> Aufgabe</Button>}
+          {canCreate && <Button className="rounded-full" onClick={() => setCreating(colIds[0] ?? null)}><Plus /> {tt("Aufgabe")}</Button>}
         </div>
       </div>
 
-      <div className="mb-5 flex items-center gap-1.5 overflow-x-auto pb-1 nx-scroll" role="tablist" aria-label="Projekte">
-        <ProjectTab active={!project} onClick={() => setProject(null)} label="Allgemein" count={generalOpen} hint="Aufgaben für das ganze Team" />
+      <div className="mb-5 flex items-center gap-1.5 overflow-x-auto pb-1 nx-scroll" role="tablist" aria-label={tt("Projekte")}>
+        <ProjectTab active={!project} onClick={() => setProject(null)} label={tt("Allgemein")} count={generalOpen} hint={tt("Aufgaben für das ganze Team")} />
         {projects.map((p) => (
           <ProjectTab key={p.id} active={project?.id === p.id} onClick={() => setProject(p.id)} label={p.name} count={p.openCount} color={p.color}
             icon={p.visibility === "PRIVATE" ? <Lock className="size-3" /> : p.visibility === "SHARED" ? <Users className="size-3" /> : null}
-            hint={p.visibility === "PRIVATE" ? "Privat – nur für dich" : p.visibility === "SHARED" ? `Geteilt mit ${p.memberIds.length} Person(en)${p.ownerName ? ` · von ${p.ownerName}` : ""}` : "Ganzes Team"} />
+            hint={p.visibility === "PRIVATE" ? tt("Privat – nur für dich") : p.visibility === "SHARED" ? tt("Geteilt mit {0} Person(en){1}", p.memberIds.length, p.ownerName ? tt(" · von {0}", p.ownerName) : "") : tt("Ganzes Team")} />
         ))}
         {canCreate && (
           <button type="button" onClick={() => setProjectDialog("new")} className="mv-chip inline-flex shrink-0 items-center gap-1.5 rounded-full px-3 py-1.5 text-sm text-muted-foreground hover:text-foreground">
-            <Plus className="size-3.5" /> Projekt
+            <Plus className="size-3.5" /> {tt("Projekt")}
           </button>
         )}
         {project?.canManage && (
-          <button type="button" onClick={() => setProjectDialog(project)} aria-label="Projekt bearbeiten" title="Projekt bearbeiten" className="ml-1 shrink-0 rounded-full p-2 text-muted-foreground hover:bg-white/5 hover:text-foreground">
+          <button type="button" onClick={() => setProjectDialog(project)} aria-label={tt("Projekt bearbeiten")} title={tt("Projekt bearbeiten")} className="ml-1 shrink-0 rounded-full p-2 text-muted-foreground hover:bg-white/5 hover:text-foreground">
             <Pencil className="size-3.5" />
           </button>
         )}
@@ -178,7 +179,7 @@ export function TaskBoard({ columns, canManageColumns, projects, projectId, gene
           ))}
           {canManageColumns && (
             <button type="button" onClick={() => setColumnDialog("new")} className="flex w-[220px] shrink-0 snap-start items-center justify-center gap-2 rounded-2xl border border-dashed text-sm text-muted-foreground transition-colors hover:border-white/25 hover:text-foreground">
-              <Plus className="size-4" /> Spalte hinzufügen
+              <Plus className="size-4" /> {tt("Spalte hinzufügen")}
             </button>
           )}
         </div>
@@ -214,17 +215,17 @@ function Column({ column, ids, byId, onOpen, onAdd, manage }: { column: BoardCol
     <div className="flex w-[290px] shrink-0 snap-start flex-col rounded-2xl border bg-surface/60">
       <div className="flex items-center gap-2 px-3.5 py-3">
         <span className={cn("size-2 rounded-full", COL_ACCENT[status])} />
-        <span className="min-w-0 truncate text-sm font-medium" title={`${column.title} · Art: ${KIND_LABEL[status]}`}>{column.title}</span>
+        <span className="min-w-0 truncate text-sm font-medium" title={tt("{0} · Art: {1}", column.title, KIND_LABEL[status])}>{column.title}</span>
         <span className="nx-num text-xs text-muted-foreground">{ids.length}</span>
         <span className="ml-auto flex items-center">
-          {onAdd && <button onClick={onAdd} className="rounded-md p-1 text-muted-foreground hover:bg-white/5 hover:text-foreground" aria-label={`Aufgabe in „${column.title}“ hinzufügen`}><Plus className="size-4" /></button>}
+          {onAdd && <button onClick={onAdd} className="rounded-md p-1 text-muted-foreground hover:bg-white/5 hover:text-foreground" aria-label={tt("Aufgabe in „{0}“ hinzufügen", column.title)}><Plus className="size-4" /></button>}
           {manage && <ColumnMenu column={column} manage={manage} count={ids.length} />}
         </span>
       </div>
       <SortableContext id={column.id} items={ids} strategy={verticalListSortingStrategy}>
         <div ref={setNodeRef} className={cn("flex min-h-[140px] flex-1 flex-col gap-2 rounded-b-2xl px-2 pb-2 transition-colors", isOver && "bg-brand/5")}>
           {ids.map((id) => byId.get(id) && <SortableCard key={id} task={byId.get(id)!} onOpen={() => onOpen(id)} />)}
-          {ids.length === 0 && <div className="grid flex-1 place-items-center rounded-xl border border-dashed text-xs text-muted-foreground/60">Hierher ziehen</div>}
+          {ids.length === 0 && <div className="grid flex-1 place-items-center rounded-xl border border-dashed text-xs text-muted-foreground/60">{tt("Hierher ziehen")}</div>}
         </div>
       </SortableContext>
     </div>
@@ -289,16 +290,16 @@ function TaskSheet({ task, newColumn, columns, users, categories, selfId, projec
     const res = await fetch("/api/uploads", { method: "POST", body: fd });
     setUploading(false);
     const data = await res.json().catch(() => ({}));
-    if (!res.ok) toast.error(data.error ?? "Upload fehlgeschlagen");
-    else { toast.success("Datei hochgeladen"); router.refresh(); }
+    if (!res.ok) toast.error(data.error ?? tt("Upload fehlgeschlagen"));
+    else { toast.success(tt("Datei hochgeladen")); router.refresh(); }
   };
 
   return (
     <Sheet open={open} onOpenChange={(o) => !o && onClose()}>
       <SheetContent className="w-full gap-0 overflow-y-auto p-0 sm:max-w-xl">
         <SheetHeader className="border-b p-5">
-          <SheetTitle>{task ? "Aufgabe" : "Neue Aufgabe"}</SheetTitle>
-          {task && <SheetDescription>Erstellt {fmtRelative(task.createdAt)}{task.creator ? ` von ${task.creator.name}` : ""}</SheetDescription>}
+          <SheetTitle>{task ? tt("Aufgabe") : tt("Neue Aufgabe")}</SheetTitle>
+          {task && <SheetDescription>{tt("Erstellt")} {fmtRelative(task.createdAt)}{task.creator ? tt(" von {0}", task.creator.name) : ""}</SheetDescription>}
         </SheetHeader>
         {open && (
           <form
@@ -319,37 +320,37 @@ function TaskSheet({ task, newColumn, columns, users, categories, selfId, projec
             }}
           >
             <fieldset disabled={!editable} className="space-y-4">
-              <FormRow label="Titel *"><Input name="title" required defaultValue={task?.title} /></FormRow>
-              <FormRow label="Beschreibung"><Textarea name="description" rows={4} defaultValue={task?.description ?? ""} /></FormRow>
-              <FormRow label="Projekt" hint="Verschiebt die Aufgabe in einen anderen Reiter.">
+              <FormRow label={tt("Titel *")}><Input name="title" required defaultValue={task?.title} /></FormRow>
+              <FormRow label={tt("Beschreibung")}><Textarea name="description" rows={4} defaultValue={task?.description ?? ""} /></FormRow>
+              <FormRow label={tt("Projekt")} hint={tt("Verschiebt die Aufgabe in einen anderen Reiter.")}>
                 <NativeSelect name="projectId" defaultValue={projectId ?? ""}>
-                  <option value="">Allgemein (ganzes Team)</option>
+                  <option value="">{tt("Allgemein (ganzes Team)")}</option>
                   {projects.map((p) => <option key={p.id} value={p.id}>{p.visibility === "PRIVATE" ? "🔒 " : p.visibility === "SHARED" ? "👥 " : ""}{p.name}</option>)}
                 </NativeSelect>
               </FormRow>
               <div className="grid gap-4 sm:grid-cols-2">
-                <FormRow label="Spalte">
+                <FormRow label={tt("Spalte")}>
                   <NativeSelect name="columnId" defaultValue={task?.columnId ?? newColumn ?? columns[0]?.id}>
                     {columns.map((c) => <option key={c.id} value={c.id}>{c.title}</option>)}
                   </NativeSelect>
                 </FormRow>
-                <FormRow label="Priorität">
+                <FormRow label={tt("Priorität")}>
                   <NativeSelect name="priority" defaultValue={task?.priority ?? "NORMAL"}>
                     {Object.entries(LABELS.priority).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
                   </NativeSelect>
                 </FormRow>
-                <FormRow label="Verantwortlich">
+                <FormRow label={tt("Verantwortlich")}>
                   <NativeSelect name="assigneeId" defaultValue={task?.assignee?.id ?? (task ? "" : selfId)}>
-                    <option value="">Niemand</option>
+                    <option value="">{tt("Niemand")}</option>
                     {users.map((u) => <option key={u.id} value={u.id}>{u.name}</option>)}
                   </NativeSelect>
                 </FormRow>
                 <FormRow label="Deadline"><Input type="date" name="dueAt" defaultValue={task?.dueAt?.slice(0, 10) ?? ""} /></FormRow>
-                <FormRow label="Kategorie">
+                <FormRow label={tt("Kategorie")}>
                   <Input name="category" list="task-categories" defaultValue={task?.category ?? ""} placeholder="z. B. Discord, Website" />
                   <datalist id="task-categories">{categories.map((c) => <option key={c} value={c} />)}</datalist>
                 </FormRow>
-                <FormRow label="Fortschritt">
+                <FormRow label={tt("Fortschritt")}>
                   <div className="flex items-center gap-3">
                     <input type="range" name="progress" min={0} max={100} step={5} defaultValue={task?.progress ?? 0} className="flex-1 accent-white"
                       onChange={(e) => { const out = e.currentTarget.nextElementSibling; if (out) out.textContent = `${e.currentTarget.value}%`; }} />
@@ -359,10 +360,10 @@ function TaskSheet({ task, newColumn, columns, users, categories, selfId, projec
               </div>
             </fieldset>
             <div className="flex items-center gap-2">
-              {editable && <Button type="submit" disabled={pending} className="rounded-full">{pending && <Loader2 className="animate-spin" />}{task ? "Speichern" : "Erstellen"}</Button>}
+              {editable && <Button type="submit" disabled={pending} className="rounded-full">{pending && <Loader2 className="animate-spin" />}{task ? tt("Speichern") : tt("Erstellen")}</Button>}
               {task?.canDelete && (
-                <ConfirmDialogTrigger title="Aufgabe löschen?" description="Kommentare und Anhänge werden ebenfalls gelöscht." confirmLabel="Löschen" onConfirm={() => run(() => deleteTask({ id: task.id }), { onSuccess: onClose })}>
-                  <Button type="button" variant="ghost" className="ml-auto text-destructive"><Trash2 /> Löschen</Button>
+                <ConfirmDialogTrigger title={tt("Aufgabe löschen?")} description={tt("Kommentare und Anhänge werden ebenfalls gelöscht.")} confirmLabel={tt("Löschen")} onConfirm={() => run(() => deleteTask({ id: task.id }), { onSuccess: onClose })}>
+                  <Button type="button" variant="ghost" className="ml-auto text-destructive"><Trash2 /> {tt("Löschen")}</Button>
                 </ConfirmDialogTrigger>
               )}
             </div>
@@ -373,36 +374,36 @@ function TaskSheet({ task, newColumn, columns, users, categories, selfId, projec
           <>
             <div className="border-t p-5">
               <div className="mb-3 flex items-center justify-between">
-                <h3 className="text-sm font-medium">Anhänge</h3>
+                <h3 className="text-sm font-medium">{tt("Anhänge")}</h3>
                 {task.canEdit && (
                   <label className="inline-flex cursor-pointer items-center gap-1.5 text-xs text-muted-foreground hover:text-foreground">
-                    {uploading ? <Loader2 className="size-3.5 animate-spin" /> : <Upload className="size-3.5" />} Hochladen
+                    {uploading ? <Loader2 className="size-3.5 animate-spin" /> : <Upload className="size-3.5" />} {tt("Hochladen")}
                     <input type="file" className="hidden" onChange={(e) => { const f = e.target.files?.[0]; if (f) upload(f); e.target.value = ""; }} />
                   </label>
                 )}
               </div>
-              {task.attachments.length === 0 ? <p className="text-xs text-muted-foreground">Keine Anhänge</p> : (
+              {task.attachments.length === 0 ? <p className="text-xs text-muted-foreground">{tt("Keine Anhänge")}</p> : (
                 <ul className="space-y-1.5">
                   {task.attachments.map((a) => (
                     <li key={a.id} className="flex items-center gap-2 rounded-lg border px-3 py-2 text-sm">
                       <Paperclip className="size-3.5 text-muted-foreground" />
                       <a href={`/api/files/${a.id}`} target="_blank" rel="noreferrer" className="flex-1 truncate hover:text-brand">{a.filename}</a>
                       <span className="text-xs text-muted-foreground">{Math.ceil(a.size / 1024)} KB</span>
-                      {a.canDelete && <button onClick={() => run(() => deleteTaskAttachment({ id: a.id }))} className="text-muted-foreground hover:text-destructive" aria-label="Entfernen"><Trash2 className="size-3.5" /></button>}
+                      {a.canDelete && <button onClick={() => run(() => deleteTaskAttachment({ id: a.id }))} className="text-muted-foreground hover:text-destructive" aria-label={tt("Entfernen")}><Trash2 className="size-3.5" /></button>}
                     </li>
                   ))}
                 </ul>
               )}
             </div>
             <div className="border-t p-5">
-              <h3 className="mb-3 text-sm font-medium">Kommentare ({task.comments.length})</h3>
+              <h3 className="mb-3 text-sm font-medium">{tt("Kommentare (")}{task.comments.length})</h3>
               <ul className="mb-4 space-y-3">
                 {task.comments.map((c) => (
                   <li key={c.id} className="flex gap-3">
                     <UserAvatar userId={c.author?.id} name={c.author?.name ?? "?"} hasAvatar={c.author?.hasAvatar} className="size-7 text-[10px]" />
                     <div className="min-w-0 flex-1">
-                      <div className="flex items-center gap-2 text-xs"><span className="font-medium">{c.author?.name ?? "Gelöscht"}</span><span className="text-muted-foreground">{fmtRelative(c.createdAt)}</span>
-                        {c.canDelete && <button onClick={() => run(() => deleteTaskComment({ id: c.id }))} className="ml-auto text-muted-foreground/60 hover:text-destructive" aria-label="Löschen"><Trash2 className="size-3" /></button>}
+                      <div className="flex items-center gap-2 text-xs"><span className="font-medium">{c.author?.name ?? tt("Gelöscht")}</span><span className="text-muted-foreground">{fmtRelative(c.createdAt)}</span>
+                        {c.canDelete && <button onClick={() => run(() => deleteTaskComment({ id: c.id }))} className="ml-auto text-muted-foreground/60 hover:text-destructive" aria-label={tt("Löschen")}><Trash2 className="size-3" /></button>}
                       </div>
                       <p className="mt-0.5 whitespace-pre-wrap text-sm">{c.content}</p>
                     </div>
@@ -413,8 +414,8 @@ function TaskSheet({ task, newColumn, columns, users, categories, selfId, projec
                 className="flex gap-2"
                 onSubmit={(e) => { e.preventDefault(); if (comment.trim()) run(() => addTaskComment({ taskId: task.id, content: comment }), { onSuccess: () => setComment("") }); }}
               >
-                <Input value={comment} onChange={(e) => setComment(e.target.value)} placeholder="Kommentar schreiben …" />
-                <Button type="submit" size="icon" disabled={pending || !comment.trim()} aria-label="Senden"><Send /></Button>
+                <Input value={comment} onChange={(e) => setComment(e.target.value)} placeholder={tt("Kommentar schreiben …")} />
+                <Button type="submit" size="icon" disabled={pending || !comment.trim()} aria-label={tt("Senden")}><Send /></Button>
               </form>
             </div>
             <div className="border-t p-5 text-xs text-muted-foreground">
@@ -445,20 +446,20 @@ function ColumnMenu({ column, manage, count }: { column: BoardColumn; manage: Co
   return (
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger asChild>
-        <button type="button" className="rounded-md p-1 text-muted-foreground hover:bg-white/5 hover:text-foreground" aria-label={`Spalte „${column.title}“ bearbeiten`}><MoreHorizontal className="size-4" /></button>
+        <button type="button" className="rounded-md p-1 text-muted-foreground hover:bg-white/5 hover:text-foreground" aria-label={tt("Spalte „{0}“ bearbeiten", column.title)}><MoreHorizontal className="size-4" /></button>
       </PopoverTrigger>
       <PopoverContent align="end" className="w-56 border-white/10 bg-[#0c0c0e] p-1.5 shadow-2xl">
-        <button type="button" className={item} onClick={() => { setOpen(false); manage.edit(); }}><Pencil className="size-3.5" /> Umbenennen / Art ändern</button>
-        <button type="button" className={item} disabled={!manage.left} onClick={() => { setOpen(false); manage.left?.(); }}><ChevronLeft className="size-3.5" /> Nach links</button>
-        <button type="button" className={item} disabled={!manage.right} onClick={() => { setOpen(false); manage.right?.(); }}><ChevronRight className="size-3.5" /> Nach rechts</button>
+        <button type="button" className={item} onClick={() => { setOpen(false); manage.edit(); }}><Pencil className="size-3.5" /> {tt("Umbenennen / Art ändern")}</button>
+        <button type="button" className={item} disabled={!manage.left} onClick={() => { setOpen(false); manage.left?.(); }}><ChevronLeft className="size-3.5" /> {tt("Nach links")}</button>
+        <button type="button" className={item} disabled={!manage.right} onClick={() => { setOpen(false); manage.right?.(); }}><ChevronRight className="size-3.5" /> {tt("Nach rechts")}</button>
         {manage.remove && (
           <ConfirmDialogTrigger
-            title={`Spalte „${column.title}“ löschen?`}
-            description={count ? `Die ${count} Aufgabe(n) darin werden in eine andere Spalte verschoben, nicht gelöscht.` : "Die Spalte ist leer."}
-            confirmLabel="Spalte löschen"
+            title={tt("Spalte „{0}“ löschen?", column.title)}
+            description={count ? tt("Die {0} Aufgabe(n) darin werden in eine andere Spalte verschoben, nicht gelöscht.", count) : tt("Die Spalte ist leer.")}
+            confirmLabel={tt("Spalte löschen")}
             onConfirm={() => { setOpen(false); manage.remove?.(); }}
           >
-            <button type="button" className={cn(item, "text-destructive")}><Trash2 className="size-3.5" /> Spalte löschen</button>
+            <button type="button" className={cn(item, "text-destructive")}><Trash2 className="size-3.5" /> {tt("Spalte löschen")}</button>
           </ConfirmDialogTrigger>
         )}
       </PopoverContent>
@@ -472,8 +473,8 @@ function ColumnDialog({ column, projectId, onClose }: { column: BoardColumn | nu
     <Sheet open onOpenChange={(o) => !o && onClose()}>
       <SheetContent className="w-full sm:max-w-md">
         <SheetHeader>
-          <SheetTitle>{column ? "Spalte bearbeiten" : "Neue Spalte"}</SheetTitle>
-          <SheetDescription>Die Art bestimmt, wie Aufgaben in dieser Spalte zählen – z. B. „Erledigt“ für abgeschlossene Aufgaben.</SheetDescription>
+          <SheetTitle>{column ? tt("Spalte bearbeiten") : tt("Neue Spalte")}</SheetTitle>
+          <SheetDescription>{tt("Die Art bestimmt, wie Aufgaben in dieser Spalte zählen – z. B. „Erledigt“ für abgeschlossene Aufgaben.")}</SheetDescription>
         </SheetHeader>
         <form
           className="space-y-4 p-5"
@@ -483,15 +484,15 @@ function ColumnDialog({ column, projectId, onClose }: { column: BoardColumn | nu
             run(() => saveColumn({ id: column?.id, projectId, title: String(fd.get("title") ?? ""), status: fd.get("status") as Status }), { onSuccess: onClose });
           }}
         >
-          <FormRow label="Überschrift *"><Input name="title" required maxLength={40} defaultValue={column?.title ?? ""} placeholder="z. B. Review, Testphase, Backlog" autoFocus /></FormRow>
-          <FormRow label="Art der Spalte">
+          <FormRow label={tt("Überschrift *")}><Input name="title" required maxLength={40} defaultValue={column?.title ?? ""} placeholder="z. B. Review, Testphase, Backlog" autoFocus /></FormRow>
+          <FormRow label={tt("Art der Spalte")}>
             <NativeSelect name="status" defaultValue={column?.status ?? "OPEN"}>
               {COLUMNS.map((c) => <option key={c} value={c}>{KIND_LABEL[c]}</option>)}
             </NativeSelect>
           </FormRow>
           <div className="flex justify-end gap-2">
-            <Button type="button" variant="ghost" onClick={onClose}>Abbrechen</Button>
-            <Button type="submit" disabled={pending}>{pending && <Loader2 className="animate-spin" />}{column ? "Speichern" : "Spalte anlegen"}</Button>
+            <Button type="button" variant="ghost" onClick={onClose}>{tt("Abbrechen")}</Button>
+            <Button type="submit" disabled={pending}>{pending && <Loader2 className="animate-spin" />}{column ? tt("Speichern") : tt("Spalte anlegen")}</Button>
           </div>
         </form>
       </SheetContent>

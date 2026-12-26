@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { t } from "@/lib/i18n";
 
 /**
  * Prüfregeln für die öffentliche Bewerbung (/bewerben).
@@ -40,7 +41,7 @@ export function parseApplicationNo(input: string): number | null {
 export const statusLookupSchema = z.object({
   number: z.string().trim().max(20).transform((s, ctx) => {
     const n = parseApplicationNo(s);
-    if (n === null) ctx.addIssue({ code: "custom", message: "Bitte gib deine Bewerbungsnummer ein, z. B. B-0001." });
+    if (n === null) ctx.addIssue({ code: "custom", message: t("Bitte gib deine Bewerbungsnummer ein, z. B. B-0001.") });
     return n ?? 0;
   }),
   /** Discord-ID oder Discord-Benutzername */
@@ -49,12 +50,12 @@ export const statusLookupSchema = z.object({
 
 /** Schritte, die der Bewerber sieht – interne Details (Notizen, Bewertungen, Begründungen) bleiben verborgen. */
 export const PUBLIC_STATUS = {
-  NEW: { label: "Eingegangen", text: "Deine Bewerbung ist angekommen und wartet darauf, vom Team angesehen zu werden.", step: 0, tone: "neutral" },
-  IN_REVIEW: { label: "In Prüfung", text: "Das Team sieht sich deine Bewerbung gerade an.", step: 1, tone: "neutral" },
-  INTERVIEW: { label: "Gespräch geplant", text: "Wir möchten dich kennenlernen – das Team meldet sich wegen eines Gesprächs über Discord bei dir.", step: 2, tone: "neutral" },
-  ON_HOLD: { label: "Zurückgestellt", text: "Deine Bewerbung ist vorgemerkt. Wir kommen darauf zurück, sobald es passt.", step: 1, tone: "warning" },
-  ACCEPTED: { label: "Angenommen", text: "Glückwunsch – willkommen im Team! Das Team meldet sich mit den nächsten Schritten über Discord.", step: 3, tone: "success" },
-  REJECTED: { label: "Abgelehnt", text: "Leider hat es diesmal nicht geklappt. Danke für dein Interesse – du kannst dich später gern erneut bewerben.", step: 3, tone: "danger" },
+  NEW: { get label() { return t("Eingegangen"); }, get text() { return t("Deine Bewerbung ist angekommen und wartet darauf, vom Team angesehen zu werden."); }, step: 0, tone: "neutral" },
+  IN_REVIEW: { get label() { return t("In Prüfung"); }, get text() { return t("Das Team sieht sich deine Bewerbung gerade an."); }, step: 1, tone: "neutral" },
+  INTERVIEW: { get label() { return t("Gespräch geplant"); }, get text() { return t("Wir möchten dich kennenlernen – das Team meldet sich wegen eines Gesprächs über Discord bei dir."); }, step: 2, tone: "neutral" },
+  ON_HOLD: { get label() { return t("Zurückgestellt"); }, get text() { return t("Deine Bewerbung ist vorgemerkt. Wir kommen darauf zurück, sobald es passt."); }, step: 1, tone: "warning" },
+  ACCEPTED: { get label() { return t("Angenommen"); }, get text() { return t("Glückwunsch – willkommen im Team! Das Team meldet sich mit den nächsten Schritten über Discord."); }, step: 3, tone: "success" },
+  REJECTED: { get label() { return t("Abgelehnt"); }, get text() { return t("Leider hat es diesmal nicht geklappt. Danke für dein Interesse – du kannst dich später gern erneut bewerben."); }, step: 3, tone: "danger" },
 } as const;
 export type PublicStatusKey = keyof typeof PUBLIC_STATUS;
 
@@ -64,16 +65,16 @@ export const APPLY_FILES = {
   /** Gesamtgröße aller Anhänge einer Bewerbung (der Webserver nimmt max. 60 MB pro Anfrage an) */
   maxTotalMb: 50,
   accept: ".pdf,.png,.jpg,.jpeg,.webp,.gif,.mp4,.m4v,.webm,.mov,.mp3,.zip,.docx,.txt",
-  label: "PDF, Bilder (PNG, JPG, WEBP, GIF), Videos (MP4, WEBM, MOV), MP3, ZIP, DOCX oder TXT",
+  get label() { return t("PDF, Bilder (PNG, JPG, WEBP, GIF), Videos (MP4, WEBM, MOV), MP3, ZIP, DOCX oder TXT"); },
 } as const;
 
 /** Prüft Anzahl und Gesamtgröße – die Typ-/Inhaltsprüfung erfolgt beim Speichern. */
 export function checkApplyFiles(files: { size: number; name: string }[]): string | null {
-  if (files.length > APPLY_FILES.maxCount) return `Bitte höchstens ${APPLY_FILES.maxCount} Dateien anhängen.`;
+  if (files.length > APPLY_FILES.maxCount) return t("Bitte höchstens {0} Dateien anhängen.", APPLY_FILES.maxCount);
   const total = files.reduce((n, f) => n + f.size, 0);
-  if (total > APPLY_FILES.maxTotalMb * 1024 * 1024) return `Deine Anhänge sind zusammen zu groß (max. ${APPLY_FILES.maxTotalMb} MB).`;
+  if (total > APPLY_FILES.maxTotalMb * 1024 * 1024) return t("Deine Anhänge sind zusammen zu groß (max. {0} MB).", APPLY_FILES.maxTotalMb);
   const empty = files.find((f) => f.size === 0);
-  if (empty) return `„${empty.name}“ ist leer.`;
+  if (empty) return t("„{0}“ ist leer.", empty.name);
   return null;
 }
 

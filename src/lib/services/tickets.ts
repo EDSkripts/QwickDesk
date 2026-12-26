@@ -1,4 +1,5 @@
 import type { Priority, Source, TicketStatus } from "@/generated/prisma/client";
+import { t as tt, intlLocale, getLocale } from "@/lib/i18n";
 import { Prisma } from "@/generated/prisma/client";
 import { db } from "@/lib/server/db";
 import { recordEvent, type Actor } from "@/lib/server/events";
@@ -25,7 +26,7 @@ export async function createTicket(input: {
   creatorUserId?: string | null; source: Source; actor: Actor; discordChannelId?: string | null;
 }) {
   const category = await db.ticketCategory.findUnique({ where: { id: input.categoryId } });
-  if (!category || !category.active) throw new TicketError("Ticketkategorie nicht verfügbar.");
+  if (!category || !category.active) throw new TicketError(tt("Ticketkategorie nicht verfügbar."));
 
   const ticket = await db.$transaction(async (tx) => {
     const t = await tx.ticket.create({
@@ -46,13 +47,13 @@ export async function createTicket(input: {
     await recordEvent(
       {
         type: "ticket_created", category: "tickets", module: "Tickets", actor: input.actor, source: input.source,
-        summary: `Neues Ticket ${ticketNo(t.number)}: ${t.subject}`,
-        fields: [{ name: "Ticket", value: ticketNo(t.number) }, { name: "Kategorie", value: category.label }, { name: "Ersteller", value: input.creatorName }],
+        summary: tt("Neues Ticket {0}: {1}", ticketNo(t.number), t.subject),
+        fields: [{ name: "Ticket", value: ticketNo(t.number) }, { name: tt("Kategorie"), value: category.label }, { name: tt("Ersteller"), value: input.creatorName }],
         audit: { action: "create", entityType: "Ticket", entityId: t.id, newValue: { number: t.number, subject: t.subject, category: category.label } },
       },
       tx,
     );
-    await notifyPermission("tickets.view", { type: "ticket", title: `Neues Ticket ${ticketNo(t.number)}`, body: `${category.label}: ${t.subject}`, link: `/tickets/${t.number}` }, input.actor.id, tx);
+    await notifyPermission("tickets.view", { type: "ticket", title: tt("Neues Ticket {0}", ticketNo(t.number)), body: `${category.label}: ${t.subject}`, link: `/tickets/${t.number}` }, input.actor.id, tx);
     return t;
   });
 
@@ -69,14 +70,14 @@ export async function addTicketMessage(input: {
   externalAttachments?: { filename: string; url: string; size: number; mimeType: string; storagePath?: string | null }[];
 }) {
   const ticket = await db.ticket.findUnique({ where: { id: input.ticketId } });
-  if (!ticket) throw new TicketError("Ticket nicht gefunden.");
-  if (ticket.status === "ARCHIVED") throw new TicketError("Archivierte Tickets können nicht beantwortet werden.");
+  if (!ticket) throw new TicketError(tt("Ticket nicht gefunden."));
+  if (ticket.status === "ARCHIVED") throw new TicketError(tt("Archivierte Tickets können nicht beantwortet werden."));
   let replyToId: string | null = null;
   if (input.replyToId) {
     const parent = await db.ticketMessage.findUnique({ where: { id: input.replyToId }, select: { ticketId: true, source: true, deletedAt: true } });
     const valid = !!parent && parent.ticketId === ticket.id && parent.source !== "SYSTEM" && !parent.deletedAt;
     // Aus Discord eingehende Nachrichten nie verwerfen – nur die Verknüpfung entfällt.
-    if (!valid && input.source === "WEB") throw new TicketError("Die Nachricht, auf die geantwortet wird, existiert nicht mehr.");
+    if (!valid && input.source === "WEB") throw new TicketError(tt("Die Nachricht, auf die geantwortet wird, existiert nicht mehr."));
     if (valid) replyToId = input.replyToId;
   }
 
@@ -102,7 +103,7 @@ export async function addTicketMessage(input: {
         : ticket.status === "WAITING" ? "IN_PROGRESS" : null;
       await tx.ticket.update({ where: { id: ticket.id }, data: { updatedAt: new Date(), ...(next && ticket.status !== "CLOSED" ? { status: next } : {}) } });
       if (!input.isStaff && ticket.assigneeId) {
-        await notifyUsers([ticket.assigneeId], { type: "ticket", title: `Neue Antwort in ${ticketNo(ticket.number)}`, body: input.content.slice(0, 140), link: `/tickets/${ticket.number}` }, tx);
+        await notifyUsers([ticket.assigneeId], { type: "ticket", title: tt("Neue Antwort in {0}", ticketNo(ticket.number)), body: input.content.slice(0, 140), link: `/tickets/${ticket.number}` }, tx);
       }
       return m;
     });
@@ -120,7 +121,7 @@ export async function addTicketMessage(input: {
 
 export async function setTicketStatus(input: { ticketId: string; status: TicketStatus; actor: Actor; source: Source; reason?: string | null }) {
   const t = await db.ticket.findUnique({ where: { id: input.ticketId }, include: { category: true } });
-  if (!t) throw new TicketError("Ticket nicht gefunden.");
+  if (!t) throw new TicketError(tt("Ticket nicht gefunden."));
   if (t.status === input.status) return t;
   const closing = input.status === "CLOSED";
   const reopening = (t.status === "CLOSED" || t.status === "ARCHIVED") && OPEN_STATUSES.includes(input.status);
@@ -139,10 +140,10 @@ export async function setTicketStatus(input: { ticketId: string; status: TicketS
     await tx.ticketMessage.create({
       data: {
         ticketId: t.id, source: "SYSTEM", authorName: "System", isStaff: true, syncStatus: "NOT_REQUIRED",
-        content: closing ? `Ticket geschlossen von ${input.actor.label}${input.reason ? ` – ${input.reason}` : ""}`
-          : reopening ? `Ticket wieder geöffnet von ${input.actor.label}`
-            : archiving ? `Ticket archiviert von ${input.actor.label}`
-              : `Status geändert: ${LABELS.ticketStatus[t.status]} → ${LABELS.ticketStatus[input.status]} (${input.actor.label})`,
+        content: closing ? tt("Ticket geschlossen von {0}{1}", input.actor.label, input.reason ? ` – ${input.reason}` : "")
+          : reopening ? tt("Ticket wieder geöffnet von {0}", input.actor.label)
+            : archiving ? tt("Ticket archiviert von {0}", input.actor.label)
+              : tt("Status geändert: {0} → {1} ({2})", LABELS.ticketStatus[t.status], LABELS.ticketStatus[input.status], input.actor.label),
       },
     });
     await recordEvent(
@@ -150,8 +151,8 @@ export async function setTicketStatus(input: { ticketId: string; status: TicketS
         type: closing ? "ticket_closed" : reopening ? "ticket_reopened" : archiving ? "ticket_archived" : "ticket_status",
         category: "tickets", module: "Tickets", actor: input.actor, source: input.source,
         severity: closing ? "SUCCESS" : "INFO",
-        summary: `${ticketNo(t.number)} ${closing ? "geschlossen" : reopening ? "wieder geöffnet" : archiving ? "archiviert" : `→ ${LABELS.ticketStatus[input.status]}`}: ${t.subject}`,
-        fields: [{ name: "Ticket", value: ticketNo(t.number) }, { name: "Mitarbeiter", value: input.actor.label }, { name: "Status", value: LABELS.ticketStatus[input.status] }],
+        summary: `${ticketNo(t.number)} ${closing ? tt("geschlossen") : reopening ? tt("wieder geöffnet") : archiving ? tt("archiviert") : `→ ${LABELS.ticketStatus[input.status]}`}: ${t.subject}`,
+        fields: [{ name: "Ticket", value: ticketNo(t.number) }, { name: tt("Mitarbeiter"), value: input.actor.label }, { name: "Status", value: LABELS.ticketStatus[input.status] }],
         report: closing || reopening || archiving,
         audit: { action: "status", entityType: "Ticket", entityId: t.id, oldValue: { status: t.status }, newValue: { status: input.status, reason: input.reason } },
       },
@@ -171,10 +172,10 @@ export async function setTicketStatus(input: { ticketId: string; status: TicketS
 
 export async function assignTicket(input: { ticketId: string; assigneeId: string | null; actor: Actor; source: Source }) {
   const t = await db.ticket.findUnique({ where: { id: input.ticketId } });
-  if (!t) throw new TicketError("Ticket nicht gefunden.");
+  if (!t) throw new TicketError(tt("Ticket nicht gefunden."));
   if (t.assigneeId === input.assigneeId) return t;
   const assignee = input.assigneeId ? await db.user.findUnique({ where: { id: input.assigneeId } }) : null;
-  if (input.assigneeId && (!assignee || assignee.status !== "ACTIVE")) throw new TicketError("Mitarbeiter nicht gefunden oder inaktiv.");
+  if (input.assigneeId && (!assignee || assignee.status !== "ACTIVE")) throw new TicketError(tt("Mitarbeiter nicht gefunden oder inaktiv."));
   const claim = !!input.actor.id && input.actor.id === input.assigneeId;
   const name = assignee ? ticketName(assignee) : "niemand";
 
@@ -182,19 +183,19 @@ export async function assignTicket(input: { ticketId: string; assigneeId: string
     const u = await tx.ticket.update({ where: { id: t.id }, data: { assigneeId: input.assigneeId, ...(t.status === "OPEN" && input.assigneeId ? { status: "IN_PROGRESS" } : {}) } });
     await tx.ticketAssignment.create({ data: { ticketId: t.id, assigneeId: input.assigneeId, assignedById: input.actor.id ?? null, source: input.source } });
     await tx.ticketMessage.create({
-      data: { ticketId: t.id, source: "SYSTEM", authorName: "System", isStaff: true, syncStatus: "NOT_REQUIRED", content: claim ? `${name} hat das Ticket übernommen` : `Ticket zugewiesen an ${name} (durch ${input.actor.label})` },
+      data: { ticketId: t.id, source: "SYSTEM", authorName: "System", isStaff: true, syncStatus: "NOT_REQUIRED", content: claim ? tt("{0} hat das Ticket übernommen", name) : tt("Ticket zugewiesen an {0} (durch {1})", name, input.actor.label) },
     });
     await recordEvent(
       {
         type: claim ? "ticket_claimed" : "ticket_assigned", category: "tickets", module: "Tickets", actor: input.actor, source: input.source,
-        summary: claim ? `${ticketNo(t.number)} übernommen von ${name}` : `${ticketNo(t.number)} zugewiesen an ${name}`,
-        fields: [{ name: "Ticket", value: ticketNo(t.number) }, { name: "Mitarbeiter", value: name }],
+        summary: claim ? tt("{0} übernommen von {1}", ticketNo(t.number), name) : tt("{0} zugewiesen an {1}", ticketNo(t.number), name),
+        fields: [{ name: "Ticket", value: ticketNo(t.number) }, { name: tt("Mitarbeiter"), value: name }],
         audit: { action: "assign", entityType: "Ticket", entityId: t.id, targetUserId: input.assigneeId, oldValue: { assigneeId: t.assigneeId }, newValue: { assigneeId: input.assigneeId } },
       },
       tx,
     );
     if (input.assigneeId && !claim) {
-      await notifyUsers([input.assigneeId], { type: "ticket", title: `Dir wurde ${ticketNo(t.number)} zugewiesen`, body: t.subject, link: `/tickets/${t.number}` }, tx);
+      await notifyUsers([input.assigneeId], { type: "ticket", title: tt("Dir wurde {0} zugewiesen", ticketNo(t.number)), body: t.subject, link: `/tickets/${t.number}` }, tx);
     }
     return u;
   });
@@ -206,11 +207,11 @@ export async function assignTicket(input: { ticketId: string; assigneeId: string
 
 export async function updateTicketMeta(input: { ticketId: string; priority?: Priority; categoryId?: string; actor: Actor; source: Source }) {
   const t = await db.ticket.findUnique({ where: { id: input.ticketId }, include: { category: true } });
-  if (!t) throw new TicketError("Ticket nicht gefunden.");
+  if (!t) throw new TicketError(tt("Ticket nicht gefunden."));
   const cat = input.categoryId && input.categoryId !== t.categoryId ? await db.ticketCategory.findUnique({ where: { id: input.categoryId } }) : null;
   const changes: string[] = [];
-  if (input.priority && input.priority !== t.priority) changes.push(`Priorität ${LABELS.priority[t.priority]} → ${LABELS.priority[input.priority]}`);
-  if (cat) changes.push(`Kategorie ${t.category.label} → ${cat.label}`);
+  if (input.priority && input.priority !== t.priority) changes.push(tt("Priorität {0} → {1}", LABELS.priority[t.priority], LABELS.priority[input.priority]));
+  if (cat) changes.push(tt("Kategorie {0} → {1}", t.category.label, cat.label));
   if (!changes.length) return t;
   return db.$transaction(async (tx) => {
     const u = await tx.ticket.update({ where: { id: t.id }, data: { ...(input.priority ? { priority: input.priority } : {}), ...(cat ? { categoryId: cat.id } : {}) } });
@@ -229,7 +230,7 @@ export async function updateTicketMeta(input: { ticketId: string; priority?: Pri
 export async function addTicketNote(input: { ticketId: string; content: string; actor: Actor }) {
   return db.$transaction(async (tx) => {
     const n = await tx.ticketNote.create({ data: { ticketId: input.ticketId, content: input.content.slice(0, 4000), authorId: input.actor.id ?? null } });
-    await recordEvent({ type: "ticket_note", category: "tickets", module: "Tickets", actor: input.actor, source: "WEB", summary: "Interne Notiz zu Ticket hinzugefügt", report: false, audit: { action: "note", entityType: "Ticket", entityId: input.ticketId } }, tx);
+    await recordEvent({ type: "ticket_note", category: "tickets", module: "Tickets", actor: input.actor, source: "WEB", summary: tt("Interne Notiz zu Ticket hinzugefügt"), report: false, audit: { action: "note", entityType: "Ticket", entityId: input.ticketId } }, tx);
     return n;
   });
 }
@@ -242,8 +243,8 @@ export async function buildTranscript(ticketId: string) {
     where: { id: ticketId },
     include: { category: true, assignee: true, messages: { where: { deletedAt: null }, orderBy: { createdAt: "asc" }, include: { attachments: true, authorUser: { select: { username: true } } } } },
   });
-  if (!t) throw new TicketError("Ticket nicht gefunden.");
-  const fmt = (d: Date) => new Intl.DateTimeFormat("de-DE", { dateStyle: "medium", timeStyle: "short", timeZone: "Europe/Berlin" }).format(d);
+  if (!t) throw new TicketError(tt("Ticket nicht gefunden."));
+  const fmt = (d: Date) => new Intl.DateTimeFormat(intlLocale(), { dateStyle: "medium", timeStyle: "short", timeZone: "Europe/Berlin" }).format(d);
   const rows = t.messages
     .map((m) =>
       m.source === "SYSTEM"
@@ -253,13 +254,13 @@ export async function buildTranscript(ticketId: string) {
           }</div>`,
     )
     .join("\n");
-  const html = `<!doctype html><html lang="de"><head><meta charset="utf-8"><title>Transcript ${ticketNo(t.number)}</title><style>
+  const html = `<!doctype html><html lang="${getLocale()}"><head><meta charset="utf-8"><title>Transcript ${ticketNo(t.number)}</title><style>
 body{font-family:system-ui,sans-serif;background:#07090e;color:#eef1f6;margin:0;padding:32px}main{max-width:820px;margin:auto}
 h1{font-size:22px;margin:0 0 4px}.sub{color:#8b95a7;font-size:13px;margin-bottom:24px}.msg{background:#0d121a;border:1px solid #1c2430;border-radius:12px;padding:12px 14px;margin:10px 0}
 .staff{border-color:#555}.meta{font-size:12px;color:#8b95a7;margin-bottom:6px}.meta b{color:#eef1f6}.tag{background:#ffffff1a;color:#e6e6e6;border-radius:99px;padding:1px 7px}
 .body{font-size:14px;line-height:1.5;white-space:normal}.sys{text-align:center;color:#6b7587;font-size:12px;margin:14px 0}.att{margin-top:8px;font-size:12px;color:#8b95a7}</style></head>
-<body><main><h1>Ticket ${ticketNo(t.number)} – ${esc(t.subject)}</h1><div class="sub">${esc(t.category.label)} · erstellt ${fmt(t.createdAt)} von ${esc(t.creatorName)} · Status: ${LABELS.ticketStatus[t.status]}${
-    t.assignee ? ` · Bearbeiter: ${esc(ticketName(t.assignee))}` : ""
+<body><main><h1>Ticket ${ticketNo(t.number)} – ${esc(t.subject)}</h1><div class="sub">${esc(t.category.label)} · ${tt("erstellt {0} von {1}", fmt(t.createdAt), esc(t.creatorName))} · Status: ${LABELS.ticketStatus[t.status]}${
+    t.assignee ? tt(" · Bearbeiter: {0}", esc(ticketName(t.assignee))) : ""
   }</div>${rows}</main></body></html>`;
   return { html, filename: `transcript-${t.number}.html`, ticket: t };
 }

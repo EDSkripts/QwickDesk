@@ -1,4 +1,5 @@
 "use client";
+import { t as tt } from "@/lib/i18n";
 
 /**
  * Hilfsfunktionen für Benachrichtigungen auf dem Gerät: Ton, Umgebung (Browser/PWA, Desktop-App,
@@ -68,16 +69,16 @@ export function unlockAudioOnInteraction() {
 // ───────────── Töne (per Web Audio erzeugt, keine Dateien nötig) ─────────────
 type Note = { f: number; t: number; d: number; type?: OscillatorType; v?: number };
 const SYNTH: Record<string, { label: string; notes: Note[] }> = {
-  gong: { label: "Gong (Standard)", notes: [{ f: 880, t: 0, d: 0.55 }, { f: 1318.5, t: 0.14, d: 0.55 }] },
+  gong: { get label() { return tt("Gong (Standard)"); }, notes: [{ f: 880, t: 0, d: 0.55 }, { f: 1318.5, t: 0.14, d: 0.55 }] },
   ping: { label: "Ping", notes: [{ f: 1760, t: 0, d: 0.35 }] },
-  glocke: { label: "Glocke", notes: [{ f: 1046.5, t: 0, d: 1.1 }, { f: 2093, t: 0, d: 0.7, v: 0.35 }, { f: 3136, t: 0, d: 0.4, v: 0.15 }] },
+  glocke: { get label() { return tt("Glocke"); }, notes: [{ f: 1046.5, t: 0, d: 1.1 }, { f: 2093, t: 0, d: 0.7, v: 0.35 }, { f: 3136, t: 0, d: 0.4, v: 0.15 }] },
   pop: { label: "Pop", notes: [{ f: 600, t: 0, d: 0.09, type: "triangle" }, { f: 900, t: 0.05, d: 0.08, type: "triangle", v: 0.7 }] },
   marimba: { label: "Marimba", notes: [{ f: 523.25, t: 0, d: 0.3, type: "triangle" }, { f: 659.25, t: 0.1, d: 0.3, type: "triangle" }, { f: 783.99, t: 0.2, d: 0.45, type: "triangle" }] },
-  akkord: { label: "Akkord", notes: [{ f: 523.25, t: 0, d: 0.9, v: 0.6 }, { f: 659.25, t: 0.03, d: 0.9, v: 0.5 }, { f: 783.99, t: 0.06, d: 0.9, v: 0.5 }, { f: 1046.5, t: 0.09, d: 0.9, v: 0.4 }] },
-  klopfen: { label: "Klopfen", notes: [{ f: 180, t: 0, d: 0.07, type: "square", v: 0.5 }, { f: 180, t: 0.16, d: 0.07, type: "square", v: 0.5 }] },
+  akkord: { get label() { return tt("Akkord"); }, notes: [{ f: 523.25, t: 0, d: 0.9, v: 0.6 }, { f: 659.25, t: 0.03, d: 0.9, v: 0.5 }, { f: 783.99, t: 0.06, d: 0.9, v: 0.5 }, { f: 1046.5, t: 0.09, d: 0.9, v: 0.4 }] },
+  klopfen: { get label() { return tt("Klopfen"); }, notes: [{ f: 180, t: 0, d: 0.07, type: "square", v: 0.5 }, { f: 180, t: 0.16, d: 0.07, type: "square", v: 0.5 }] },
   digital: { label: "Digital", notes: [{ f: 1200, t: 0, d: 0.08, type: "square", v: 0.35 }, { f: 1600, t: 0.1, d: 0.08, type: "square", v: 0.35 }, { f: 2000, t: 0.2, d: 0.12, type: "square", v: 0.35 }] },
 };
-export const NOTIFY_TONES = [...Object.entries(SYNTH).map(([id, t]) => ({ id, label: t.label })), { id: "custom", label: "Eigene Datei" }];
+export const NOTIFY_TONES = [...Object.entries(SYNTH).map(([id, t]) => ({ id, get label() { return t.label; } })), { id: "custom", get label() { return tt("Eigene Datei"); } }];
 
 const TONE_KEY = "nx-notify-tone";
 const VOLUME_KEY = "nx-notify-volume";
@@ -100,19 +101,19 @@ export const customToneName = () => localStorage.getItem(CUSTOM_NAME_KEY);
 
 /** Eigene Tondatei (MP3, WAV, OGG …) einlesen und auf diesem Gerät speichern */
 export async function setCustomTone(file: File) {
-  if (!file.type.startsWith("audio/")) throw new Error("Bitte eine Audiodatei wählen (z. B. MP3 oder WAV).");
-  if (file.size > CUSTOM_TONE_MAX) throw new Error(`Die Datei ist zu groß (max. ${Math.round(CUSTOM_TONE_MAX / 1000)} KB). Kurze Töne bis ca. 3 Sekunden eignen sich am besten.`);
+  if (!file.type.startsWith("audio/")) throw new Error(tt("Bitte eine Audiodatei wählen (z. B. MP3 oder WAV)."));
+  if (file.size > CUSTOM_TONE_MAX) throw new Error(tt("Die Datei ist zu groß (max. {0} KB). Kurze Töne bis ca. 3 Sekunden eignen sich am besten.", Math.round(CUSTOM_TONE_MAX / 1000)));
   const url = await new Promise<string>((res, rej) => {
     const r = new FileReader();
     r.onload = () => res(String(r.result));
-    r.onerror = () => rej(new Error("Datei konnte nicht gelesen werden."));
+    r.onerror = () => rej(new Error(tt("Datei konnte nicht gelesen werden.")));
     r.readAsDataURL(file);
   });
   try {
     localStorage.setItem(CUSTOM_KEY, url);
     localStorage.setItem(CUSTOM_NAME_KEY, file.name.slice(0, 80));
   } catch {
-    throw new Error("Auf diesem Gerät ist nicht genug Speicher für die Datei frei.");
+    throw new Error(tt("Auf diesem Gerät ist nicht genug Speicher für die Datei frei."));
   }
   setNotifyTone("custom");
 }
@@ -176,7 +177,7 @@ export async function currentWebPush() {
 async function api(method: string, body?: unknown) {
   const res = await fetch("/api/push", { method, headers: { "content-type": "application/json" }, body: body ? JSON.stringify(body) : undefined });
   const data = await res.json().catch(() => ({}));
-  if (!res.ok) throw new Error((data as { error?: string }).error ?? `Fehler ${res.status}`);
+  if (!res.ok) throw new Error((data as { error?: string }).error ?? tt("Fehler {0}", res.status));
   return data as Record<string, unknown>;
 }
 
@@ -186,35 +187,35 @@ export async function enablePush(): Promise<string> {
   if (kind === "android-app") {
     const ln = capPlugin("LocalNotifications");
     await ln?.requestPermissions?.();
-    if (!hasFcm()) return "Benachrichtigungen erlaubt. Push bei geschlossener App ist in dieser App-Version noch nicht eingerichtet.";
+    if (!hasFcm()) return tt("Benachrichtigungen erlaubt. Push bei geschlossener App ist in dieser App-Version noch nicht eingerichtet.");
     const pn = capPlugin("PushNotifications")!;
     const perm = (await pn.requestPermissions()) as { receive?: string };
-    if (perm.receive !== "granted") throw new Error("Benachrichtigungen wurden nicht erlaubt.");
+    if (perm.receive !== "granted") throw new Error(tt("Benachrichtigungen wurden nicht erlaubt."));
     const token = await new Promise<string>((resolve, reject) => {
       void pn.addListener?.("registration", ((t: { value: string }) => resolve(t.value)) as never);
-      void pn.addListener?.("registrationError", (() => reject(new Error("Registrierung fehlgeschlagen"))) as never);
+      void pn.addListener?.("registrationError", (() => reject(new Error(tt("Registrierung fehlgeschlagen")))) as never);
       void pn.register();
-      setTimeout(() => reject(new Error("Zeitüberschreitung bei der Registrierung")), 15_000);
+      setTimeout(() => reject(new Error(tt("Zeitüberschreitung bei der Registrierung"))), 15_000);
     });
     await api("POST", { kind: "FCM", token });
-    return "Push ist auf diesem Gerät aktiv.";
+    return tt("Push ist auf diesem Gerät aktiv.");
   }
   if (kind === "desktop-app") {
     const p = await Notification.requestPermission();
-    if (p !== "granted") throw new Error("Benachrichtigungen wurden nicht erlaubt.");
-    return "Benachrichtigungen aktiv. Die Desktop-App läuft dafür im Infobereich weiter.";
+    if (p !== "granted") throw new Error(tt("Benachrichtigungen wurden nicht erlaubt."));
+    return tt("Benachrichtigungen aktiv. Die Desktop-App läuft dafür im Infobereich weiter.");
   }
-  if (kind === "ios-browser") throw new Error("Auf dem iPhone/iPad zuerst „Zum Home-Bildschirm“ hinzufügen und die App von dort öffnen.");
-  if (!webPushSupported()) throw new Error("Dieser Browser unterstützt keine Push-Benachrichtigungen.");
+  if (kind === "ios-browser") throw new Error(tt("Auf dem iPhone/iPad zuerst „Zum Home-Bildschirm“ hinzufügen und die App von dort öffnen."));
+  if (!webPushSupported()) throw new Error(tt("Dieser Browser unterstützt keine Push-Benachrichtigungen."));
   const p = await Notification.requestPermission();
-  if (p !== "granted") throw new Error("Benachrichtigungen wurden im Browser nicht erlaubt.");
+  if (p !== "granted") throw new Error(tt("Benachrichtigungen wurden im Browser nicht erlaubt."));
   const { publicKey } = (await api("GET")) as { publicKey: string };
   const reg = (await navigator.serviceWorker.getRegistration("/")) ?? (await navigator.serviceWorker.register("/sw.js", { scope: "/" }));
   await navigator.serviceWorker.ready;
   const sub = (await reg.pushManager.getSubscription()) ?? (await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64ToBytes(publicKey) }));
   const json = sub.toJSON() as { endpoint: string; keys: { p256dh: string; auth: string } };
   await api("POST", { kind: "WEB", endpoint: json.endpoint, keys: json.keys });
-  return "Push ist auf diesem Gerät aktiv.";
+  return tt("Push ist auf diesem Gerät aktiv.");
 }
 
 export async function disablePush() {

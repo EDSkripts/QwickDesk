@@ -1,4 +1,7 @@
 import type { Metadata, Viewport } from "next";
+import { cookies } from "next/headers";
+import { getLocale, t } from "@/lib/i18n";
+import "@/lib/i18n/register";
 import { Geist, Geist_Mono, Montserrat, Montserrat_Alternates } from "next/font/google";
 import { Toaster } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
@@ -13,20 +16,20 @@ const wordmark = Montserrat_Alternates({ variable: "--font-wordmark", subsets: [
 
 export const metadata: Metadata = {
   title: { default: "QwickDesk", template: "%s · QwickDesk" },
-  description: "QwickDesk – der All-in-One-Bot für Discord-Communities",
+  get description() { return t("QwickDesk – der All-in-One-Bot für Discord-Communities"); },
   // Link-Vorschau (Discord, WhatsApp, X …): Banner aus app/opengraph-image.png bzw. twitter-image.png
   metadataBase: new URL(process.env.APP_URL?.startsWith("http") ? process.env.APP_URL : "https://qwickdesk.de"),
   openGraph: {
     type: "website",
     siteName: "QwickDesk",
-    locale: "de_DE",
-    title: "QwickDesk – der Community-Bot für Discord",
-    description: "Tickets, Moderation, Begrüßung, Bewerbungen, Umfragen, Musik und Statistiken – alles in einem Dashboard.",
+    get locale() { return getLocale() === "de" ? "de_DE" : "en_GB"; },
+    get title() { return t("QwickDesk – der Community-Bot für Discord"); },
+    get description() { return t("Tickets, Moderation, Begrüßung, Bewerbungen, Umfragen, Musik und Statistiken – alles in einem Dashboard."); },
   },
   twitter: {
     card: "summary_large_image",
-    title: "QwickDesk – der Community-Bot für Discord",
-    description: "Tickets, Moderation, Begrüßung, Bewerbungen, Umfragen, Musik und Statistiken – alles in einem Dashboard.",
+    get title() { return t("QwickDesk – der Community-Bot für Discord"); },
+    get description() { return t("Tickets, Moderation, Begrüßung, Bewerbungen, Umfragen, Musik und Statistiken – alles in einem Dashboard."); },
   },
   robots: { index: false, follow: false },
   applicationName: "QwickDesk",
@@ -40,9 +43,10 @@ export const viewport: Viewport = {
   viewportFit: "cover",
 };
 
-export default function RootLayout({ children }: LayoutProps<"/">) {
+export default async function RootLayout({ children }: LayoutProps<"/">) {
+  await cookies(); // Sprache hängt vom Cookie ab → nie statisch vorrendern
   return (
-    <html lang="de" className={`dark ${geistSans.variable} ${geistMono.variable} ${montserrat.variable} ${wordmark.variable} h-full antialiased`}>
+    <html lang={getLocale()} className={`dark ${geistSans.variable} ${geistMono.variable} ${montserrat.variable} ${wordmark.variable} h-full antialiased`}>
       <body className="min-h-full">
         <TooltipProvider delayDuration={250}>{children}</TooltipProvider>
         <Toaster position="bottom-right" />

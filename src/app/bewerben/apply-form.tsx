@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { t } from "@/lib/i18n";
 import { useState, type FormEvent } from "react";
 import { CheckCircle2, Loader2, Paperclip, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -42,9 +43,9 @@ export function ApplyForm({ positionId, questions, retentionDays, hasRequirement
       const res = await fetch("/api/public/apply", { method: "POST", body: fd });
       const r = await res.json().catch(() => null);
       if (r?.ok) { setDone({ number: r.number, position: r.position }); window.scrollTo({ top: 0, behavior: "smooth" }); }
-      else setError(r?.error ?? (res.status === 413 ? `Deine Anhänge sind zusammen zu groß (max. ${APPLY_FILES.maxTotalMb} MB).` : "Die Bewerbung konnte nicht gesendet werden. Bitte versuche es noch einmal."));
+      else setError(r?.error ?? (res.status === 413 ? t("Deine Anhänge sind zusammen zu groß (max. {0} MB).", APPLY_FILES.maxTotalMb) : t("Die Bewerbung konnte nicht gesendet werden. Bitte versuche es noch einmal.")));
     } catch {
-      setError("Die Bewerbung konnte nicht gesendet werden. Bitte prüfe deine Verbindung und versuche es noch einmal.");
+      setError(t("Die Bewerbung konnte nicht gesendet werden. Bitte prüfe deine Verbindung und versuche es noch einmal."));
     } finally {
       setPending(false);
     }
@@ -54,18 +55,18 @@ export function ApplyForm({ positionId, questions, retentionDays, hasRequirement
     return (
       <div className="flex flex-col items-center py-6 text-center">
         <CheckCircle2 className="size-12 text-success" />
-        <h2 className="mt-4 text-xl font-semibold">Danke für deine Bewerbung!</h2>
+        <h2 className="mt-4 text-xl font-semibold">{t("Danke für deine Bewerbung!")}</h2>
         {state.done.number !== "—" && (
           <p className="mt-2 text-sm text-muted-foreground">
-            Deine Bewerbung <span className="font-medium text-foreground">{state.done.number}</span>
-            {state.done.position && <> als <span className="font-medium text-foreground">{state.done.position}</span></>} ist eingegangen.
+            {t("Deine Bewerbung")} <span className="font-medium text-foreground">{state.done.number}</span>
+            {state.done.position && <> {t("als")} <span className="font-medium text-foreground">{state.done.position}</span></>} {t("ist eingegangen.")}
           </p>
         )}
-        <p className="mt-2 max-w-sm text-sm text-muted-foreground">Das Team schaut sie sich an und meldet sich über Discord bei dir.</p>
-        {state.done.number !== "—" && <p className="mt-2 max-w-sm text-sm text-muted-foreground">Notiere dir deine Nummer – zusammen mit deiner Discord-ID kannst du den Stand deiner Bewerbung jederzeit hier auf der Seite abfragen.</p>}
+        <p className="mt-2 max-w-sm text-sm text-muted-foreground">{t("Das Team schaut sie sich an und meldet sich über Discord bei dir.")}</p>
+        {state.done.number !== "—" && <p className="mt-2 max-w-sm text-sm text-muted-foreground">{t("Notiere dir deine Nummer – zusammen mit deiner Discord-ID kannst du den Stand deiner Bewerbung jederzeit hier auf der Seite abfragen.")}</p>}
         <div className="mt-6 flex flex-wrap justify-center gap-2">
-          {state.done.number !== "—" && <Button asChild className="rounded-full"><Link href={`/bewerben?nr=${encodeURIComponent(state.done.number)}#status`}>Bewerbungsstand ansehen</Link></Button>}
-          <Button asChild variant="outline" className="rounded-full"><Link href="/">Zur Startseite</Link></Button>
+          {state.done.number !== "—" && <Button asChild className="rounded-full"><Link href={`/bewerben?nr=${encodeURIComponent(state.done.number)}#status`}>{t("Bewerbungsstand ansehen")}</Link></Button>}
+          <Button asChild variant="outline" className="rounded-full"><Link href="/">{t("Zur Startseite")}</Link></Button>
         </div>
       </div>
     );
@@ -79,14 +80,14 @@ export function ApplyForm({ positionId, questions, retentionDays, hasRequirement
         <label>Website<input name="website" tabIndex={-1} autoComplete="off" /></label>
       </div>
 
-      <Field id="discordId" label="Deine Discord-ID" required hint="Du musst Mitglied auf unserem Discord-Server sein – darüber meldet sich das Team und kann ein Ticket mit dir öffnen.">
+      <Field id="discordId" label={t("Deine Discord-ID")} required hint={t("Du musst Mitglied auf unserem Discord-Server sein – darüber meldet sich das Team und kann ein Ticket mit dir öffnen.")}>
         <Input id="discordId" name="discordId" defaultValue={v.discordId} required maxLength={40} inputMode="numeric" autoComplete="off" spellCheck={false} placeholder="z. B. 123456789012345678" className="h-10 font-mono sm:max-w-xs" />
         <details className="rounded-lg border px-3 py-2 text-xs text-muted-foreground">
-          <summary className="cursor-pointer select-none text-foreground/80">So findest du deine Discord-ID</summary>
+          <summary className="cursor-pointer select-none text-foreground/80">{t("So findest du deine Discord-ID")}</summary>
           <ol className="mt-2 list-decimal space-y-1 pl-4">
-            <li>Discord öffnen → <b>Einstellungen</b> (Zahnrad) → <b>Erweitert</b> → <b>Entwicklermodus</b> einschalten.</li>
-            <li>Auf dein eigenes Profilbild bzw. deinen Namen klicken (unten links oder in der Mitgliederliste).</li>
-            <li><b>„Benutzer-ID kopieren“</b> wählen und hier einfügen. Die ID besteht nur aus Ziffern.</li>
+            <li>{t("Discord öffnen →")} <b>{t("Einstellungen")}</b> {t("(Zahnrad) →")} <b>{t("Erweitert")}</b> → <b>{t("Entwicklermodus")}</b> {t("einschalten.")}</li>
+            <li>{t("Auf dein eigenes Profilbild bzw. deinen Namen klicken (unten links oder in der Mitgliederliste).")}</li>
+            <li><b>{t("„Benutzer-ID kopieren“")}</b> {t("wählen und hier einfügen. Die ID besteht nur aus Ziffern.")}</li>
           </ol>
         </details>
       </Field>
@@ -99,7 +100,7 @@ export function ApplyForm({ positionId, questions, retentionDays, hasRequirement
           ) : q.type === "SELECT" && q.options.length ? (
             <select id={`q_${q.id}`} name={`q_${q.id}`} required={q.required} defaultValue={v[`q_${q.id}`] ?? ""}
               className="h-10 w-full rounded-lg border border-input bg-transparent px-2.5 text-sm outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 dark:bg-input/30">
-              <option value="" disabled>Bitte wählen …</option>
+              <option value="" disabled>{t("Bitte wählen …")}</option>
               {q.options.map((o) => <option key={o} value={o}>{o}</option>)}
             </select>
           ) : (
@@ -109,9 +110,9 @@ export function ApplyForm({ positionId, questions, retentionDays, hasRequirement
         </Field>
       ))}
 
-      <Field id="files" label="Anhänge (optional)" hint={`Lebenslauf, Arbeitsproben, Video … bis zu ${APPLY_FILES.maxCount} Dateien, zusammen max. ${APPLY_FILES.maxTotalMb} MB. Erlaubt: ${APPLY_FILES.label}.`}>
+      <Field id="files" label={t("Anhänge (optional)")} hint={t("Lebenslauf, Arbeitsproben, Video … bis zu {0} Dateien, zusammen max. {1} MB. Erlaubt: {2}.", APPLY_FILES.maxCount, APPLY_FILES.maxTotalMb, APPLY_FILES.label)}>
         <label htmlFor="files" className="flex cursor-pointer items-center justify-center gap-2 rounded-lg border border-dashed border-input px-3 py-4 text-sm text-muted-foreground transition-colors hover:border-white/25 hover:text-foreground has-[:disabled]:pointer-events-none has-[:disabled]:opacity-50">
-          <Paperclip className="size-4" /> Dateien auswählen
+          <Paperclip className="size-4" /> {t("Dateien auswählen")}
           <input id="files" type="file" multiple accept={APPLY_FILES.accept} className="sr-only" disabled={files.length >= APPLY_FILES.maxCount}
             onChange={(e) => { addFiles(e.currentTarget.files); e.currentTarget.value = ""; }} />
         </label>
@@ -133,18 +134,18 @@ export function ApplyForm({ positionId, questions, retentionDays, hasRequirement
       {hasRequirements && (
         <label className="flex cursor-pointer items-start gap-2.5 text-sm text-muted-foreground">
           <Checkbox name="requirements" defaultChecked={v.requirements === "on"} required className="mt-0.5" />
-          <span>Ich erfülle die oben genannten Bewerbungskriterien.</span>
+          <span>{t("Ich erfülle die oben genannten Bewerbungskriterien.")}</span>
         </label>
       )}
       <label className="flex cursor-pointer items-start gap-2.5 text-sm text-muted-foreground">
         <Checkbox name="consent" defaultChecked={v.consent === "on"} required className="mt-0.5" />
-        <span>Ich bin einverstanden, dass das Team meine Angaben zur Bearbeitung der Bewerbung speichert. Sie werden nach spätestens {retentionDays} Tagen gelöscht.</span>
+        <span>{t("Ich bin einverstanden, dass das Team meine Angaben zur Bearbeitung der Bewerbung speichert. Sie werden nach spätestens")} {retentionDays} {t("Tagen gelöscht.")}</span>
       </label>
 
       {error && <p role="alert" className="rounded-lg border border-destructive/30 bg-destructive/10 px-3 py-2 text-sm text-destructive">{error}</p>}
 
       <Button type="submit" className="h-10 w-full rounded-full sm:w-auto sm:px-8" disabled={pending}>
-        {pending && <Loader2 className="animate-spin" />} {pending && files.length ? "Wird hochgeladen …" : "Bewerbung absenden"}
+        {pending && <Loader2 className="animate-spin" />} {pending && files.length ? t("Wird hochgeladen …") : t("Bewerbung absenden")}
       </Button>
     </form>
   );

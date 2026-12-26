@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { t as tt } from "@/lib/i18n";
 import { requirePermission, hasPerm } from "@/lib/auth/dal";
 import { db } from "@/lib/server/db";
 import { lastByChannel, readUpTo, recentMessages, unreadByChannel, visibleChannels } from "@/lib/server/chat";
@@ -20,7 +21,7 @@ export default async function ChatPage({ searchParams }: PageArgs) {
   let channels = await load();
   // Es gibt immer mindestens einen Kanal für das ganze Team
   if (!(await db.chatChannel.count({ where: { archived: false, private: false } }))) {
-    await db.chatChannel.create({ data: { name: "Allgemein", description: "Austausch im ganzen Team" } });
+    await db.chatChannel.create({ data: { name: tt("Allgemein"), description: tt("Austausch im ganzen Team") } });
     channels = await load();
   }
   const active = channels.find((c) => c.id === sp(params, "c")) ?? channels[0];

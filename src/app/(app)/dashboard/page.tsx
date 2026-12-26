@@ -1,7 +1,9 @@
+import { trs } from "@/lib/i18n/stored";
 import type { Metadata } from "next";
+import { t as tt } from "@/lib/i18n";
 import Link from "next/link";
 import { addDays, endOfDay, format, isSameDay, startOfDay, startOfWeek } from "date-fns";
-import { de } from "date-fns/locale";
+import { dfLocale, pat } from "@/lib/format";
 import { ArrowUpRight, Lock, Ticket } from "lucide-react";
 import { fmtAvg } from "@/lib/reviews";
 import { requirePermission, hasPerm } from "@/lib/auth/dal";
@@ -13,7 +15,7 @@ import { LABELS, displayName, ticketName, fmtRelative, fmtTime, ticketNo } from 
 import { cn } from "@/lib/utils";
 import { QuickAdd } from "../calendar/calendar-client";
 
-export const metadata: Metadata = { title: "Übersicht" };
+export const metadata: Metadata = { get title() { return tt("Übersicht"); } };
 
 const OPEN = ["OPEN", "IN_PROGRESS", "WAITING"] as const;
 
@@ -66,7 +68,7 @@ export default async function DashboardPage() {
   const botOnline = !!bot?.online && !!bot.lastHeartbeat && now.getTime() - bot.lastHeartbeat.getTime() < 90_000;
   const workerBeat = (worker?.value as { lastHeartbeat?: string } | undefined)?.lastHeartbeat;
   const workerOnline = !!workerBeat && now.getTime() - new Date(workerBeat).getTime() < 120_000;
-  const greeting = now.getHours() < 11 ? "Guten Morgen" : now.getHours() < 18 ? "Hallo" : "Guten Abend";
+  const greeting = now.getHours() < 11 ? tt("Guten Morgen") : now.getHours() < 18 ? tt("Hallo") : tt("Guten Abend");
   const weekRate = closedThisWeek + openTickets > 0 ? Math.round((closedThisWeek / (closedThisWeek + openTickets)) * 100) : 0;
   const appsTotal = appByStatus.reduce((n, a) => n + a._count, 0);
   const ticketsWeek = ticketSeries.slice(-7).reduce((n, d) => n + d.count, 0);
@@ -75,56 +77,56 @@ export default async function DashboardPage() {
     <>
       <div className="mb-7 flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <p className="mv-label mb-2">{format(now, "EEEE · d. MMMM yyyy", { locale: de })}</p>
+          <p className="mv-label mb-2">{format(now, pat("EEEE · d. MMMM yyyy"), { locale: dfLocale() })}</p>
           <h1 className="text-3xl font-semibold tracking-[-0.04em] sm:text-[40px]">{greeting}, {user.firstName ?? user.displayName}</h1>
         </div>
-        <p className="text-sm text-muted-foreground">Der Stand deines Teams auf einen Blick.</p>
+        <p className="text-sm text-muted-foreground">{tt("Der Stand deines Teams auf einen Blick.")}</p>
       </div>
 
       <div className="grid grid-cols-1 gap-4 md:grid-cols-6 xl:grid-cols-12">
         {/* Große Kachel: offene Tickets mit Wochen-Ring */}
         {canTickets ? (
-          <Tile label="Offene Tickets" href="/tickets?view=open" className="md:col-span-6 xl:col-span-5 xl:row-span-2">
+          <Tile label={tt("Offene Tickets")} href="/tickets?view=open" className="md:col-span-6 xl:col-span-5 xl:row-span-2">
             <div className="flex flex-1 items-center justify-between gap-6">
               <div>
                 <div className="mv-num mv-accent-text text-[104px] font-semibold leading-[0.9] tracking-[-0.06em] [filter:drop-shadow(0_0_28px_rgb(var(--accent-glow)/0.3))] sm:text-[128px]">{openTickets}</div>
                 <div className="mt-4 space-y-1 text-sm text-muted-foreground">
-                  <p><span className="text-foreground">{myTickets}</span> dir zugewiesen</p>
-                  <p><span className="text-foreground">{waitingTickets}</span> warten auf den Kunden</p>
+                  <p><span className="text-foreground">{myTickets}</span> {tt("dir zugewiesen")}</p>
+                  <p><span className="text-foreground">{waitingTickets}</span> {tt("warten auf den Kunden")}</p>
                 </div>
               </div>
               <Ring value={weekRate} size={150} stroke={10}>
                 <div>
                   <div className="mv-num text-3xl font-semibold">{weekRate}%</div>
-                  <div className="text-[10.5px] text-muted-foreground">erledigt<br />diese Woche</div>
+                  <div className="text-[10.5px] text-muted-foreground">{tt("erledigt")}<br />{tt("diese Woche")}</div>
                 </div>
               </Ring>
             </div>
             <div className="mt-6 border-t border-white/[0.06] pt-4">
               <div className="mb-3 flex items-baseline justify-between">
-                <span className="mv-label">Neue Tickets · 14 Tage</span>
-                <span className="text-xs text-muted-foreground"><span className="mv-num text-foreground">{ticketsWeek}</span> in 7 Tagen</span>
+                <span className="mv-label">{tt("Neue Tickets · 14 Tage")}</span>
+                <span className="text-xs text-muted-foreground"><span className="mv-num text-foreground">{ticketsWeek}</span> {tt("in 7 Tagen")}</span>
               </div>
-              <MiniBars data={ticketSeries.map((d) => ({ label: format(d.date, "dd.MM."), value: d.count }))} height={72} />
+              <MiniBars data={ticketSeries.map((d) => ({ label: format(d.date, pat("dd.MM."), { locale: dfLocale() }), value: d.count }))} height={72} />
             </div>
           </Tile>
         ) : null}
 
         {/* Schnelleingabe */}
         {canCreateEvents && (
-          <Tile label="Schnell eintragen" className={cn("md:col-span-6", canTickets ? "xl:col-span-7" : "xl:col-span-12")}>
+          <Tile label={tt("Schnell eintragen")} className={cn("md:col-span-6", canTickets ? "xl:col-span-7" : "xl:col-span-12")}>
             <p className="mb-4 text-[22px] font-medium tracking-[-0.03em] text-foreground/90 [font-family:var(--font-wordmark)]">
-              Schreib es einfach so, wie du es sagen würdest.
+              {tt("Schreib es einfach so, wie du es sagen würdest.")}
             </p>
             <QuickAdd />
-            <p className="mt-3 text-xs text-muted-foreground">Landet als persönlicher Termin im Kalender. Mit „#12“ wird er mit Ticket 12 verknüpft.</p>
+            <p className="mt-3 text-xs text-muted-foreground">{tt("Landet als persönlicher Termin im Kalender. Mit „#12“ wird er mit Ticket 12 verknüpft.")}</p>
           </Tile>
         )}
 
         {/* Heute */}
-        <Tile label="Heute" href="/calendar?view=day" className="md:col-span-3 xl:col-span-4">
+        <Tile label={tt("Heute")} href="/calendar?view=day" className="md:col-span-3 xl:col-span-4">
           {today.length === 0 ? (
-            <p className="text-sm text-muted-foreground">Heute steht nichts an.</p>
+            <p className="text-sm text-muted-foreground">{tt("Heute steht nichts an.")}</p>
           ) : (
             <ul className="space-y-1.5">
               {today.slice(0, 4).map((o) => (
@@ -143,7 +145,7 @@ export default async function DashboardPage() {
             <div className="mt-auto border-t border-white/[0.06] pt-3">
               {upcoming.map((o) => (
                 <p key={o.occurrenceKey} className="truncate text-xs text-muted-foreground">
-                  <span className="mv-num text-foreground/80">{format(o.occurrenceStart, "EEE dd.MM.", { locale: de })}</span> · {o.title}
+                  <span className="mv-num text-foreground/80">{format(o.occurrenceStart, pat("EEE dd.MM."), { locale: dfLocale() })}</span> · {o.title}
                 </p>
               ))}
             </div>
@@ -151,9 +153,9 @@ export default async function DashboardPage() {
         </Tile>
 
         {/* Meine Aufgaben */}
-        <Tile label="Meine Aufgaben" href="/tasks" className="md:col-span-3 xl:col-span-3">
+        <Tile label={tt("Meine Aufgaben")} href="/tasks" className="md:col-span-3 xl:col-span-3">
           {myTasks.length === 0 ? (
-            <p className="text-sm text-muted-foreground">Alles erledigt.</p>
+            <p className="text-sm text-muted-foreground">{tt("Alles erledigt.")}</p>
           ) : (
             <ul className="space-y-3">
               {myTasks.slice(0, 4).map((t) => (
@@ -173,11 +175,11 @@ export default async function DashboardPage() {
 
         {/* Zweite Reihe */}
         {canApps && (
-          <Tile label="Bewerbungen" href="/applications?status=NEW" className="md:col-span-3 xl:col-span-3">
+          <Tile label={tt("Bewerbungen")} href="/applications?status=NEW" className="md:col-span-3 xl:col-span-3">
             <div className="flex items-end justify-between">
               <div>
                 <div className="mv-num text-6xl font-semibold leading-none">{newApps}</div>
-                <p className="mt-2 text-xs text-muted-foreground">neu · {appsTotal} insgesamt</p>
+                <p className="mt-2 text-xs text-muted-foreground">{tt("neu ·")} {appsTotal} {tt("insgesamt")}</p>
               </div>
               <ArrowUpRight className="size-5 text-muted-foreground" />
             </div>
@@ -194,7 +196,7 @@ export default async function DashboardPage() {
 
         <Tile label="Team" href="/team" className="md:col-span-3 xl:col-span-3">
           <div className="mv-num text-6xl font-semibold leading-none">{teamSize}</div>
-          <p className="mt-2 text-xs text-muted-foreground">{activeMembers} aktiv · {absences.length} heute abwesend</p>
+          <p className="mt-2 text-xs text-muted-foreground">{activeMembers} {tt("aktiv ·")} {absences.length} {tt("heute abwesend")}</p>
           {absences.length > 0 && (
             <div className="mt-4 flex -space-x-2">
               {absences.slice(0, 6).map((a) => (
@@ -204,11 +206,11 @@ export default async function DashboardPage() {
           )}
         </Tile>
 
-        <Tile label="Systeme" href="/discord" className="md:col-span-3 xl:col-span-3">
+        <Tile label={tt("Systeme")} href="/discord" className="md:col-span-3 xl:col-span-3">
           <ul className="space-y-2.5 text-sm">
-            <StatusLine label="Discord-Bot" ok={botOnline} detail={botOnline ? `${bot?.ping ?? "–"} ms` : bot?.lastHeartbeat ? fmtRelative(bot.lastHeartbeat) : "offline"} />
-            <StatusLine label="Worker" ok={workerOnline} detail={workerOnline ? "aktiv" : "nicht aktiv"} />
-            <StatusLine label="Datenbank" ok detail="verbunden" />
+            <StatusLine label={tt("Discord-Bot")} ok={botOnline} detail={botOnline ? `${bot?.ping ?? "–"} ms` : bot?.lastHeartbeat ? fmtRelative(bot.lastHeartbeat) : "offline"} />
+            <StatusLine label="Worker" ok={workerOnline} detail={workerOnline ? tt("aktiv") : tt("nicht aktiv")} />
+            <StatusLine label={tt("Datenbank")} ok detail={tt("verbunden")} />
           </ul>
         </Tile>
 
@@ -217,11 +219,11 @@ export default async function DashboardPage() {
             <div className="flex items-end gap-6">
               <div>
                 <div className="mv-num text-5xl font-semibold leading-none">{reviewAgg?._count ? fmtAvg(reviewAgg._avg.rating) : "—"}</div>
-                <p className="mt-2 text-xs text-muted-foreground">★ aus {reviewAgg?._count ?? 0} Bewertungen</p>
+                <p className="mt-2 text-xs text-muted-foreground">{tt("★ aus")} {reviewAgg?._count ?? 0} {tt("Bewertungen")}</p>
               </div>
               <div>
                 <div className="mv-num text-5xl font-semibold leading-none">{openSuggestions}</div>
-                <p className="mt-2 text-xs text-muted-foreground">offene Vorschläge</p>
+                <p className="mt-2 text-xs text-muted-foreground">{tt("offene Vorschläge")}</p>
               </div>
             </div>
           </Tile>
@@ -229,9 +231,9 @@ export default async function DashboardPage() {
 
         {/* Dritte Reihe */}
         {canTickets && (
-          <Tile label="Dringende Tickets" href="/tickets?view=open" className="md:col-span-6 xl:col-span-7">
+          <Tile label={tt("Dringende Tickets")} href="/tickets?view=open" className="md:col-span-6 xl:col-span-7">
             {urgentTickets.length === 0 ? (
-              <p className="text-sm text-muted-foreground">Keine offenen Tickets.</p>
+              <p className="text-sm text-muted-foreground">{tt("Keine offenen Tickets.")}</p>
             ) : (
               <ul className="-mx-2">
                 {urgentTickets.map((t) => (
@@ -240,7 +242,7 @@ export default async function DashboardPage() {
                       <span className="mv-num w-14 shrink-0 text-xs text-muted-foreground">{ticketNo(t.number)}</span>
                       <span className="min-w-0 flex-1">
                         <span className="block truncate text-sm">{t.subject}</span>
-                        <span className="block truncate text-xs text-muted-foreground">{t.category.label} · {t.assignee ? ticketName(t.assignee) : "nicht zugewiesen"}</span>
+                        <span className="block truncate text-xs text-muted-foreground">{t.category.label} · {t.assignee ? ticketName(t.assignee) : tt("nicht zugewiesen")}</span>
                       </span>
                       <span className={cn("mv-chip shrink-0 px-2.5 py-0.5 text-[11px]", t.priority === "URGENT" || t.priority === "HIGH" ? "mv-accent" : "text-foreground/70")}>
                         {LABELS.priority[t.priority]}
@@ -253,16 +255,16 @@ export default async function DashboardPage() {
           </Tile>
         )}
 
-        <Tile label="Aktivität" className={cn("md:col-span-6", canTickets ? "xl:col-span-5" : "xl:col-span-12")}>
+        <Tile label={tt("Aktivität")} className={cn("md:col-span-6", canTickets ? "xl:col-span-5" : "xl:col-span-12")}>
           {activity.length === 0 ? (
-            <p className="text-sm text-muted-foreground">Noch keine Aktivität.</p>
+            <p className="text-sm text-muted-foreground">{tt("Noch keine Aktivität.")}</p>
           ) : (
             <ol className="space-y-3">
               {activity.map((e) => (
                 <li key={e.id} className="flex gap-3">
                   <span className={cn("mt-1.5 size-1.5 shrink-0 rounded-full", e.severity === "ERROR" || e.severity === "WARNING" ? "bg-brand shadow-[0_0_8px_rgb(var(--accent-glow)/0.7)]" : "bg-white/35")} />
                   <span className="min-w-0">
-                    <span className="block truncate text-sm">{e.summary}</span>
+                    <span className="block truncate text-sm">{trs(e.summary)}</span>
                     <span className="block text-[11px] text-muted-foreground">{e.actorLabel} · {fmtRelative(e.createdAt)}</span>
                   </span>
                 </li>

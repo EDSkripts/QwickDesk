@@ -1,4 +1,5 @@
 import { mkdir, readFile, unlink, writeFile } from "node:fs/promises";
+import { t } from "@/lib/i18n";
 import path from "node:path";
 import { randomToken } from "./crypto";
 
@@ -82,13 +83,13 @@ export function applicationMime(file: { type: string; name: string }) {
 
 export async function storeFile(file: File, opts?: { imagesOnly?: boolean; audioOnly?: boolean; applicationOnly?: boolean; maxBytes?: number }) {
   const max = opts?.maxBytes ?? MAX_UPLOAD_BYTES;
-  if (file.size === 0) throw new UploadError(`„${file.name}“ ist leer.`);
-  if (file.size > max) throw new UploadError(`„${file.name}“ ist zu groß (max. ${Math.round(max / 1024 / 1024)} MB).`);
+  if (file.size === 0) throw new UploadError(t("„{0}“ ist leer.", file.name));
+  if (file.size > max) throw new UploadError(t("„{0}“ ist zu groß (max. {1} MB).", file.name, Math.round(max / 1024 / 1024)));
   const mime = opts?.applicationOnly ? applicationMime(file) : file.type || "application/octet-stream";
   const ext = opts?.audioOnly ? AUDIO_MIME[mime] : opts?.applicationOnly ? APPLICATION_MIME[mime] : ALLOWED_MIME[mime];
-  if (!ext || (opts?.imagesOnly && !mime.startsWith("image/"))) throw new UploadError(opts?.audioOnly ? "Nur MP3, OGG oder WAV erlaubt." : opts?.applicationOnly ? `„${file.name}“: Dateityp nicht erlaubt.` : "Dateityp nicht erlaubt.");
+  if (!ext || (opts?.imagesOnly && !mime.startsWith("image/"))) throw new UploadError(opts?.audioOnly ? t("Nur MP3, OGG oder WAV erlaubt.") : opts?.applicationOnly ? t("„{0}“: Dateityp nicht erlaubt.", file.name) : t("Dateityp nicht erlaubt."));
   const buf = Buffer.from(await file.arrayBuffer());
-  if (!magicOk(mime, buf)) throw new UploadError(opts?.applicationOnly ? `„${file.name}“: Dateiinhalt passt nicht zum Dateityp.` : "Dateiinhalt passt nicht zum Dateityp.");
+  if (!magicOk(mime, buf)) throw new UploadError(opts?.applicationOnly ? t("„{0}“: Dateiinhalt passt nicht zum Dateityp.", file.name) : t("Dateiinhalt passt nicht zum Dateityp."));
 
   const now = new Date();
   const rel = path.posix.join(String(now.getFullYear()), String(now.getMonth() + 1).padStart(2, "0"), `${randomToken(18)}.${ext}`);
@@ -105,7 +106,7 @@ export function storedFilePath(rel: string) {
 
 function safeAbs(rel: string) {
   const abs = path.resolve(/* turbopackIgnore: true */ UPLOAD_ROOT, rel);
-  if (!abs.startsWith(UPLOAD_ROOT + path.sep)) throw new UploadError("Ungültiger Pfad");
+  if (!abs.startsWith(UPLOAD_ROOT + path.sep)) throw new UploadError(t("Ungültiger Pfad"));
   return abs;
 }
 

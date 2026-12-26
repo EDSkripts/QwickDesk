@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { t } from "@/lib/i18n";
 import { useActionState } from "react";
 import { Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -16,7 +17,7 @@ export function ResetForm({ token }: { token: string }) {
       <div className="space-y-5">
         <FormMessage success={state.success} />
         <Button asChild className="h-10 w-full rounded-full">
-          <Link href="/login">Zum Login</Link>
+          <Link href="/login">{t("Zum Login")}</Link>
         </Button>
       </div>
     );
@@ -25,17 +26,17 @@ export function ResetForm({ token }: { token: string }) {
     <form action={action} className="space-y-5">
       <input type="hidden" name="token" value={token} />
       <div className="space-y-2">
-        <Label htmlFor="password">Neues Passwort</Label>
+        <Label htmlFor="password">{t("Neues Passwort")}</Label>
         <Input id="password" name="password" type="password" autoComplete="new-password" required minLength={10} className="h-10" />
       </div>
       <div className="space-y-2">
-        <Label htmlFor="confirm">Passwort bestätigen</Label>
+        <Label htmlFor="confirm">{t("Passwort bestätigen")}</Label>
         <Input id="confirm" name="confirm" type="password" autoComplete="new-password" required minLength={10} className="h-10" />
       </div>
-      <FormMessage error={state?.error ?? (!token ? "Kein gültiger Link." : undefined)} />
+      <FormMessage error={state?.error ?? (!token ? t("Kein gültiger Link.") : undefined)} />
       <Button type="submit" className="h-10 w-full rounded-full" disabled={pending || !token}>
         {pending && <Loader2 className="animate-spin" />}
-        Passwort speichern
+        {t("Passwort speichern")}
       </Button>
     </form>
   );

@@ -1,11 +1,12 @@
 import type { Metadata } from "next";
+import { t } from "@/lib/i18n";
 import { db } from "@/lib/server/db";
 import { loadGuildCache } from "@/lib/server/discord-cache";
 import { loadModule } from "@/lib/server/bot-modules";
 import { ModuleHeader } from "../ui";
 import { InvitesEditor } from "./editor";
 
-export const metadata: Metadata = { title: "Einladungsnachverfolgung" };
+export const metadata: Metadata = { get title() { return t("Einladungsnachverfolgung"); } };
 
 export default async function InvitesPage() {
   const [m, { channels, roles }, grouped, recent] = await Promise.all([

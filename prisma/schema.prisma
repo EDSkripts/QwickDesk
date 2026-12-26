@@ -994,6 +994,8 @@ model DiscordSettings {
   /// Token des separaten Musik-Bots (verschlüsselt)
   musicBotTokenEnc         String?   @db.Text
   clientId                 String?   @db.Text
+  /// Sprache der Discord-Texte dieses Servers: en | de
+  botLocale                String    @default("en") @db.VarChar(5)
   ticketCategoryId         String?   @db.Text
   ticketLogChannelId       String?   @db.Text
   transcriptChannelId      String?   @db.Text

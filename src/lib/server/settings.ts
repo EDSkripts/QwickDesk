@@ -1,20 +1,21 @@
 import { db } from "./db";
+import { t } from "@/lib/i18n";
 
 /** Report-Kategorien, die einzeln aktiviert/deaktiviert werden können. */
 export const REPORT_CATEGORIES = {
-  team: "Teammitglieder",
-  roles: "Rollen & Berechtigungen",
+  get team() { return t("Teammitglieder"); },
+  get roles() { return t("Rollen & Berechtigungen"); },
   tickets: "Tickets",
-  applications: "Bewerbungen",
-  calendar: "Termine",
-  tasks: "Aufgaben",
-  absences: "Abwesenheiten",
-  communication: "Ankündigungen & Dokumente",
-  settings: "Einstellungen",
-  bot: "Discord-Bot",
-  errors: "Fehler",
-  security: "Sicherheit",
-  system: "System, Updates & Deployments",
+  get applications() { return t("Bewerbungen"); },
+  get calendar() { return t("Termine"); },
+  get tasks() { return t("Aufgaben"); },
+  get absences() { return t("Abwesenheiten"); },
+  get communication() { return t("Ankündigungen & Dokumente"); },
+  get settings() { return t("Einstellungen"); },
+  get bot() { return t("Discord-Bot"); },
+  get errors() { return t("Fehler"); },
+  get security() { return t("Sicherheit"); },
+  get system() { return t("System, Updates & Deployments"); },
 } as const;
 export type ReportCategory = keyof typeof REPORT_CATEGORIES;
 

@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { t as tt, intlLocale } from "@/lib/i18n";
 import { z } from "zod";
 import { ActionError, secureAction } from "@/lib/auth/action";
 import { actorOf, hasPerm, type CurrentUser } from "@/lib/auth/dal";
@@ -23,19 +24,19 @@ const isPrivate = (p: ProjectRow | null | undefined) => !!p && p.visibility !== 
 /** Projekt laden und Sichtbarkeit prüfen – unsichtbare Projekte gelten als „nicht gefunden“ */
 async function loadProject(id: string, user: CurrentUser) {
   const p = await db.taskProject.findUnique({ where: { id }, include: projectInclude });
-  if (!p || !canSeeProject(access(p), user.id)) throw new ActionError("Projekt nicht gefunden.");
+  if (!p || !canSeeProject(access(p), user.id)) throw new ActionError(tt("Projekt nicht gefunden."));
   return p;
 }
 
 async function loadTask(id: string, user: CurrentUser, mode: "edit" | "delete" | "view") {
   const t = await db.task.findUnique({ where: { id }, include: { assignee: true, project: { include: projectInclude } } });
-  if (!t || (t.project && !canSeeProject(access(t.project), user.id))) throw new ActionError("Aufgabe nicht gefunden.");
+  if (!t || (t.project && !canSeeProject(access(t.project), user.id))) throw new ActionError(tt("Aufgabe nicht gefunden."));
   if (mode === "view") return t;
   // In privaten/geteilten Projekten dürfen alle Mitglieder Aufgaben bearbeiten
   const member = isPrivate(t.project);
   const own = t.creatorId === user.id || t.assigneeId === user.id || member;
   if (mode === "delete" ? !(hasPerm(user, "tasks.manage") || t.creatorId === user.id || member) : !(hasPerm(user, "tasks.manage") || own)) {
-    throw new ActionError("Keine Berechtigung für diese Aufgabe.");
+    throw new ActionError(tt("Keine Berechtigung für diese Aufgabe."));
   }
   return t;
 }
@@ -59,18 +60,18 @@ const taskSchema = z.object({
 /** Spalte prüfen: muss zum Reiter gehören */
 async function loadColumn(columnId: string, projectId: string | null) {
   const c = await db.taskColumn.findUnique({ where: { id: columnId } });
-  if (!c || c.projectId !== projectId) throw new ActionError("Spalte nicht gefunden.");
+  if (!c || c.projectId !== projectId) throw new ActionError(tt("Spalte nicht gefunden."));
   return c;
 }
 
 /** Wer die Spalten eines Reiters bearbeiten darf */
 async function assertBoardManager(projectId: string | null, user: CurrentUser) {
   if (!projectId) {
-    if (!hasPerm(user, "tasks.manage")) throw new ActionError("Nur Aufgaben-Verwalter können die Spalten im Reiter „Allgemein“ ändern.");
+    if (!hasPerm(user, "tasks.manage")) throw new ActionError(tt("Nur Aufgaben-Verwalter können die Spalten im Reiter „Allgemein“ ändern."));
     return null;
   }
   const p = await loadProject(projectId, user);
-  if (!canManageProject(access(p), user.id, hasPerm(user, "tasks.manage"))) throw new ActionError("Keine Berechtigung, die Spalten dieses Projekts zu ändern.");
+  if (!canManageProject(access(p), user.id, hasPerm(user, "tasks.manage"))) throw new ActionError(tt("Keine Berechtigung, die Spalten dieses Projekts zu ändern."));
   return p;
 }
 
@@ -80,8 +81,8 @@ export const saveTask = secureAction(["tasks.create", "tasks.manage"], taskSchem
   const project = projectId ? await loadProject(projectId, user) : null;
   if (input.assigneeId) {
     const a = await db.user.findUnique({ where: { id: input.assigneeId }, select: { status: true } });
-    if (!a || a.status !== "ACTIVE") throw new ActionError("Verantwortliche Person ist nicht aktiv.");
-    if (project && !canBeAssigned(access(project), input.assigneeId)) throw new ActionError("Die Person hat keinen Zugriff auf dieses Projekt.");
+    if (!a || a.status !== "ACTIVE") throw new ActionError(tt("Verantwortliche Person ist nicht aktiv."));
+    if (project && !canBeAssigned(access(project), input.assigneeId)) throw new ActionError(tt("Die Person hat keinen Zugriff auf dieses Projekt."));
   }
   const quiet = isPrivate(project);
   // Spalte bestimmt den Status; beim Wechsel des Reiters ohne Spalte → erste passende Spalte im neuen Reiter
@@ -110,11 +111,11 @@ export const saveTask = secureAction(["tasks.create", "tasks.manage"], taskSchem
         severity: completedNow ? "SUCCESS" : "INFO",
         // Private/geteilte Projekte: keine Titel in Aktivität und Discord-Report
         summary: quiet
-          ? (!existing ? "Aufgabe in einem privaten Projekt erstellt" : completedNow ? "Aufgabe in einem privaten Projekt erledigt" : "Aufgabe in einem privaten Projekt aktualisiert")
-          : !existing ? `Aufgabe erstellt: ${t.title}` : completedNow ? `Aufgabe erledigt: ${t.title}` : `Aufgabe aktualisiert: ${t.title}`,
+          ? (!existing ? tt("Aufgabe in einem privaten Projekt erstellt") : completedNow ? tt("Aufgabe in einem privaten Projekt erledigt") : tt("Aufgabe in einem privaten Projekt aktualisiert"))
+          : !existing ? tt("Aufgabe erstellt: {0}", t.title) : completedNow ? tt("Aufgabe erledigt: {0}", t.title) : tt("Aufgabe aktualisiert: {0}", t.title),
         fields: quiet ? [] : [
-          { name: "Aufgabe", value: t.title }, { name: "Priorität", value: LABELS.priority[t.priority] },
-          { name: "Verantwortlich", value: t.assignee ? displayName(t.assignee) : "—" },
+          { name: tt("Aufgabe"), value: t.title }, { name: tt("Priorität"), value: LABELS.priority[t.priority] },
+          { name: tt("Verantwortlich"), value: t.assignee ? displayName(t.assignee) : "—" },
         ],
         report: !quiet && (!existing || completedNow),
         audit: {
@@ -126,10 +127,10 @@ export const saveTask = secureAction(["tasks.create", "tasks.manage"], taskSchem
       tx,
     );
     if (t.assigneeId && t.assigneeId !== user.id && t.assigneeId !== existing?.assigneeId) {
-      await notifyUsers([t.assigneeId], { type: "task", title: `Neue Aufgabe: ${t.title}`, body: t.dueAt ? `Fällig am ${t.dueAt.toLocaleDateString("de-DE")}` : undefined, link: `/tasks?task=${t.id}` }, tx);
+      await notifyUsers([t.assigneeId], { type: "task", title: tt("Neue Aufgabe: {0}", t.title), body: t.dueAt ? tt("Fällig am {0}", t.dueAt.toLocaleDateString(intlLocale())) : undefined, link: `/tasks?task=${t.id}` }, tx);
     }
     if (completedNow && t.creatorId && t.creatorId !== user.id) {
-      await notifyUsers([t.creatorId], { type: "task", title: `Erledigt: ${t.title}`, link: `/tasks?task=${t.id}` }, tx);
+      await notifyUsers([t.creatorId], { type: "task", title: tt("Erledigt: {0}", t.title), link: `/tasks?task=${t.id}` }, tx);
     }
     return { t, completedNow, assigned: t.assigneeId !== existing?.assigneeId && !!t.assigneeId };
   });
@@ -138,7 +139,7 @@ export const saveTask = secureAction(["tasks.create", "tasks.manage"], taskSchem
     await enqueueDiscord("task.assigned", { taskId: saved.t.id }, `task-assign:${saved.t.id}:${saved.t.assigneeId}`);
   }
   revalidatePath("/tasks");
-  return { ok: true, data: { id: saved.t.id }, message: existing ? "Aufgabe gespeichert." : "Aufgabe erstellt." };
+  return { ok: true, data: { id: saved.t.id }, message: existing ? tt("Aufgabe gespeichert.") : tt("Aufgabe erstellt.") };
 });
 
 /** Kanban: Status und Reihenfolge per Drag & Drop */
@@ -165,13 +166,13 @@ export const moveTask = secureAction(
         await recordEvent(
           {
             type: done ? "task_completed" : "task_status", category: "tasks", module: "Aufgaben", actor: actorOf(user), source: "WEB",
-            severity: done ? "SUCCESS" : "INFO", summary: isPrivate(t.project) ? `Aufgabe in privatem Projekt: ${LABELS.taskStatus[t.status]} → ${LABELS.taskStatus[status]}` : `${t.title}: ${LABELS.taskStatus[t.status]} → ${LABELS.taskStatus[status]}`,
-            fields: isPrivate(t.project) ? [] : [{ name: "Aufgabe", value: t.title }, { name: "Status", value: LABELS.taskStatus[status] }], report: done && !isPrivate(t.project),
+            severity: done ? "SUCCESS" : "INFO", summary: isPrivate(t.project) ? tt("Aufgabe in privatem Projekt: {0} → {1}", LABELS.taskStatus[t.status], LABELS.taskStatus[status]) : `${t.title}: ${LABELS.taskStatus[t.status]} → ${LABELS.taskStatus[status]}`,
+            fields: isPrivate(t.project) ? [] : [{ name: tt("Aufgabe"), value: t.title }, { name: "Status", value: LABELS.taskStatus[status] }], report: done && !isPrivate(t.project),
             audit: { action: "status", entityType: "Task", entityId: id, oldValue: { status: t.status }, newValue: { status } },
           },
           tx,
         );
-        if (done && t.creatorId && t.creatorId !== user.id) await notifyUsers([t.creatorId], { type: "task", title: `Erledigt: ${t.title}`, link: `/tasks?task=${id}` }, tx);
+        if (done && t.creatorId && t.creatorId !== user.id) await notifyUsers([t.creatorId], { type: "task", title: tt("Erledigt: {0}", t.title), link: `/tasks?task=${id}` }, tx);
       }
     });
     revalidatePath("/tasks");
@@ -186,7 +187,7 @@ export const deleteTask = secureAction(["tasks.create", "tasks.manage"], z.objec
     await tx.task.delete({ where: { id } });
     await recordEvent(
       {
-        type: "task_deleted", category: "tasks", module: "Aufgaben", actor: actorOf(user), source: "WEB", summary: isPrivate(t.project) ? "Aufgabe in privatem Projekt gelöscht" : `Aufgabe gelöscht: ${t.title}`, report: false,
+        type: "task_deleted", category: "tasks", module: "Aufgaben", actor: actorOf(user), source: "WEB", summary: isPrivate(t.project) ? tt("Aufgabe in privatem Projekt gelöscht") : tt("Aufgabe gelöscht: {0}", t.title), report: false,
         audit: { action: "delete", entityType: "Task", entityId: id, oldValue: { title: t.title, status: t.status } },
       },
       tx,
@@ -194,7 +195,7 @@ export const deleteTask = secureAction(["tasks.create", "tasks.manage"], z.objec
   });
   await Promise.all(files.map((f) => deleteStoredFile(f.storagePath)));
   revalidatePath("/tasks");
-  return { ok: true, message: "Aufgabe gelöscht." };
+  return { ok: true, message: tt("Aufgabe gelöscht.") };
 });
 
 export const addTaskComment = secureAction("tasks.view", z.object({ taskId: z.string(), content: z.string().trim().min(1).max(5000) }), async ({ taskId, content }, user) => {
@@ -203,7 +204,7 @@ export const addTaskComment = secureAction("tasks.view", z.object({ taskId: z.st
     await tx.taskComment.create({ data: { taskId, content, authorId: user.id } });
     await notifyUsers(
       [t.assigneeId, t.creatorId].filter((x) => x && x !== user.id),
-      { type: "task", title: `Neuer Kommentar: ${t.title}`, body: content.slice(0, 140), link: `/tasks?task=${taskId}` },
+      { type: "task", title: tt("Neuer Kommentar: {0}", t.title), body: content.slice(0, 140), link: `/tasks?task=${taskId}` },
       tx,
     );
   });
@@ -213,9 +214,9 @@ export const addTaskComment = secureAction("tasks.view", z.object({ taskId: z.st
 
 export const deleteTaskComment = secureAction("tasks.view", z.object({ id: z.string() }), async ({ id }, user) => {
   const c = await db.taskComment.findUnique({ where: { id } });
-  if (!c) throw new ActionError("Kommentar nicht gefunden.");
+  if (!c) throw new ActionError(tt("Kommentar nicht gefunden."));
   await loadTask(c.taskId, user, "view");
-  if (c.authorId !== user.id && !hasPerm(user, "tasks.manage")) throw new ActionError("Keine Berechtigung.");
+  if (c.authorId !== user.id && !hasPerm(user, "tasks.manage")) throw new ActionError(tt("Keine Berechtigung."));
   await db.taskComment.delete({ where: { id } });
   revalidatePath("/tasks");
   return { ok: true };
@@ -223,13 +224,13 @@ export const deleteTaskComment = secureAction("tasks.view", z.object({ id: z.str
 
 export const deleteTaskAttachment = secureAction("tasks.view", z.object({ id: z.string() }), async ({ id }, user) => {
   const a = await db.attachment.findUnique({ where: { id }, include: { task: true } });
-  if (!a?.task) throw new ActionError("Anhang nicht gefunden.");
+  if (!a?.task) throw new ActionError(tt("Anhang nicht gefunden."));
   await loadTask(a.task.id, user, "view");
-  if (a.uploadedById !== user.id && !hasPerm(user, "tasks.manage")) throw new ActionError("Keine Berechtigung.");
+  if (a.uploadedById !== user.id && !hasPerm(user, "tasks.manage")) throw new ActionError(tt("Keine Berechtigung."));
   await db.attachment.delete({ where: { id } });
   await deleteStoredFile(a.storagePath);
   revalidatePath("/tasks");
-  return { ok: true, message: "Anhang entfernt." };
+  return { ok: true, message: tt("Anhang entfernt.") };
 });
 
 // ───────────── Projekte (eigene Reiter) ─────────────
@@ -244,12 +245,12 @@ const projectSchema = z.object({
 
 export const saveProject = secureAction(["tasks.create", "tasks.manage"], projectSchema, async (input, user) => {
   const existing = input.id ? await loadProject(input.id, user) : null;
-  if (existing && !canManageProject(access(existing), user.id, hasPerm(user, "tasks.manage"))) throw new ActionError("Nur der Ersteller kann dieses Projekt ändern.");
+  if (existing && !canManageProject(access(existing), user.id, hasPerm(user, "tasks.manage"))) throw new ActionError(tt("Nur der Ersteller kann dieses Projekt ändern."));
   const memberIds = input.visibility === "SHARED" ? [...new Set(input.memberIds)].filter((id) => id !== (existing?.ownerId ?? user.id)) : [];
-  if (input.visibility === "SHARED" && !memberIds.length) throw new ActionError("Bitte mindestens eine Person auswählen, mit der das Projekt geteilt wird.");
+  if (input.visibility === "SHARED" && !memberIds.length) throw new ActionError(tt("Bitte mindestens eine Person auswählen, mit der das Projekt geteilt wird."));
   if (memberIds.length) {
     const ok = await db.user.count({ where: { id: { in: memberIds }, status: "ACTIVE" } });
-    if (ok !== memberIds.length) throw new ActionError("Mindestens eine ausgewählte Person ist nicht aktiv.");
+    if (ok !== memberIds.length) throw new ActionError(tt("Mindestens eine ausgewählte Person ist nicht aktiv."));
   }
   const p = await db.$transaction(async (tx) => {
     const last = existing ? null : await tx.taskProject.findFirst({ orderBy: { sortOrder: "desc" }, select: { sortOrder: true } });
@@ -264,11 +265,11 @@ export const saveProject = secureAction(["tasks.create", "tasks.manage"], projec
       await tx.task.updateMany({ where: { projectId: saved.id, assigneeId: { notIn: allowed } }, data: { assigneeId: null } });
     }
     const added = memberIds.filter((id) => !existing?.members.some((m) => m.userId === id));
-    if (added.length) await notifyUsers(added, { type: "task", title: `Projekt mit dir geteilt: ${saved.name}`, link: `/tasks?project=${saved.id}` }, tx);
+    if (added.length) await notifyUsers(added, { type: "task", title: tt("Projekt mit dir geteilt: {0}", saved.name), link: `/tasks?project=${saved.id}` }, tx);
     await recordEvent(
       {
         type: existing ? "task_project_updated" : "task_project_created", category: "tasks", module: "Aufgaben", actor: actorOf(user), source: "WEB", report: false,
-        summary: input.visibility === "TEAM" ? `Projekt ${existing ? "geändert" : "angelegt"}: ${saved.name}` : `Privates Projekt ${existing ? "geändert" : "angelegt"}`,
+        summary: input.visibility === "TEAM" ? tt("Projekt {0}: {1}", existing ? tt("geändert") : "angelegt", saved.name) : tt("Privates Projekt {0}", existing ? tt("geändert") : "angelegt"),
         audit: { action: existing ? "update" : "create", entityType: "TaskProject", entityId: saved.id, newValue: { visibility: input.visibility, members: memberIds.length } },
       },
       tx,
@@ -276,12 +277,12 @@ export const saveProject = secureAction(["tasks.create", "tasks.manage"], projec
     return saved;
   });
   revalidatePath("/tasks");
-  return { ok: true, data: { id: p.id }, message: existing ? "Projekt gespeichert." : "Projekt angelegt." };
+  return { ok: true, data: { id: p.id }, message: existing ? tt("Projekt gespeichert.") : tt("Projekt angelegt.") };
 });
 
 export const deleteProject = secureAction(["tasks.create", "tasks.manage"], z.object({ id: z.string() }), async ({ id }, user) => {
   const p = await loadProject(id, user);
-  if (!canManageProject(access(p), user.id, hasPerm(user, "tasks.manage"))) throw new ActionError("Nur der Ersteller kann dieses Projekt löschen.");
+  if (!canManageProject(access(p), user.id, hasPerm(user, "tasks.manage"))) throw new ActionError(tt("Nur der Ersteller kann dieses Projekt löschen."));
   const files = await db.attachment.findMany({ where: { task: { projectId: id } }, select: { storagePath: true } });
   const count = await db.task.count({ where: { projectId: id } });
   await db.$transaction(async (tx) => {
@@ -289,7 +290,7 @@ export const deleteProject = secureAction(["tasks.create", "tasks.manage"], z.ob
     await recordEvent(
       {
         type: "task_project_deleted", category: "tasks", module: "Aufgaben", actor: actorOf(user), source: "WEB", report: false,
-        summary: p.visibility === "TEAM" ? `Projekt gelöscht: ${p.name} (${count} Aufgaben)` : "Privates Projekt gelöscht",
+        summary: p.visibility === "TEAM" ? tt("Projekt gelöscht: {0} ({1} Aufgaben)", p.name, count) : tt("Privates Projekt gelöscht"),
         audit: { action: "delete", entityType: "TaskProject", entityId: id, oldValue: { tasks: count } },
       },
       tx,
@@ -297,7 +298,7 @@ export const deleteProject = secureAction(["tasks.create", "tasks.manage"], z.ob
   });
   await Promise.all(files.map((f) => (f.storagePath ? deleteStoredFile(f.storagePath) : undefined)));
   revalidatePath("/tasks");
-  return { ok: true, message: `Projekt gelöscht (${count} Aufgaben).` };
+  return { ok: true, message: tt("Projekt gelöscht ({0} Aufgaben).", count) };
 });
 
 // ───────────── Spalten (frei benennbar je Reiter) ─────────────
@@ -320,21 +321,21 @@ export const saveColumn = secureAction(
         }
       });
     } else {
-      if (cols.length >= 12) throw new ActionError("Höchstens 12 Spalten pro Reiter.");
+      if (cols.length >= 12) throw new ActionError(tt("Höchstens 12 Spalten pro Reiter."));
       await db.taskColumn.create({ data: { projectId: input.projectId, title: input.title, status: input.status, sortOrder: (cols.at(-1)?.sortOrder ?? 0) + 10 } });
     }
     await recordEvent({
       type: input.id ? "task_column_updated" : "task_column_created", category: "tasks", module: "Aufgaben", actor: actorOf(user), source: "WEB", report: false,
-      summary: isPrivate(project) ? "Spalte in privatem Projekt geändert" : `Spalte ${input.id ? "geändert" : "angelegt"}: ${input.title}`,
+      summary: isPrivate(project) ? tt("Spalte in privatem Projekt geändert") : tt("Spalte {0}: {1}", input.id ? tt("geändert") : "angelegt", input.title),
     });
     revalidatePath("/tasks");
-    return { ok: true, message: input.id ? "Spalte gespeichert." : "Spalte angelegt." };
+    return { ok: true, message: input.id ? tt("Spalte gespeichert.") : tt("Spalte angelegt.") };
   },
 );
 
 export const moveColumn = secureAction(["tasks.create", "tasks.manage"], z.object({ id: z.string(), dir: z.enum(["left", "right"]) }), async ({ id, dir }, user) => {
   const c = await db.taskColumn.findUnique({ where: { id } });
-  if (!c) throw new ActionError("Spalte nicht gefunden.");
+  if (!c) throw new ActionError(tt("Spalte nicht gefunden."));
   await assertBoardManager(c.projectId, user);
   const cols = await ensureColumns(c.projectId);
   const i = cols.findIndex((x) => x.id === id);
@@ -349,10 +350,10 @@ export const moveColumn = secureAction(["tasks.create", "tasks.manage"], z.objec
 
 export const deleteColumn = secureAction(["tasks.create", "tasks.manage"], z.object({ id: z.string() }), async ({ id }, user) => {
   const c = await db.taskColumn.findUnique({ where: { id } });
-  if (!c) throw new ActionError("Spalte nicht gefunden.");
+  if (!c) throw new ActionError(tt("Spalte nicht gefunden."));
   const project = await assertBoardManager(c.projectId, user);
   const cols = await ensureColumns(c.projectId);
-  if (cols.length <= 1) throw new ActionError("Die letzte Spalte kann nicht gelöscht werden.");
+  if (cols.length <= 1) throw new ActionError(tt("Die letzte Spalte kann nicht gelöscht werden."));
   // Aufgaben wandern in eine Spalte gleicher Art, sonst in die erste Spalte
   const target = cols.find((x) => x.id !== c.id && x.status === c.status) ?? cols.find((x) => x.id !== c.id)!;
   const moved = await db.$transaction(async (tx) => {
@@ -360,10 +361,10 @@ export const deleteColumn = secureAction(["tasks.create", "tasks.manage"], z.obj
     await tx.taskColumn.delete({ where: { id: c.id } });
     await recordEvent({
       type: "task_column_deleted", category: "tasks", module: "Aufgaben", actor: actorOf(user), source: "WEB", report: false,
-      summary: isPrivate(project) ? "Spalte in privatem Projekt gelöscht" : `Spalte gelöscht: ${c.title} (Aufgaben → ${target.title})`,
+      summary: isPrivate(project) ? tt("Spalte in privatem Projekt gelöscht") : tt("Spalte gelöscht: {0} (Aufgaben → {1})", c.title, target.title),
     }, tx);
     return r.count;
   });
   revalidatePath("/tasks");
-  return { ok: true, message: moved ? `Spalte gelöscht – ${moved} Aufgabe(n) nach „${target.title}“ verschoben.` : "Spalte gelöscht." };
+  return { ok: true, message: moved ? tt("Spalte gelöscht – {0} Aufgabe(n) nach „{1}“ verschoben.", moved, target.title) : tt("Spalte gelöscht.") };
 });

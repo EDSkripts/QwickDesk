@@ -1,4 +1,5 @@
 import { createSign } from "node:crypto";
+import { t } from "@/lib/i18n";
 import { readFileSync } from "node:fs";
 import { generateVAPIDKeys, sendNotification } from "web-push";
 import { db } from "./db";
@@ -87,7 +88,7 @@ async function fcmAccessToken(sa: ServiceAccount) {
     body: new URLSearchParams({ grant_type: "urn:ietf:params:oauth:grant-type:jwt-bearer", assertion: `${unsigned}.${sig}` }),
     signal: AbortSignal.timeout(10_000),
   });
-  if (!res.ok) throw new Error(`FCM-Anmeldung fehlgeschlagen (${res.status})`);
+  if (!res.ok) throw new Error(t("FCM-Anmeldung fehlgeschlagen ({0})", res.status));
   const data = (await res.json()) as { access_token: string; expires_in: number };
   fcmToken = { value: data.access_token, exp: Date.now() + data.expires_in * 1000 };
   return fcmToken.value;

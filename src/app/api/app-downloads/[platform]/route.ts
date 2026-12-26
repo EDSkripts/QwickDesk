@@ -1,4 +1,5 @@
 import { createReadStream } from "node:fs";
+import { t } from "@/lib/i18n";
 import { stat } from "node:fs/promises";
 import { Readable } from "node:stream";
 import { NextResponse, type NextRequest } from "next/server";
@@ -14,17 +15,17 @@ import { installTokenUser } from "@/lib/server/install-access";
 export async function GET(req: NextRequest, { params }: { params: Promise<{ platform: string }> }) {
   const user = await getCurrentUser();
   if (!user && !(await installTokenUser(req.nextUrl.searchParams.get("t")))) {
-    return NextResponse.json({ error: "Nicht angemeldet oder Link abgelaufen" }, { status: 401 });
+    return NextResponse.json({ error: t("Nicht angemeldet oder Link abgelaufen") }, { status: 401 });
   }
   const { platform } = await params;
-  if (!isPlatform(platform)) return NextResponse.json({ error: "Unbekannte Plattform" }, { status: 404 });
-  if (isWipPlatform(platform)) return NextResponse.json({ error: "Diese App ist noch in Arbeit." }, { status: 404 });
+  if (!isPlatform(platform)) return NextResponse.json({ error: t("Unbekannte Plattform") }, { status: 404 });
+  if (isWipPlatform(platform)) return NextResponse.json({ error: t("Diese App ist noch in Arbeit.") }, { status: 404 });
 
   const rel = (await listReleases())[platform];
-  if (!rel) return NextResponse.json({ error: "Für diese Plattform ist noch keine App hochgeladen." }, { status: 404 });
+  if (!rel) return NextResponse.json({ error: t("Für diese Plattform ist noch keine App hochgeladen.") }, { status: 404 });
   const file = releasePath(rel);
   const info = await stat(file).catch(() => null);
-  if (!info) return NextResponse.json({ error: "Datei nicht gefunden" }, { status: 404 });
+  if (!info) return NextResponse.json({ error: t("Datei nicht gefunden") }, { status: 404 });
 
   const stream = Readable.toWeb(createReadStream(file)) as ReadableStream<Uint8Array>;
   return new Response(stream, {

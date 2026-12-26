@@ -1,10 +1,11 @@
 /** Platzhalter, die in Ticket-Vorlagen beim Einfügen ersetzt werden. */
+import { t } from "@/lib/i18n";
 export const TEMPLATE_PLACEHOLDERS = [
-  { key: "user", label: "Name des Ticket-Erstellers" },
-  { key: "ticket", label: "Ticketnummer, z. B. #0012" },
-  { key: "kategorie", label: "Kategorie des Tickets" },
-  { key: "bearbeiter", label: "Dein Benutzername" },
-  { key: "tebex", label: "Hinterlegte Tebex-ID (leer, wenn keine)" },
+  { key: "user", get label() { return t("Name des Ticket-Erstellers"); } },
+  { key: "ticket", get label() { return t("Ticketnummer, z. B. #0012"); } },
+  { key: "kategorie", get label() { return t("Kategorie des Tickets"); } },
+  { key: "bearbeiter", get label() { return t("Dein Benutzername"); } },
+  { key: "tebex", get label() { return t("Hinterlegte Tebex-ID (leer, wenn keine)"); } },
 ] as const;
 
 export type TemplateVars = Partial<Record<(typeof TEMPLATE_PLACEHOLDERS)[number]["key"], string | null | undefined>>;

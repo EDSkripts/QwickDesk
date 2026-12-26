@@ -1,4 +1,5 @@
 import { markRequestTenant } from "@/lib/server/db";
+import { t } from "@/lib/i18n";
 import { clientIp, json, preflight, readJson } from "@/lib/server/public-cors";
 import { publicPositions, submitPublicApplication } from "@/lib/services/public-apply";
 import { answersFromForm } from "@/lib/public-application";
@@ -24,9 +25,9 @@ export async function POST(req: Request) {
 
   if (type.startsWith("multipart/form-data")) {
     const len = Number(req.headers.get("content-length") ?? 0);
-    if (len > 55 * 1024 * 1024) return json(req, { ok: false, error: "Deine Anhänge sind zusammen zu groß (max. 50 MB)." }, 413);
+    if (len > 55 * 1024 * 1024) return json(req, { ok: false, error: t("Deine Anhänge sind zusammen zu groß (max. 50 MB).") }, 413);
     const form = await req.formData().catch(() => null);
-    if (!form) return json(req, { ok: false, error: "Ungültige Anfrage." }, 400);
+    if (!form) return json(req, { ok: false, error: t("Ungültige Anfrage.") }, 400);
     const r = await submitPublicApplication({
       positionId: form.get("positionId"), discordId: form.get("discordId"), consent: form.get("consent") === "on",
       requirementsConfirmed: form.get("requirements") === "on", website: form.get("website"),
@@ -36,7 +37,7 @@ export async function POST(req: Request) {
   }
 
   const b = await readJson(req);
-  if (!b) return json(req, { ok: false, error: "Ungültige Anfrage." }, 400);
+  if (!b) return json(req, { ok: false, error: t("Ungültige Anfrage.") }, 400);
   const answers = b.answers && typeof b.answers === "object" && !Array.isArray(b.answers) ? (b.answers as Record<string, string>) : {};
   const r = await submitPublicApplication({
     positionId: b.positionId, discordId: b.discordId, consent: b.consent === true, requirementsConfirmed: b.requirementsConfirmed === true, website: b.website, answers,

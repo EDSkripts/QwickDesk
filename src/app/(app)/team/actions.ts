@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { t } from "@/lib/i18n";
 import { z } from "zod";
 import { ActionError, secureAction } from "@/lib/auth/action";
 import { actorOf } from "@/lib/auth/dal";
@@ -46,13 +47,13 @@ async function syncDiscordRole(userId: string, discordUserId: string | null | un
 
 export const createMember = secureAction("team.manage", memberSchema, async (input, user) => {
   const role = await db.role.findUnique({ where: { id: input.roleId } });
-  if (!role) throw new ActionError("Rolle nicht gefunden.");
+  if (!role) throw new ActionError(t("Rolle nicht gefunden."));
   assertRoleBelow(user, role.position);
 
   const exists = await db.user.findFirst({
     where: { OR: [{ email: input.email }, { username: { equals: input.username } }, ...(input.discordId ? [{ discordId: input.discordId }] : [])] },
   });
-  if (exists) throw new ActionError("E-Mail, Benutzername oder Discord-ID ist bereits vergeben.");
+  if (exists) throw new ActionError(t("E-Mail, Benutzername oder Discord-ID ist bereits vergeben."));
 
   if (input.password) {
     const err = passwordPolicyError(input.password);
@@ -91,8 +92,8 @@ export const createMember = secureAction("team.manage", memberSchema, async (inp
         actor: actorOf(user),
         source: "WEB",
         severity: "SUCCESS",
-        summary: `Neues Teammitglied: ${displayName(u)} (${role.name})`,
-        fields: [{ name: "Mitglied", value: displayName(u) }, { name: "Rolle", value: role.name }],
+        summary: t("Neues Teammitglied: {0} ({1})", displayName(u), role.name),
+        fields: [{ name: t("Mitglied"), value: displayName(u) }, { name: t("Rolle"), value: role.name }],
         audit: { action: "create", entityType: "TeamMember", entityId: u.member!.id, targetUserId: u.id, newValue: { username: u.username, role: role.name, status: input.status } },
       },
       tx,
@@ -110,15 +111,15 @@ export const createMember = secureAction("team.manage", memberSchema, async (inp
     setupLink = `${process.env.APP_URL ?? "http://localhost:3000"}/reset-password?token=${token}`;
   }
   revalidatePath("/team");
-  return { ok: true, data: { id: created.member!.id, setupLink }, message: "Teammitglied angelegt." };
+  return { ok: true, data: { id: created.member!.id, setupLink }, message: t("Teammitglied angelegt.") };
 });
 
 export const updateMember = secureAction("team.manage", memberSchema.extend({ memberId: z.string() }).omit({ password: true }), async (input, user) => {
   const member = await db.teamMember.findUnique({ where: { id: input.memberId }, include: { user: { include: { role: true } }, department: true } });
-  if (!member) throw new ActionError("Mitglied nicht gefunden.");
-  assertRoleBelow(user, member.user.role.position, "dieses Mitglied");
+  if (!member) throw new ActionError(t("Mitglied nicht gefunden."));
+  assertRoleBelow(user, member.user.role.position, t("dieses Mitglied"));
   const newRole = await db.role.findUnique({ where: { id: input.roleId } });
-  if (!newRole) throw new ActionError("Rolle nicht gefunden.");
+  if (!newRole) throw new ActionError(t("Rolle nicht gefunden."));
   if (newRole.id !== member.user.roleId) assertRoleBelow(user, newRole.position);
 
   const dup = await db.user.findFirst({
@@ -127,7 +128,7 @@ export const updateMember = secureAction("team.manage", memberSchema.extend({ me
       OR: [{ email: input.email }, { username: { equals: input.username } }, ...(input.discordId ? [{ discordId: input.discordId }] : [])],
     },
   });
-  if (dup) throw new ActionError("E-Mail, Benutzername oder Discord-ID ist bereits vergeben.");
+  if (dup) throw new ActionError(t("E-Mail, Benutzername oder Discord-ID ist bereits vergeben."));
 
   const before = {
     username: member.user.username, email: member.user.email, role: member.user.role.name, department: member.department?.name ?? null,
@@ -160,8 +161,8 @@ export const updateMember = secureAction("team.manage", memberSchema.extend({ me
         module: "Teamverwaltung",
         actor: actorOf(user),
         source: "WEB",
-        summary: roleChanged ? `Rolle von ${name}: ${member.user.role.name} → ${newRole.name}` : `Profil von ${name} aktualisiert`,
-        fields: roleChanged ? [{ name: "Mitglied", value: name }, { name: "Alt", value: member.user.role.name }, { name: "Neu", value: newRole.name }] : [{ name: "Mitglied", value: name }],
+        summary: roleChanged ? t("Rolle von {0}: {1} → {2}", name, member.user.role.name, newRole.name) : t("Profil von {0} aktualisiert", name),
+        fields: roleChanged ? [{ name: t("Mitglied"), value: name }, { name: t("Alt"), value: member.user.role.name }, { name: t("Neu"), value: newRole.name }] : [{ name: t("Mitglied"), value: name }],
         report: roleChanged || before.status !== input.status,
         audit: {
           action: "update", entityType: "TeamMember", entityId: member.id, targetUserId: member.userId, oldValue: before,
@@ -177,7 +178,7 @@ export const updateMember = secureAction("team.manage", memberSchema.extend({ me
           title: `${member.user.role.name} → ${newRole.name}`, fromRole: member.user.role.name, toRole: newRole.name, authorId: user.id,
         },
       });
-      await notifyUsers([member.userId], { type: "role", title: `Deine Rolle wurde auf „${newRole.name}“ geändert`, link: "/profile" }, tx);
+      await notifyUsers([member.userId], { type: "role", title: t("Deine Rolle wurde auf „{0}“ geändert", newRole.name), link: "/profile" }, tx);
     }
   });
 
@@ -185,7 +186,7 @@ export const updateMember = secureAction("team.manage", memberSchema.extend({ me
   if (roleChanged) await syncDiscordRole(member.userId, input.discordId, member.user.roleId, newRole.id);
   revalidatePath("/team");
   revalidatePath(`/team/${member.id}`);
-  return { ok: true, message: "Änderungen gespeichert." };
+  return { ok: true, message: t("Änderungen gespeichert.") };
 });
 
 export const setMemberStatus = secureAction(
@@ -193,9 +194,9 @@ export const setMemberStatus = secureAction(
   z.object({ memberId: z.string(), status: z.enum(["ACTIVE", "AWAY", "INACTIVE", "LEFT"]) }),
   async ({ memberId, status }, user) => {
     const m = await db.teamMember.findUnique({ where: { id: memberId }, include: { user: { include: { role: true } } } });
-    if (!m) throw new ActionError("Mitglied nicht gefunden.");
-    if (m.userId === user.id) throw new ActionError("Du kannst deinen eigenen Status hier nicht ändern.");
-    assertRoleBelow(user, m.user.role.position, "dieses Mitglied");
+    if (!m) throw new ActionError(t("Mitglied nicht gefunden."));
+    if (m.userId === user.id) throw new ActionError(t("Du kannst deinen eigenen Status hier nicht ändern."));
+    assertRoleBelow(user, m.user.role.position, t("dieses Mitglied"));
     const deactivate = status === "INACTIVE" || status === "LEFT";
     await db.$transaction(async (tx) => {
       await tx.teamMember.update({ where: { id: memberId }, data: { status, leftAt: status === "LEFT" ? new Date() : null } });
@@ -209,7 +210,7 @@ export const setMemberStatus = secureAction(
           source: "WEB",
           severity: deactivate ? "WARNING" : "INFO",
           summary: `${displayName(m.user)}: Status ${LABELS.memberStatus[m.status]} → ${LABELS.memberStatus[status]}`,
-          fields: [{ name: "Mitglied", value: displayName(m.user) }, { name: "Status", value: LABELS.memberStatus[status] }],
+          fields: [{ name: t("Mitglied"), value: displayName(m.user) }, { name: "Status", value: LABELS.memberStatus[status] }],
           audit: { action: "status", entityType: "TeamMember", entityId: memberId, targetUserId: m.userId, oldValue: { status: m.status }, newValue: { status } },
         },
         tx,
@@ -218,22 +219,22 @@ export const setMemberStatus = secureAction(
     if (deactivate) await revokeAllSessions(m.userId);
     revalidatePath("/team");
     revalidatePath(`/team/${memberId}`);
-    return { ok: true, message: "Status aktualisiert." };
+    return { ok: true, message: t("Status aktualisiert.") };
   },
 );
 
 /** Endgültiges Entfernen (DSGVO-Löschung). Protokolle bleiben mit Namen-Label erhalten, Verknüpfungen werden gelöst. */
-export const deleteMember = secureAction(["team.manage", "users.manage"], z.object({ memberId: z.string(), confirm: z.literal("LÖSCHEN") }), async ({ memberId }, user) => {
+export const deleteMember = secureAction(["team.manage", "users.manage"], z.object({ memberId: z.string(), confirm: z.enum(["LÖSCHEN", "DELETE"]) }), async ({ memberId }, user) => {
   const m = await db.teamMember.findUnique({ where: { id: memberId }, include: { user: { include: { role: true } } } });
-  if (!m) throw new ActionError("Mitglied nicht gefunden.");
-  if (m.userId === user.id) throw new ActionError("Du kannst dich nicht selbst löschen.");
-  assertRoleBelow(user, m.user.role.position, "dieses Mitglied");
+  if (!m) throw new ActionError(t("Mitglied nicht gefunden."));
+  if (m.userId === user.id) throw new ActionError(t("Du kannst dich nicht selbst löschen."));
+  assertRoleBelow(user, m.user.role.position, t("dieses Mitglied"));
   const name = displayName(m.user);
   await db.$transaction(async (tx) => {
     await recordEvent(
       {
         type: "member_removed", category: "team", module: "Teamverwaltung", actor: actorOf(user), source: "WEB", severity: "WARNING",
-        summary: `Teammitglied ${name} wurde endgültig entfernt`, fields: [{ name: "Mitglied", value: name }],
+        summary: t("Teammitglied {0} wurde endgültig entfernt", name), fields: [{ name: t("Mitglied"), value: name }],
         audit: { action: "delete", entityType: "TeamMember", entityId: memberId, oldValue: { username: m.user.username, role: m.user.role.name } },
       },
       tx,
@@ -241,7 +242,7 @@ export const deleteMember = secureAction(["team.manage", "users.manage"], z.obje
     await tx.user.delete({ where: { id: m.userId } });
   });
   revalidatePath("/team");
-  return { ok: true, message: `${name} wurde entfernt.` };
+  return { ok: true, message: t("{0} wurde entfernt.", name) };
 });
 
 export const addMemberRecord = secureAction(
@@ -256,7 +257,7 @@ export const addMemberRecord = secureAction(
   }),
   async (input, user) => {
     const m = await db.teamMember.findUnique({ where: { id: input.memberId }, include: { user: true } });
-    if (!m) throw new ActionError("Mitglied nicht gefunden.");
+    if (!m) throw new ActionError(t("Mitglied nicht gefunden."));
     const name = displayName(m.user);
     await db.$transaction(async (tx) => {
       const rec = await tx.memberRecord.create({
@@ -266,64 +267,64 @@ export const addMemberRecord = secureAction(
         {
           type: `record_${input.type.toLowerCase()}`, category: "team", module: "Mitarbeiterentwicklung", actor: actorOf(user), source: "WEB",
           severity: input.type === "WARNING" ? "WARNING" : "INFO",
-          summary: `${LABELS.recordType[input.type]} für ${name}: ${input.title}`,
-          fields: [{ name: "Mitglied", value: name }, { name: "Art", value: LABELS.recordType[input.type] }],
+          summary: t("{0} für {1}: {2}", LABELS.recordType[input.type], name, input.title),
+          fields: [{ name: t("Mitglied"), value: name }, { name: t("Art"), value: LABELS.recordType[input.type] }],
           report: ["PROMOTION", "DEMOTION", "WARNING"].includes(input.type),
           audit: { action: "record", entityType: "MemberRecord", entityId: rec.id, targetUserId: m.userId, newValue: { type: input.type, title: input.title } },
         },
         tx,
       );
       if (input.type !== "NOTE") {
-        await notifyUsers([m.userId], { type: "record", title: `Neuer Eintrag: ${LABELS.recordType[input.type]}`, body: input.title, link: "/profile" }, tx);
+        await notifyUsers([m.userId], { type: "record", title: t("Neuer Eintrag: {0}", LABELS.recordType[input.type]), body: input.title, link: "/profile" }, tx);
       }
     });
     revalidatePath(`/team/${m.id}`);
-    return { ok: true, message: "Eintrag gespeichert." };
+    return { ok: true, message: t("Eintrag gespeichert.") };
   },
 );
 
 export const deleteMemberRecord = secureAction("team.records", z.object({ id: z.string() }), async ({ id }, user) => {
   const rec = await db.memberRecord.findUnique({ where: { id }, include: { member: { include: { user: true } } } });
-  if (!rec) throw new ActionError("Eintrag nicht gefunden.");
+  if (!rec) throw new ActionError(t("Eintrag nicht gefunden."));
   await db.$transaction(async (tx) => {
     await tx.memberRecord.delete({ where: { id } });
     await recordEvent(
       {
         type: "record_deleted", category: "team", module: "Mitarbeiterentwicklung", actor: actorOf(user), source: "WEB",
-        summary: `Eintrag „${rec.title}“ bei ${displayName(rec.member.user)} gelöscht`, report: false,
+        summary: t("Eintrag „{0}“ bei {1} gelöscht", rec.title, displayName(rec.member.user)), report: false,
         audit: { action: "delete", entityType: "MemberRecord", entityId: id, targetUserId: rec.member.userId, oldValue: { type: rec.type, title: rec.title } },
       },
       tx,
     );
   });
   revalidatePath(`/team/${rec.memberId}`);
-  return { ok: true, message: "Eintrag gelöscht." };
+  return { ok: true, message: t("Eintrag gelöscht.") };
 });
 
 export const adminResetPassword = secureAction("users.manage", z.object({ memberId: z.string() }), async ({ memberId }, user) => {
   const m = await db.teamMember.findUnique({ where: { id: memberId }, include: { user: { include: { role: true } } } });
-  if (!m) throw new ActionError("Mitglied nicht gefunden.");
-  assertRoleBelow(user, m.user.role.position, "dieses Mitglied");
+  if (!m) throw new ActionError(t("Mitglied nicht gefunden."));
+  assertRoleBelow(user, m.user.role.position, t("dieses Mitglied"));
   const token = randomToken(32);
   await db.passwordResetToken.create({ data: { id: sha256(token), userId: m.userId, expiresAt: new Date(Date.now() + 24 * 3_600_000) } });
   await recordEvent({
     type: "password_reset_link", category: "security", module: "Benutzerverwaltung", actor: actorOf(user), source: "WEB", severity: "SECURITY",
-    summary: `Passwort-Link für ${displayName(m.user)} erstellt`, fields: [{ name: "Konto", value: m.user.username }],
+    summary: t("Passwort-Link für {0} erstellt", displayName(m.user)), fields: [{ name: t("Konto"), value: m.user.username }],
     audit: { action: "password_link", entityType: "User", entityId: m.userId, targetUserId: m.userId },
   });
-  return { ok: true, data: { link: `${process.env.APP_URL ?? "http://localhost:3000"}/reset-password?token=${token}` }, message: "Link erstellt (24 h gültig)." };
+  return { ok: true, data: { link: `${process.env.APP_URL ?? "http://localhost:3000"}/reset-password?token=${token}` }, message: t("Link erstellt (24 h gültig).") };
 });
 
 export const adminRevokeSessions = secureAction("users.manage", z.object({ memberId: z.string() }), async ({ memberId }, user) => {
   const m = await db.teamMember.findUnique({ where: { id: memberId }, include: { user: { include: { role: true } } } });
-  if (!m) throw new ActionError("Mitglied nicht gefunden.");
-  assertRoleBelow(user, m.user.role.position, "dieses Mitglied");
+  if (!m) throw new ActionError(t("Mitglied nicht gefunden."));
+  assertRoleBelow(user, m.user.role.position, t("dieses Mitglied"));
   await revokeAllSessions(m.userId);
   await recordEvent({
     type: "sessions_revoked", category: "security", module: "Benutzerverwaltung", actor: actorOf(user), source: "WEB", severity: "SECURITY",
-    summary: `Alle Sessions von ${displayName(m.user)} widerrufen`, fields: [{ name: "Konto", value: m.user.username }],
+    summary: t("Alle Sessions von {0} widerrufen", displayName(m.user)), fields: [{ name: t("Konto"), value: m.user.username }],
     audit: { action: "revoke_sessions", entityType: "User", entityId: m.userId, targetUserId: m.userId },
   });
   revalidatePath(`/team/${memberId}`);
-  return { ok: true, message: "Alle Sessions wurden widerrufen." };
+  return { ok: true, message: t("Alle Sessions wurden widerrufen.") };
 });

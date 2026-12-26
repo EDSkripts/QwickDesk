@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { t } from "@/lib/i18n";
 import { Check, Plus, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -15,35 +16,35 @@ export function AbsenceRequestButton({ members, selfId }: { members: { id: strin
   const today = new Date().toISOString().slice(0, 10);
   return (
     <>
-      <Button className="rounded-full" onClick={() => setOpen(true)}><Plus /> Abwesenheit eintragen</Button>
+      <Button className="rounded-full" onClick={() => setOpen(true)}><Plus /> {t("Abwesenheit eintragen")}</Button>
       <FormDialog
         open={open}
         onOpenChange={setOpen}
-        title="Abwesenheit eintragen"
-        description="Urlaub wird zur Genehmigung eingereicht. Krankmeldungen gelten sofort."
+        title={t("Abwesenheit eintragen")}
+        description={t("Urlaub wird zur Genehmigung eingereicht. Krankmeldungen gelten sofort.")}
         pending={pending}
-        submitLabel="Absenden"
+        submitLabel={t("Absenden")}
         onSubmit={(fd) => run(() => requestAbsence(formObject(fd) as never), { onSuccess: () => setOpen(false) })}
       >
         {members.length > 0 && (
-          <FormRow label="Für">
+          <FormRow label={t("Für")}>
             <NativeSelect name="userId" defaultValue={selfId}>
               {members.map((m) => <option key={m.id} value={m.id}>{m.id === selfId ? `${m.name} (ich)` : m.name}</option>)}
             </NativeSelect>
           </FormRow>
         )}
-        <FormRow label="Art">
+        <FormRow label={t("Art")}>
           <NativeSelect name="type" defaultValue="VACATION">
-            <option value="VACATION">Urlaub beantragen</option>
-            <option value="SICK">Krankheit melden</option>
-            <option value="OTHER">Sonstige Abwesenheit</option>
+            <option value="VACATION">{t("Urlaub beantragen")}</option>
+            <option value="SICK">{t("Krankheit melden")}</option>
+            <option value="OTHER">{t("Sonstige Abwesenheit")}</option>
           </NativeSelect>
         </FormRow>
         <div className="grid gap-4 sm:grid-cols-2">
-          <FormRow label="Von"><Input type="date" name="startDate" defaultValue={today} required /></FormRow>
-          <FormRow label="Bis"><Input type="date" name="endDate" defaultValue={today} required /></FormRow>
+          <FormRow label={t("Von")}><Input type="date" name="startDate" defaultValue={today} required /></FormRow>
+          <FormRow label={t("Bis")}><Input type="date" name="endDate" defaultValue={today} required /></FormRow>
         </div>
-        <FormRow label="Grund / Hinweis (optional)" hint="Keine Gesundheitsdaten angeben – „krank“ genügt."><Textarea name="reason" rows={2} /></FormRow>
+        <FormRow label={t("Grund / Hinweis (optional)")} hint={t("Keine Gesundheitsdaten angeben – „krank“ genügt.")}><Textarea name="reason" rows={2} /></FormRow>
       </FormDialog>
     </>
   );
@@ -53,11 +54,11 @@ export function AbsenceReview({ id }: { id: string }) {
   const { run, pending } = useAction();
   return (
     <>
-      <Button size="sm" variant="outline" disabled={pending} onClick={() => run(() => reviewAbsence({ id, decision: "APPROVED" }))}><Check /> Genehmigen</Button>
+      <Button size="sm" variant="outline" disabled={pending} onClick={() => run(() => reviewAbsence({ id, decision: "APPROVED" }))}><Check /> {t("Genehmigen")}</Button>
       <Button size="sm" variant="ghost" disabled={pending} onClick={() => {
-        const note = prompt("Begründung (optional):") ?? undefined;
+        const note = prompt(t("Begründung (optional):")) ?? undefined;
         run(() => reviewAbsence({ id, decision: "REJECTED", note }));
-      }}>Ablehnen</Button>
+      }}>{t("Ablehnen")}</Button>
     </>
   );
 }
@@ -65,7 +66,7 @@ export function AbsenceReview({ id }: { id: string }) {
 export function AbsenceCancel({ id }: { id: string }) {
   const { run, pending } = useAction();
   return (
-    <Button size="icon-sm" variant="ghost" disabled={pending} aria-label="Stornieren" onClick={() => confirm("Abwesenheit stornieren?") && run(() => cancelAbsence({ id }))}>
+    <Button size="icon-sm" variant="ghost" disabled={pending} aria-label={t("Stornieren")} onClick={() => confirm(t("Abwesenheit stornieren?")) && run(() => cancelAbsence({ id }))}>
       <X />
     </Button>
   );

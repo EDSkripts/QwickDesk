@@ -1,13 +1,14 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
+import { t as tt } from "@/lib/i18n";
 import { RsvpPill } from "../tickets/ticket-client";
 import { useRouter } from "next/navigation";
 import {
   addDays, addMonths, addWeeks, differenceInCalendarDays, endOfMonth, endOfWeek, format, isSameDay, isSameMonth, isToday, startOfDay,
   startOfMonth, startOfWeek,
 } from "date-fns";
-import { de } from "date-fns/locale";
+import { dfLocale, pat, fmtDate } from "@/lib/format";
 import { CalendarDays, ChevronLeft, ChevronRight, Clock, Lock, MapPin, Pencil, Plus, Repeat, Sparkles, Ticket, Trash2, Users } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -81,10 +82,10 @@ export function CalendarView({ view, anchor, events, users, canCreate, selfId, o
     go(view, d);
   };
   const title =
-    view === "month" ? format(date, "MMMM yyyy", { locale: de })
-      : view === "week" ? `${format(startOfWeek(date, { weekStartsOn: 1 }), "d. MMM", { locale: de })} – ${format(endOfWeek(date, { weekStartsOn: 1 }), "d. MMM yyyy", { locale: de })}`
-        : view === "day" ? format(date, "EEEE, d. MMMM yyyy", { locale: de })
-          : `Ab ${format(date, "d. MMMM yyyy", { locale: de })}`;
+    view === "month" ? format(date, pat("MMMM yyyy"), { locale: dfLocale() })
+      : view === "week" ? `${format(startOfWeek(date, { weekStartsOn: 1 }), pat("d. MMM"), { locale: dfLocale() })} – ${format(endOfWeek(date, { weekStartsOn: 1 }), pat("d. MMM yyyy"), { locale: dfLocale() })}`
+        : view === "day" ? format(date, pat("EEEE, d. MMMM yyyy"), { locale: dfLocale() })
+          : tt("Ab {0}", format(date, pat("d. MMMM yyyy"), { locale: dfLocale() }));
 
   const onDrop = (key: string, target: Date, keepTime: boolean) => {
     const ev = events.find((e) => e.key === key);
@@ -108,13 +109,13 @@ export function CalendarView({ view, anchor, events, users, canCreate, selfId, o
     <div className="flex flex-col gap-5">
       <div className="flex flex-col gap-4 lg:flex-row lg:items-end">
         <div className="min-w-0">
-          <p className="mv-label mb-2">{view === "week" ? `Kalenderwoche ${format(date, "I")}` : "Kalender"}</p>
+          <p className="mv-label mb-2">{view === "week" ? tt("Kalenderwoche {0}", format(date, "I")) : tt("Kalender")}</p>
           <div className="flex items-center gap-2">
             <h1 className="truncate text-2xl font-semibold capitalize tracking-[-0.03em] sm:text-[30px]">{title}</h1>
           </div>
         </div>
         <div className="flex flex-wrap items-center gap-2 lg:ml-auto">
-          <div className="mv-chip inline-flex p-1" role="tablist" aria-label="Kalender wählen">
+          <div className="mv-chip inline-flex p-1" role="tablist" aria-label={tt("Kalender wählen")}>
             {(["all", "mine", "team"] as const).map((c) => (
               <button
                 key={c}
@@ -123,7 +124,7 @@ export function CalendarView({ view, anchor, events, users, canCreate, selfId, o
                 onClick={() => router.push(url(view, date, c))}
                 className={cn("rounded-full px-3.5 py-1.5 text-[13px] text-foreground/60 transition-colors hover:text-foreground", cal === c && "mv-accent hover:text-[color:var(--accent-fg)]")}
               >
-                {{ all: "Alle", mine: "Persönlich", team: "Geteilt" }[c]}
+                {{ all: tt("Alle"), mine: tt("Persönlich"), team: tt("Geteilt") }[c]}
               </button>
             ))}
           </div>
@@ -134,14 +135,14 @@ export function CalendarView({ view, anchor, events, users, canCreate, selfId, o
                 onClick={() => go(v, date)}
                 className={cn("rounded-full px-3.5 py-1.5 text-[13px] text-foreground/60 transition-colors hover:text-foreground", view === v && "bg-white/[0.12] text-foreground")}
               >
-                {{ day: "Tag", week: "Woche", month: "Monat", list: "Liste" }[v]}
+                {{ day: tt("Tag"), week: tt("Woche"), month: tt("Monat"), list: tt("Liste") }[v]}
               </button>
             ))}
           </div>
           <div className="flex items-center gap-1.5">
-            <Button variant="outline" size="icon" className="mv-chip size-9 border-0" onClick={() => shift(-1)} aria-label="Zurück"><ChevronLeft /></Button>
-            <Button variant="outline" className="mv-chip h-9 border-0 px-4" onClick={() => go(view, new Date())}>Heute</Button>
-            <Button variant="outline" size="icon" className="mv-chip size-9 border-0" onClick={() => shift(1)} aria-label="Weiter"><ChevronRight /></Button>
+            <Button variant="outline" size="icon" className="mv-chip size-9 border-0" onClick={() => shift(-1)} aria-label={tt("Zurück")}><ChevronLeft /></Button>
+            <Button variant="outline" className="mv-chip h-9 border-0 px-4" onClick={() => go(view, new Date())}>{tt("Heute")}</Button>
+            <Button variant="outline" size="icon" className="mv-chip size-9 border-0" onClick={() => shift(1)} aria-label={tt("Weiter")}><ChevronRight /></Button>
           </div>
         </div>
       </div>
@@ -149,7 +150,7 @@ export function CalendarView({ view, anchor, events, users, canCreate, selfId, o
       {canCreate && (
         <div className="flex flex-col gap-3 lg:flex-row">
           <QuickAdd shared={cal === "team"} onAdded={(d) => router.push(url(view === "list" ? "week" : view, new Date(`${d}T12:00:00`)))} className="flex-1" />
-          <Button className="h-12 px-5" onClick={() => setEditing({ start: nextHalfHour() })}><Plus /> Termin</Button>
+          <Button className="h-12 px-5" onClick={() => setEditing({ start: nextHalfHour() })}><Plus /> {tt("Termin")}</Button>
         </div>
       )}
 
@@ -168,12 +169,12 @@ export function CalendarView({ view, anchor, events, users, canCreate, selfId, o
 
       {view === "week" && (
         <div className="nx-card flex flex-wrap items-center gap-x-8 gap-y-3 px-6 py-4">
-          <span className="mv-label">Die Woche in Zahlen</span>
-          <Stat n={weekEvents.length} label="Termine" />
-          <Stat n={mineCount} label="persönlich" />
+          <span className="mv-label">{tt("Die Woche in Zahlen")}</span>
+          <Stat n={weekEvents.length} label={tt("Termine")} />
+          <Stat n={mineCount} label={tt("persönlich")} />
           <Stat n={weekEvents.length - mineCount} label="geteilt" />
-          <Stat n={ticketCount} label="mit Ticket" />
-          <span className="ml-auto text-xs text-muted-foreground">Ziehen zum Verschieben · unteren Rand ziehen für die Dauer · Doppelklick für neuen Termin</span>
+          <Stat n={ticketCount} label={tt("mit Ticket")} />
+          <span className="ml-auto text-xs text-muted-foreground">{tt("Ziehen zum Verschieben · unteren Rand ziehen für die Dauer · Doppelklick für neuen Termin")}</span>
         </div>
       )}
 
@@ -237,12 +238,12 @@ export function QuickAdd({ shared = false, onAdded, className }: { shared?: bool
         value={text}
         onChange={(e) => setText(e.target.value)}
         disabled={pending}
-        aria-label="Termin schnell eintragen"
-        placeholder={`Schreib es einfach: „Meeting morgen 15 Uhr“, „Support-Call Fr 14-15 Uhr #12“`}
+        aria-label={tt("Termin schnell eintragen")}
+        placeholder={tt("Schreib es einfach: „Meeting morgen 15 Uhr“, „Support-Call Fr 14-15 Uhr #12“")}
         className="h-full min-w-0 flex-1 bg-transparent text-sm outline-none placeholder:text-muted-foreground/70"
       />
-      <span className="hidden text-[11px] text-muted-foreground sm:inline">{shared ? "geteilt" : "persönlich"}</span>
-      <Button type="submit" size="sm" disabled={pending || text.trim().length < 2} className="h-9 px-4">Eintragen</Button>
+      <span className="hidden text-[11px] text-muted-foreground sm:inline">{shared ? "geteilt" : tt("persönlich")}</span>
+      <Button type="submit" size="sm" disabled={pending || text.trim().length < 2} className="h-9 px-4">{tt("Eintragen")}</Button>
     </form>
   );
 }
@@ -273,7 +274,7 @@ function MonthGrid({ date, events, onOpen, onCreate, onDrop, onDay }: {
   return (
     <div className="nx-card overflow-hidden">
       <div className="grid grid-cols-7 border-b border-white/[0.06] text-center">
-        {["Mo", "Di", "Mi", "Do", "Fr", "Sa", "So"].map((d) => <div key={d} className="mv-label py-3">{d}</div>)}
+        {[tt("Mo"), tt("Di"), tt("Mi"), tt("Do"), tt("Fr"), tt("Sa"), tt("So")].map((d) => <div key={d} className="mv-label py-3">{d}</div>)}
       </div>
       <div className="grid grid-cols-7">
         {days.map((d) => {
@@ -314,7 +315,7 @@ function MonthGrid({ date, events, onOpen, onCreate, onDrop, onDay }: {
                   </div>
                 )}
                 {list.length > 3 && (
-                  <button onClick={() => onDay(d)} className="hidden px-1.5 text-[11px] text-muted-foreground hover:text-foreground sm:block">+{list.length - 3} weitere</button>
+                  <button onClick={() => onDay(d)} className="hidden px-1.5 text-[11px] text-muted-foreground hover:text-foreground sm:block">+{list.length - 3} {tt("weitere")}</button>
                 )}
               </div>
             </div>
@@ -374,7 +375,7 @@ function TimeGrid({ days, events, onOpen, onCreate, onDrop, onResize }: {
             <div />
             {days.map((d) => (
               <div key={d.toISOString()} className="px-2 pb-3 pt-4 text-center">
-                <div className="mv-label">{format(d, "EEE", { locale: de }).replace(".", "")}</div>
+                <div className="mv-label">{format(d, pat("EEE"), { locale: dfLocale() }).replace(".", "")}</div>
                 <div className={cn("mv-num mx-auto mt-1.5 grid size-10 place-items-center rounded-full text-[22px] font-semibold", isToday(d) ? "mv-accent mv-accent-glow" : "text-foreground/90")}>{format(d, "d")}</div>
                 <div className="mt-2 space-y-1">
                   {allDay(d).map((e) => (
@@ -524,20 +525,20 @@ function ListView({ events, onOpen }: { events: CalEvent[]; onOpen: (e: CalEvent
     }
     return [...m.entries()];
   }, [events]);
-  if (!groups.length) return <div className="nx-card"><EmptyState icon={CalendarDays} title="Keine Termine im Zeitraum" /></div>;
+  if (!groups.length) return <div className="nx-card"><EmptyState icon={CalendarDays} title={tt("Keine Termine im Zeitraum")} /></div>;
   return (
     <div className="nx-card divide-y divide-border/60">
       {groups.map(([day, list]) => (
         <div key={day} className="flex flex-col gap-2 p-4 sm:flex-row sm:gap-6">
           <div className="w-40 shrink-0">
-            <div className={cn("text-sm font-medium capitalize", isToday(new Date(day)) && "text-brand")}>{format(new Date(day), "EEEE", { locale: de })}</div>
-            <div className="text-xs text-muted-foreground">{format(new Date(day), "d. MMMM yyyy", { locale: de })}</div>
+            <div className={cn("text-sm font-medium capitalize", isToday(new Date(day)) && "text-brand")}>{format(new Date(day), pat("EEEE"), { locale: dfLocale() })}</div>
+            <div className="text-xs text-muted-foreground">{format(new Date(day), pat("d. MMMM yyyy"), { locale: dfLocale() })}</div>
           </div>
           <ul className="flex-1 space-y-1.5">
             {list.map((e) => (
               <li key={e.key}>
                 <button onClick={() => onOpen(e)} className={cn("flex w-full items-center gap-3 rounded-xl px-3 py-2 text-left text-sm", styleOf(e))}>
-                  <span className="nx-num w-24 shrink-0 text-xs opacity-80">{e.allDay ? "Ganztägig" : `${format(new Date(e.start), "HH:mm")} – ${format(new Date(e.end), "HH:mm")}`}</span>
+                  <span className="nx-num w-24 shrink-0 text-xs opacity-80">{e.allDay ? tt("Ganztägig") : `${format(new Date(e.start), "HH:mm")} – ${format(new Date(e.end), "HH:mm")}`}</span>
                   <span className="flex-1 truncate text-foreground">{e.title}</span>
                   {e.recurrence !== "NONE" && <Repeat className="size-3.5 opacity-60" />}
                   {e.kind === "event" && <span className="hidden text-xs opacity-80 sm:inline">{LABELS.eventCategory[e.category]}</span>}
@@ -562,19 +563,19 @@ function EventDetail({ event, selfId, onClose, onEdit }: { event: CalEvent | nul
       <DialogContent className="sm:max-w-lg">
         <DialogHeader>
           <div className="flex flex-wrap items-center gap-2">
-            {event.kind === "event" ? <Pill tone="brand">{LABELS.eventCategory[event.category]}</Pill> : <Pill>Abwesenheit</Pill>}
+            {event.kind === "event" ? <Pill tone="brand">{LABELS.eventCategory[event.category]}</Pill> : <Pill>{tt("Abwesenheit")}</Pill>}
             {event.kind === "event" && <StatusPill status={event.status} label={LABELS.eventStatus[event.status]} />}
-            {event.kind === "event" && (event.visibility === "PRIVATE" ? <Pill><Lock className="size-3" /> Persönlich</Pill> : <Pill><Users className="size-3" /> Geteilt</Pill>)}
+            {event.kind === "event" && (event.visibility === "PRIVATE" ? <Pill><Lock className="size-3" /> {tt("Persönlich")}</Pill> : <Pill><Users className="size-3" /> {tt("Geteilt")}</Pill>)}
           </div>
           <DialogTitle className="mt-2 text-xl">{event.title}</DialogTitle>
         </DialogHeader>
         <div className="space-y-3 text-sm">
           <p className="flex items-center gap-2 text-muted-foreground"><Clock className="size-4" />
-            {event.allDay ? `${format(s, "EEEE, d. MMMM", { locale: de })} · ganztägig` : `${format(s, "EEEE, d. MMMM · HH:mm", { locale: de })} – ${format(e, isSameDay(s, e) ? "HH:mm" : "d. MMM HH:mm", { locale: de })} Uhr`}
+            {event.allDay ? tt("{0} · ganztägig", format(s, pat("EEEE, d. MMMM"), { locale: dfLocale() })) : tt("{0} – {1} Uhr", format(s, pat("EEEE, d. MMMM · HH:mm"), { locale: dfLocale() }), format(e, isSameDay(s, e) ? "HH:mm" : pat("d. MMM HH:mm"), { locale: dfLocale() }))}
           </p>
           {event.recurrence !== "NONE" && (
             <p className="flex items-center gap-2 text-muted-foreground"><Repeat className="size-4" />
-              {event.recurrenceInterval > 1 ? `Alle ${event.recurrenceInterval} · ` : ""}{LABELS.recurrence[event.recurrence]}{event.recurrenceUntil ? ` bis ${format(new Date(event.recurrenceUntil), "dd.MM.yyyy")}` : ""}
+              {event.recurrenceInterval > 1 ? tt("Alle {0} · ", event.recurrenceInterval) : ""}{LABELS.recurrence[event.recurrence]}{event.recurrenceUntil ? tt(" bis {0}", fmtDate(event.recurrenceUntil)) : ""}
             </p>
           )}
           {event.location && <p className="flex items-center gap-2 text-muted-foreground"><MapPin className="size-4" />{event.location}</p>}
@@ -583,16 +584,16 @@ function EventDetail({ event, selfId, onClose, onEdit }: { event: CalEvent | nul
               <Ticket className="size-4 shrink-0" />
               <span className="mv-num text-xs text-muted-foreground">#{event.ticket.number}</span>
               <span className="min-w-0 truncate">{event.ticket.subject}</span>
-              <span className="ml-auto text-xs text-muted-foreground">Ticket öffnen →</span>
+              <span className="ml-auto text-xs text-muted-foreground">{tt("Ticket öffnen →")}</span>
             </Link>
           )}
           {event.ticket?.rsvp && (
-            <p className="flex items-center gap-2 text-xs text-muted-foreground">Antwort des Kunden: <RsvpPill rsvp={event.ticket.rsvp} /></p>
+            <p className="flex items-center gap-2 text-xs text-muted-foreground">{tt("Antwort des Kunden:")} <RsvpPill rsvp={event.ticket.rsvp} /></p>
           )}
           {event.description && <p className="whitespace-pre-wrap rounded-lg bg-white/[0.03] p-3">{event.description}</p>}
           {event.participants.length > 0 && (
             <div>
-              <p className="mb-2 flex items-center gap-2 text-xs font-medium text-muted-foreground"><Users className="size-3.5" /> Teilnehmer ({event.participants.length})</p>
+              <p className="mb-2 flex items-center gap-2 text-xs font-medium text-muted-foreground"><Users className="size-3.5" /> {tt("Teilnehmer (")}{event.participants.length})</p>
               <ul className="space-y-1.5">
                 {event.participants.map((p) => (
                   <li key={p.userId} className="flex items-center justify-between">
@@ -603,23 +604,23 @@ function EventDetail({ event, selfId, onClose, onEdit }: { event: CalEvent | nul
               </ul>
             </div>
           )}
-          {event.creator && <p className="text-xs text-muted-foreground">Erstellt von {event.creator.name}</p>}
+          {event.creator && <p className="text-xs text-muted-foreground">{tt("Erstellt von")} {event.creator.name}</p>}
         </div>
         {(amInvited || event.canEdit) && (
           <div className="flex flex-wrap items-center gap-2 border-t pt-4">
             {amInvited && (["ACCEPTED", "TENTATIVE", "DECLINED"] as const).map((st) => (
               <Button key={st} size="sm" variant={event.myStatus === st ? "default" : "outline"} disabled={pending} className="rounded-full"
                 onClick={() => run(() => respondEvent({ eventId: event.id, status: st }), { onSuccess: onClose })}>
-                {{ ACCEPTED: "Zusagen", TENTATIVE: "Vielleicht", DECLINED: "Absagen" }[st]}
+                {{ ACCEPTED: tt("Zusagen"), TENTATIVE: tt("Vielleicht"), DECLINED: tt("Absagen") }[st]}
               </Button>
             ))}
             {event.canEdit && (
               <div className="ml-auto flex gap-2">
-                <Button size="sm" variant="outline" className="rounded-full" onClick={() => onEdit(event)}><Pencil /> Bearbeiten</Button>
+                <Button size="sm" variant="outline" className="rounded-full" onClick={() => onEdit(event)}><Pencil /> {tt("Bearbeiten")}</Button>
                 <ConfirmDialogTrigger
-                  title="Termin löschen?"
-                  description={event.recurrence !== "NONE" ? "Die gesamte Terminserie wird gelöscht." : "Teilnehmer werden benachrichtigt."}
-                  confirmLabel="Löschen"
+                  title={tt("Termin löschen?")}
+                  description={event.recurrence !== "NONE" ? tt("Die gesamte Terminserie wird gelöscht.") : tt("Teilnehmer werden benachrichtigt.")}
+                  confirmLabel={tt("Löschen")}
                   onConfirm={() => run(() => deleteEvent({ id: event.id }), { onSuccess: onClose })}
                 >
                   <Button size="sm" variant="destructive" className="rounded-full"><Trash2 /></Button>
@@ -652,8 +653,8 @@ function EventForm({ init, users, selfId, tickets, defaultVisibility, onClose }:
       open
       onOpenChange={(o) => !o && onClose()}
       wide
-      title={ev ? "Termin bearbeiten" : "Neuer Termin"}
-      description={ev?.recurrence && ev.recurrence !== "NONE" ? "Änderungen gelten für die gesamte Serie." : undefined}
+      title={ev ? tt("Termin bearbeiten") : tt("Neuer Termin")}
+      description={ev?.recurrence && ev.recurrence !== "NONE" ? tt("Änderungen gelten für die gesamte Serie.") : undefined}
       pending={pending}
       onSubmit={(fd) => {
         const startRaw = String(fd.get("start"));
@@ -684,31 +685,31 @@ function EventForm({ init, users, selfId, tickets, defaultVisibility, onClose }:
         );
       }}
     >
-      <FormRow label="Titel *"><Input name="title" required defaultValue={ev?.title} autoFocus /></FormRow>
+      <FormRow label={tt("Titel *")}><Input name="title" required defaultValue={ev?.title} autoFocus /></FormRow>
       <div className="grid gap-4 sm:grid-cols-2">
-        <FormRow label="Beginn *">
+        <FormRow label={tt("Beginn *")}>
           <Input key={`s${allDay}`} name="start" type={allDay ? "date" : "datetime-local"} required defaultValue={allDay ? format(defStart, "yyyy-MM-dd") : toLocalInput(defStart)} />
         </FormRow>
-        <FormRow label="Ende *">
+        <FormRow label={tt("Ende *")}>
           <Input key={`e${allDay}`} name="end" type={allDay ? "date" : "datetime-local"} required defaultValue={allDay ? format(ev?.allDay ? addDays(defEnd, -1) : defEnd, "yyyy-MM-dd") : toLocalInput(defEnd)} />
         </FormRow>
       </div>
-      <label className="flex items-center gap-2 text-sm"><Checkbox checked={allDay} onCheckedChange={(v) => setAllDay(!!v)} /> Ganztägig</label>
+      <label className="flex items-center gap-2 text-sm"><Checkbox checked={allDay} onCheckedChange={(v) => setAllDay(!!v)} /> {tt("Ganztägig")}</label>
       <div className="grid gap-4 sm:grid-cols-3">
-        <FormRow label="Kategorie">
+        <FormRow label={tt("Kategorie")}>
           <NativeSelect name="category" defaultValue={ev?.category ?? "MEETING"}>
             {Object.entries(LABELS.eventCategory).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
           </NativeSelect>
         </FormRow>
-        <FormRow label="Kalender">
+        <FormRow label={tt("Kalender")}>
           {ticketSel ? (
-            <NativeSelect key="ticket-vis" name="visibility" value="TEAM" disabled title="Ticket-Termine sind immer geteilt">
-              <option value="TEAM">Geteilt (Ticket-Termin)</option>
+            <NativeSelect key="ticket-vis" name="visibility" value="TEAM" disabled title={tt("Ticket-Termine sind immer geteilt")}>
+              <option value="TEAM">{tt("Geteilt (Ticket-Termin)")}</option>
             </NativeSelect>
           ) : (
             <NativeSelect key="vis" name="visibility" defaultValue={ev?.visibility ?? defaultVisibility}>
-              <option value="TEAM">Geteilt (Team-Kalender)</option>
-              <option value="PRIVATE">Persönlich (nur ich & Teilnehmer)</option>
+              <option value="TEAM">{tt("Geteilt (Team-Kalender)")}</option>
+              <option value="PRIVATE">{tt("Persönlich (nur ich & Teilnehmer)")}</option>
             </NativeSelect>
           )}
         </FormRow>
@@ -719,47 +720,47 @@ function EventForm({ init, users, selfId, tickets, defaultVisibility, onClose }:
         </FormRow>
       </div>
       {(tickets.length > 0 || ev?.ticket) && (
-        <FormRow label="Verknüpftes Ticket" hint="Ticket-Termine sind immer geteilt. Am Termintag pingt der Bot Ersteller und Bearbeiter im Ticketkanal.">
+        <FormRow label={tt("Verknüpftes Ticket")} hint={tt("Ticket-Termine sind immer geteilt. Am Termintag pingt der Bot Ersteller und Bearbeiter im Ticketkanal.")}>
           <NativeSelect name="ticketId" value={ticketSel} onChange={(e) => setTicketSel(e.target.value)}>
-            <option value="">— kein Ticket —</option>
+            <option value="">{tt("— kein Ticket —")}</option>
             {ev?.ticket && !tickets.some((t) => t.id === ev.ticket!.id) && <option value={ev.ticket.id}>#{ev.ticket.number} · {ev.ticket.subject}</option>}
             {tickets.map((t) => <option key={t.id} value={t.id}>{t.label}</option>)}
           </NativeSelect>
         </FormRow>
       )}
-      <FormRow label="Ort / Kanal"><Input name="location" defaultValue={ev?.location ?? ""} placeholder="z. B. Discord – Besprechung 1" /></FormRow>
-      <FormRow label="Beschreibung"><Textarea name="description" rows={3} defaultValue={ev?.description ?? ""} /></FormRow>
+      <FormRow label={tt("Ort / Kanal")}><Input name="location" defaultValue={ev?.location ?? ""} placeholder={tt("z. B. Discord – Besprechung 1")} /></FormRow>
+      <FormRow label={tt("Beschreibung")}><Textarea name="description" rows={3} defaultValue={ev?.description ?? ""} /></FormRow>
 
       <div className="grid gap-4 sm:grid-cols-3">
-        <FormRow label="Wiederholung">
+        <FormRow label={tt("Wiederholung")}>
           <NativeSelect value={recurrence} onChange={(e) => setRecurrence(e.target.value)}>
             {Object.entries(LABELS.recurrence).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
           </NativeSelect>
         </FormRow>
         {recurrence !== "NONE" && (
           <>
-            <FormRow label="Intervall"><Input type="number" name="recurrenceInterval" min={1} max={52} defaultValue={ev?.recurrenceInterval ?? 1} /></FormRow>
-            <FormRow label="Endet am"><Input type="date" name="recurrenceUntil" defaultValue={ev?.recurrenceUntil ? format(new Date(ev.recurrenceUntil), "yyyy-MM-dd") : ""} /></FormRow>
+            <FormRow label={tt("Intervall")}><Input type="number" name="recurrenceInterval" min={1} max={52} defaultValue={ev?.recurrenceInterval ?? 1} /></FormRow>
+            <FormRow label={tt("Endet am")}><Input type="date" name="recurrenceUntil" defaultValue={ev?.recurrenceUntil ? format(new Date(ev.recurrenceUntil), "yyyy-MM-dd") : ""} /></FormRow>
           </>
         )}
       </div>
       <div className="grid gap-4 sm:grid-cols-2">
-        <FormRow label="Erinnerung">
+        <FormRow label={tt("Erinnerung")}>
           <NativeSelect name="reminderMinutes" defaultValue={ev?.reminderMinutes?.toString() ?? "30"}>
-            <option value="">Keine</option>
-            <option value="10">10 Minuten vorher</option>
-            <option value="30">30 Minuten vorher</option>
-            <option value="60">1 Stunde vorher</option>
-            <option value="1440">1 Tag vorher</option>
+            <option value="">{tt("Keine")}</option>
+            <option value="10">{tt("10 Minuten vorher")}</option>
+            <option value="30">{tt("30 Minuten vorher")}</option>
+            <option value="60">{tt("1 Stunde vorher")}</option>
+            <option value="1440">{tt("1 Tag vorher")}</option>
           </NativeSelect>
         </FormRow>
         <label className="flex items-end gap-2 pb-2 text-sm">
-          <Checkbox name="notifyDiscord" defaultChecked={ev?.notifyDiscord ?? true} /> In Discord ankündigen & erinnern
+          <Checkbox name="notifyDiscord" defaultChecked={ev?.notifyDiscord ?? true} /> {tt("In Discord ankündigen & erinnern")}
         </label>
       </div>
 
-      <FormRow label={`Teilnehmer (${participants.size})`}>
-        <Input placeholder="Filtern …" value={filter} onChange={(e) => setFilter(e.target.value)} className="mb-2 h-8" />
+      <FormRow label={tt("Teilnehmer ({0})", participants.size)}>
+        <Input placeholder={tt("Filtern …")} value={filter} onChange={(e) => setFilter(e.target.value)} className="mb-2 h-8" />
         <div className="max-h-40 space-y-0.5 overflow-y-auto rounded-lg border p-1.5">
           {users.filter((u) => u.name.toLowerCase().includes(filter.toLowerCase())).map((u) => (
             <label key={u.id} className="flex cursor-pointer items-center gap-2 rounded-md px-2 py-1.5 text-sm hover:bg-white/[0.03]">
@@ -767,7 +768,7 @@ function EventForm({ init, users, selfId, tickets, defaultVisibility, onClose }:
                 checked={participants.has(u.id)}
                 onCheckedChange={(v) => setParticipants((prev) => { const n = new Set(prev); if (v) n.add(u.id); else n.delete(u.id); return n; })}
               />
-              {u.name}{u.id === selfId && <span className="text-xs text-muted-foreground">(ich)</span>}
+              {u.name}{u.id === selfId && <span className="text-xs text-muted-foreground">{tt("(ich)")}</span>}
             </label>
           ))}
         </div>

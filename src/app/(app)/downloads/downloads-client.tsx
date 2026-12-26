@@ -1,6 +1,7 @@
 "use client";
 
 import { Fragment, useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { t as tt } from "@/lib/i18n";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { Check, Copy, Download, Laptop, MonitorDown, QrCode, Share, Smartphone, SquarePlus, TabletSmartphone, Trash2, Upload } from "lucide-react";
@@ -21,14 +22,14 @@ type InstallPrompt = Event & { prompt: () => Promise<void>; userChoice: Promise<
 const CHUNK = 8 * 1024 * 1024;
 
 const HINTS: Record<AppPlatform, string[]> = {
-  android: [
-    "APK herunterladen und öffnen.",
-    "Beim ersten Mal „Installation aus dieser Quelle zulassen“ bestätigen.",
-    "App öffnen und mit deinem Dashboard-Konto anmelden.",
-  ],
-  windows: ["Installer herunterladen und starten.", "Erscheint „Der Computer wurde durch Windows geschützt“: „Weitere Informationen“ → „Trotzdem ausführen“.", "App startet automatisch, Anmeldung bleibt gespeichert."],
-  macos: ["DMG öffnen und die App in „Programme“ ziehen.", "Beim ersten Start: Rechtsklick auf die App → „Öffnen“ (App ist nicht von Apple notariell beglaubigt)."],
-  linux: ["AppImage herunterladen.", "Ausführbar machen (Eigenschaften → „Als Programm ausführen“) und starten."],
+  get android() { return [
+    tt("APK herunterladen und öffnen."),
+    tt("Beim ersten Mal „Installation aus dieser Quelle zulassen“ bestätigen."),
+    tt("App öffnen und mit deinem Dashboard-Konto anmelden."),
+  ]; },
+  get windows() { return [tt("Installer herunterladen und starten."), tt("Erscheint „Der Computer wurde durch Windows geschützt“: „Weitere Informationen“ → „Trotzdem ausführen“."), tt("App startet automatisch, Anmeldung bleibt gespeichert.")]; },
+  get macos() { return [tt("DMG öffnen und die App in „Programme“ ziehen."), tt("Beim ersten Start: Rechtsklick auf die App → „Öffnen“ (App ist nicht von Apple notariell beglaubigt).")]; },
+  get linux() { return [tt("AppImage herunterladen."), tt("Ausführbar machen (Eigenschaften → „Als Programm ausführen“) und starten.")]; },
 };
 
 const ICONS: Record<AppPlatform, typeof Smartphone> = { android: Smartphone, windows: MonitorDown, macos: Laptop, linux: Laptop };
@@ -81,7 +82,7 @@ export function DownloadsClient({ releases, canManage, qr }: { releases: Release
     <div className="grid gap-5">
       {standalone && (
         <div className="nx-card flex items-center gap-3 p-4 text-sm">
-          <Check className="size-4 text-success" /> Du nutzt das Dashboard bereits als App.
+          <Check className="size-4 text-success" /> {tt("Du nutzt das Dashboard bereits als App.")}
         </div>
       )}
 
@@ -96,12 +97,12 @@ export function DownloadsClient({ releases, canManage, qr }: { releases: Release
       </div>
 
       <section className="nx-card p-5 text-sm text-muted-foreground">
-        <h2 className="mb-2 text-[15px] font-medium text-foreground">Sicherheit & Synchronisierung</h2>
+        <h2 className="mb-2 text-[15px] font-medium text-foreground">{tt("Sicherheit & Synchronisierung")}</h2>
         <ul className="grid list-disc gap-1.5 pl-5">
-          <li>Alle Apps verbinden sich ausschließlich verschlüsselt (HTTPS) mit diesem Dashboard – es gibt keine zweite Datenbank.</li>
-          <li>Anmeldung, Rollen und Rechte sind identisch mit der Weboberfläche; Sitzungen lassen sich unter „Profil“ einzeln beenden.</li>
-          <li>Ohne Internet bleiben Aktionen in der Warteschlange und werden automatisch gesendet, sobald die Verbindung zurück ist.</li>
-          <li>Prüfe heruntergeladene Dateien bei Bedarf über die angezeigte SHA-256-Prüfsumme.</li>
+          <li>{tt("Alle Apps verbinden sich ausschließlich verschlüsselt (HTTPS) mit diesem Dashboard – es gibt keine zweite Datenbank.")}</li>
+          <li>{tt("Anmeldung, Rollen und Rechte sind identisch mit der Weboberfläche; Sitzungen lassen sich unter „Profil“ einzeln beenden.")}</li>
+          <li>{tt("Ohne Internet bleiben Aktionen in der Warteschlange und werden automatisch gesendet, sobald die Verbindung zurück ist.")}</li>
+          <li>{tt("Prüfe heruntergeladene Dateien bei Bedarf über die angezeigte SHA-256-Prüfsumme.")}</li>
         </ul>
       </section>
     </div>
@@ -115,7 +116,7 @@ function QrCard({ qr, hasAndroid }: { qr: Qr; hasAndroid: boolean }) {
       {/* SVG stammt aus der qrcode-Bibliothek (serverseitig aus einer eigenen URL erzeugt, kein Fremdinhalt) */}
       <div
         role="img"
-        aria-label="QR-Code zur App-Installation"
+        aria-label={tt("QR-Code zur App-Installation")}
         className="shrink-0 overflow-hidden rounded-xl bg-white p-2 [&>svg]:block [&>svg]:h-full [&>svg]:w-full"
         style={{ width: 176, height: 176 }}
         dangerouslySetInnerHTML={{ __html: qr.svg }}
@@ -123,15 +124,15 @@ function QrCard({ qr, hasAndroid }: { qr: Qr; hasAndroid: boolean }) {
       <div className="min-w-0 flex-1">
         <div className="flex items-center gap-2">
           <QrCode className="size-4 text-muted-foreground" />
-          <h2 className="text-[15px] font-medium">Mit dem Handy scannen</h2>
+          <h2 className="text-[15px] font-medium">{tt("Mit dem Handy scannen")}</h2>
         </div>
         <p className="mt-1.5 max-w-xl text-sm text-muted-foreground">
-          Kamera auf den Code richten und den Link öffnen. <strong className="text-foreground">Android</strong>{" "}
-          {hasAndroid ? "lädt die App direkt herunter" : "zeigt die Installation, sobald die APK hochgeladen ist"},{" "}
-          <strong className="text-foreground">iPhone/iPad</strong> zeigt die Schritte für den Home-Bildschirm. Auf dem Handy ist dafür keine Anmeldung nötig.
+          {tt("Kamera auf den Code richten und den Link öffnen.")} <strong className="text-foreground">Android</strong>{" "}
+          {hasAndroid ? tt("lädt die App direkt herunter") : tt("zeigt die Installation, sobald die APK hochgeladen ist")},{" "}
+          <strong className="text-foreground">iPhone/iPad</strong> {tt("zeigt die Schritte für den Home-Bildschirm. Auf dem Handy ist dafür keine Anmeldung nötig.")}
         </p>
         <p className="mt-2 text-xs text-muted-foreground">
-          Persönlicher Link, {qr.validMinutes} Minuten gültig, nur für die App-Installation – nicht weitergeben.
+          {tt("Persönlicher Link,")} {qr.validMinutes} {tt("Minuten gültig, nur für die App-Installation – nicht weitergeben.")}
         </p>
         <Button
           variant="outline"
@@ -143,7 +144,7 @@ function QrCard({ qr, hasAndroid }: { qr: Qr; hasAndroid: boolean }) {
             setTimeout(() => setCopied(false), 1500);
           }}
         >
-          {copied ? <Check /> : <Copy />} Link kopieren
+          {copied ? <Check /> : <Copy />} {tt("Link kopieren")}
         </Button>
       </div>
     </section>
@@ -162,8 +163,8 @@ function CardShell({ icon: Icon, title, subtitle, recommended, wip, children, ac
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-2">
             <h2 className="text-[15px] font-medium">{title}</h2>
-            {recommended && <Badge variant="secondary">Für dieses Gerät</Badge>}
-            {wip && <Badge variant="outline" className="border-amber-400/40 text-amber-300">In Arbeit</Badge>}
+            {recommended && <Badge variant="secondary">{tt("Für dieses Gerät")}</Badge>}
+            {wip && <Badge variant="outline" className="border-amber-400/40 text-amber-300">{tt("In Arbeit")}</Badge>}
           </div>
           <p className="mt-0.5 text-xs text-muted-foreground">{subtitle}</p>
         </div>
@@ -191,13 +192,13 @@ function Steps({ items }: { items: React.ReactNode[] }) {
 function IosCard({ recommended }: { recommended: boolean }) {
   if (IOS_WIP) return <WipCard icon={TabletSmartphone} title="iPhone & iPad" />;
   return (
-    <CardShell icon={TabletSmartphone} title="iPhone & iPad" subtitle="Als App auf dem Home-Bildschirm – ohne App Store" recommended={recommended}>
+    <CardShell icon={TabletSmartphone} title="iPhone & iPad" subtitle={tt("Als App auf dem Home-Bildschirm – ohne App Store")} recommended={recommended}>
       <Steps
         items={[
-          <>Diese Seite in <strong className="text-foreground">Safari</strong> öffnen.</>,
-          <>Auf <Share className="inline size-3.5 align-[-2px]" /> <strong className="text-foreground">Teilen</strong> tippen.</>,
-          <><SquarePlus className="inline size-3.5 align-[-2px]" /> <strong className="text-foreground">Zum Home-Bildschirm</strong> wählen und bestätigen.</>,
-          "Die App startet im Vollbild, bleibt angemeldet und erhält Änderungen in Echtzeit.",
+          <>{tt("Diese Seite in")} <strong className="text-foreground">Safari</strong> {tt("öffnen.")}</>,
+          <>{tt("Auf")} <Share className="inline size-3.5 align-[-2px]" /> <strong className="text-foreground">{tt("Teilen")}</strong> {tt("tippen.")}</>,
+          <><SquarePlus className="inline size-3.5 align-[-2px]" /> <strong className="text-foreground">{tt("Zum Home-Bildschirm")}</strong> {tt("wählen und bestätigen.")}</>,
+          tt("Die App startet im Vollbild, bleibt angemeldet und erhält Änderungen in Echtzeit."),
         ]}
       />
     </CardShell>
@@ -208,7 +209,7 @@ function PwaCard({ prompt, onInstalled }: { prompt: InstallPrompt | null; onInst
   return (
     <CardShell
       icon={Download}
-      title="Direkt aus dem Browser installieren"
+      title={tt("Direkt aus dem Browser installieren")}
       subtitle="Chrome, Edge, Samsung Internet · Windows, macOS, Android, ChromeOS"
       actions={
         prompt ? (
@@ -217,19 +218,19 @@ function PwaCard({ prompt, onInstalled }: { prompt: InstallPrompt | null; onInst
               await prompt.prompt();
               const { outcome } = await prompt.userChoice;
               if (outcome === "accepted") {
-                toast.success("App wird installiert");
+                toast.success(tt("App wird installiert"));
                 onInstalled();
               }
             }}
           >
-            <Download /> Jetzt installieren
+            <Download /> {tt("Jetzt installieren")}
           </Button>
         ) : undefined
       }
     >
       <p className="text-muted-foreground">
-        Kleinste Variante ohne Download-Datei: Das Dashboard wird als eigenes Fenster mit Symbol installiert und aktualisiert sich automatisch.
-        {!prompt && " Ist kein Knopf sichtbar, im Browser-Menü „App installieren“ bzw. „Als App installieren“ wählen."}
+        {tt("Kleinste Variante ohne Download-Datei: Das Dashboard wird als eigenes Fenster mit Symbol installiert und aktualisiert sich automatisch.")}
+        {!prompt && tt(" Ist kein Knopf sichtbar, im Browser-Menü „App installieren“ bzw. „Als App installieren“ wählen.")}
       </p>
     </CardShell>
   );
@@ -240,8 +241,8 @@ const isWipKey = (key: string) => (key === "ios" ? IOS_WIP : key in APP_PLATFORM
 /** Platzhalter für Apps, die noch entwickelt werden – nicht auswählbar */
 function WipCard({ icon, title }: { icon: typeof Smartphone; title: string }) {
   return (
-    <CardShell icon={icon} title={title} subtitle="Wird gerade entwickelt" wip actions={<Button disabled variant="secondary"><Download /> In Arbeit</Button>}>
-      <p className="text-muted-foreground">Diese App ist noch in Arbeit und kann noch nicht installiert werden. Bis dahin funktioniert alles im Browser.</p>
+    <CardShell icon={icon} title={title} subtitle={tt("Wird gerade entwickelt")} wip actions={<Button disabled variant="secondary"><Download /> {tt("In Arbeit")}</Button>}>
+      <p className="text-muted-foreground">{tt("Diese App ist noch in Arbeit und kann noch nicht installiert werden. Bis dahin funktioniert alles im Browser.")}</p>
     </CardShell>
   );
 }
@@ -251,12 +252,12 @@ function ReleaseCard({ platform, release, recommended, canManage }: { platform: 
   // Hooks immer vor dem frühen Return aufrufen (Regel der React-Hooks)
   const { run, pending } = useAction();
   const [copied, setCopied] = useState(false);
-  if (def.wip) return <WipCard icon={ICONS[platform]} title={`${def.label}-App`} />;
+  if (def.wip) return <WipCard icon={ICONS[platform]} title={tt("{0}-App", def.label)} />;
   return (
     <CardShell
       icon={ICONS[platform]}
-      title={`${def.label}-App`}
-      subtitle={release ? `Version ${release.version} · ${mb(release.size)} · ${fmtDateTime(release.uploadedAt)}` : `${def.fileLabel} · noch nicht bereitgestellt`}
+      title={tt("{0}-App", def.label)}
+      subtitle={release ? `Version ${release.version} · ${mb(release.size)} · ${fmtDateTime(release.uploadedAt)}` : tt("{0} · noch nicht bereitgestellt", def.fileLabel)}
       recommended={recommended}
       footer={canManage ? <UploadForm platform={platform} /> : undefined}
       actions={
@@ -265,22 +266,22 @@ function ReleaseCard({ platform, release, recommended, canManage }: { platform: 
             <Button asChild>
               {/* <a> statt <Link>: Datei-Download über eine Route */}
               <a href={`/api/app-downloads/${platform}`} download={release.filename}>
-                <Download /> Herunterladen
+                <Download /> {tt("Herunterladen")}
               </a>
             </Button>
           ) : (
             <Button disabled variant="secondary">
-              <Download /> Noch nicht verfügbar
+              <Download /> {tt("Noch nicht verfügbar")}
             </Button>
           )}
           {canManage && release && (
             <Button
               variant="ghost"
               size="icon"
-              aria-label="Datei entfernen"
+              aria-label={tt("Datei entfernen")}
               disabled={pending}
               onClick={() => {
-                if (confirm(`${def.label}-App ${release.version} wirklich entfernen?`)) run(() => deleteAppRelease({ platform }));
+                if (confirm(tt("{0}-App {1} wirklich entfernen?", def.label, release.version))) run(() => deleteAppRelease({ platform }));
               }}
             >
               <Trash2 />
@@ -318,7 +319,7 @@ function UploadForm({ platform }: { platform: AppPlatform }) {
   const [progress, setProgress] = useState<number | null>(null);
 
   async function upload(file: File) {
-    if (!version.trim()) return toast.error("Bitte zuerst eine Version angeben (z. B. 1.0.0).");
+    if (!version.trim()) return toast.error(tt("Bitte zuerst eine Version angeben (z. B. 1.0.0)."));
     const total = Math.max(1, Math.ceil(file.size / CHUNK));
     let uploadId = "";
     setProgress(0);
@@ -338,15 +339,15 @@ function UploadForm({ platform }: { platform: AppPlatform }) {
           body: file.slice(i * CHUNK, (i + 1) * CHUNK),
         });
         const data = (await res.json().catch(() => ({}))) as { error?: string; uploadId?: string };
-        if (!res.ok) throw new Error(data.error ?? `Upload fehlgeschlagen (${res.status})`);
+        if (!res.ok) throw new Error(data.error ?? tt("Upload fehlgeschlagen ({0})", res.status));
         if (data.uploadId) uploadId = data.uploadId;
         setProgress(Math.round(((i + 1) / total) * 100));
       }
-      toast.success(`${def.label}-App ${version.trim()} bereitgestellt`);
+      toast.success(tt("{0}-App {1} bereitgestellt", def.label, version.trim()));
       setVersion("");
       router.refresh();
     } catch (e) {
-      toast.error(e instanceof Error ? e.message : "Upload fehlgeschlagen");
+      toast.error(e instanceof Error ? e.message : tt("Upload fehlgeschlagen"));
     } finally {
       setProgress(null);
       if (fileRef.current) fileRef.current.value = "";
@@ -355,12 +356,12 @@ function UploadForm({ platform }: { platform: AppPlatform }) {
 
   return (
     <div className="mt-4 border-t pt-4">
-      <p className="mb-2 text-xs text-muted-foreground">Neue Version hochladen (nur Administration)</p>
+      <p className="mb-2 text-xs text-muted-foreground">{tt("Neue Version hochladen (nur Administration)")}</p>
       <div className="flex gap-2">
-        <Input value={version} onChange={(e) => setVersion(e.target.value)} placeholder="Version, z. B. 1.0.0" className="h-8 max-w-40" disabled={progress !== null} />
+        <Input value={version} onChange={(e) => setVersion(e.target.value)} placeholder={tt("Version, z. B. 1.0.0")} className="h-8 max-w-40" disabled={progress !== null} />
         <input ref={fileRef} type="file" accept={def.ext} hidden onChange={(e) => e.target.files?.[0] && upload(e.target.files[0])} />
         <Button variant="outline" disabled={progress !== null} onClick={() => fileRef.current?.click()}>
-          <Upload /> {def.ext}-Datei wählen
+          <Upload /> {def.ext}{tt("-Datei wählen")}
         </Button>
       </div>
       {progress !== null && <Progress value={progress} className="mt-3" />}

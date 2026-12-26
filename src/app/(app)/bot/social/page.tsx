@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { t } from "@/lib/i18n";
 import { db } from "@/lib/server/db";
 import { loadGuildCache } from "@/lib/server/discord-cache";
 import { loadModule } from "@/lib/server/bot-modules";
@@ -8,7 +9,7 @@ import { instagramConfig, tiktokConfig } from "@/lib/server/social-api";
 import { socialApp } from "@/lib/server/social-apps";
 import type { SocialPlatform } from "@/lib/bot/social-platforms";
 
-export const metadata: Metadata = { title: "Social-Media-Benachrichtigungen" };
+export const metadata: Metadata = { get title() { return t("Social-Media-Benachrichtigungen"); } };
 
 export default async function SocialPage({ searchParams }: { searchParams: Promise<{ tiktok?: string; instagram?: string }> }) {
   const { tiktok, instagram } = await searchParams;

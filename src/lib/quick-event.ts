@@ -2,11 +2,12 @@
  * Schnelleingabe für Termine, z. B. „Meeting mit Pam morgen 15:30“, „Zahnarzt Fr 9 Uhr 30 min“,
  * „Support-Call 18.12. 14-15 Uhr #12“. Ohne Uhrzeit wird der Termin ganztägig.
  */
+import { t as tt, getLocale } from "@/lib/i18n";
 export type QuickEvent = { title: string; start: Date; end: Date; allDay: boolean; ticketNumber: number | null };
 
 const WEEKDAYS: [RegExp, number][] = [
-  [/^(mo|mon|montag)$/, 1], [/^(di|die|dienstag)$/, 2], [/^(mi|mittwoch)$/, 3], [/^(do|don|donnerstag)$/, 4],
-  [/^(fr|fre|freitag)$/, 5], [/^(sa|samstag)$/, 6], [/^(so|sonntag)$/, 0],
+  [/^(mo|mon|montag|monday)$/, 1], [/^(di|die|dienstag|tues?|tuesday)$/, 2], [/^(mi|mittwoch|wed|wednesday)$/, 3], [/^(do|don|donnerstag|thu|thurs?|thursday)$/, 4],
+  [/^(fr|fre|freitag|fri|friday)$/, 5], [/^(sa|samstag|sat|saturday)$/, 6], [/^(so|sonntag|sun|sunday)$/, 0],
 ];
 
 const at = (d: Date, h: number, m: number) => new Date(d.getFullYear(), d.getMonth(), d.getDate(), h, m, 0, 0);
@@ -28,7 +29,7 @@ export function parseQuickEvent(input: string, now = new Date()): QuickEvent | n
 
   // Dauer „30 min“, „2 std“, „1,5h“
   let durationMin: number | null = null;
-  const dur = take(/\s(\d+(?:[.,]\d+)?)\s?(min|minuten|std|stunden|h)(?=\s)/i);
+  const dur = take(/\s(\d+(?:[.,]\d+)?)\s?(minutes?|mins?|minuten|std|stunden|hours?|hrs?|h)(?=\s)/i);
   if (dur) {
     const v = Number(dur[1].replace(",", "."));
     durationMin = /^min/i.test(dur[2]) ? Math.round(v) : Math.round(v * 60);
@@ -36,11 +37,26 @@ export function parseQuickEvent(input: string, now = new Date()): QuickEvent | n
 
   // Uhrzeit, auch als Spanne „14-15 Uhr“ / „14:00–15:30“
   let sh: number | null = null, sm = 0, eh: number | null = null, em = 0;
-  const range = take(/\s(?:von\s)?(\d{1,2})(?:[:.](\d{2}))?\s?(?:-|–|bis)\s?(\d{1,2})(?:[:.](\d{2}))?\s?(?:uhr)?(?=\s)/i);
-  if (range) {
+  const en = getLocale() === "en";
+  const range = take(new RegExp(`\\s(?:(?:von|from)\\s)?(\\d{1,2})(?:[:.](\\d{2}))?\\s?(?:-|–|bis|to)\\s?(\\d{1,2})(?:[:.](\\d{2}))?\\s?(?:uhr)?(?=\\s)(?!\\s${en ? "[ap]m" : "pm"}\\s)`, "i"));
+  // Englisch: „3pm“, „3:30 pm“, „2-3:30pm“, „from 2pm to 3pm“
+  const ap = en ? "\\s?(am|pm)" : "(am|pm)";
+  const h12 = (h: string, half: string) => (Number(h) % 12) + (half.toLowerCase() === "pm" ? 12 : 0);
+  const range12 = range ? null : take(new RegExp(`\\s(?:(?:from|at)\\s)?(\\d{1,2})(?::(\\d{2}))?(?:${ap})?\\s?(?:-|–|to)\\s?(\\d{1,2})(?::(\\d{2}))?${ap}(?=\\s)`, "i"));
+  const time12 = range || range12 ? null : take(new RegExp(`\\s(?:at\\s)?(\\d{1,2})(?::(\\d{2}))?${ap}(?=\\s)`, "i"));
+  if (range12 || time12) {
+    const hours = range12 ? [range12[1], range12[4]] : [time12![1]];
+    if (hours.some((h) => +h! < 1 || +h! > 12)) return null;
+  }
+  if (range12) {
+    sh = h12(range12[1]!, range12[3] ?? range12[6]!); sm = +(range12[2] ?? 0); eh = h12(range12[4]!, range12[6]!); em = +(range12[5] ?? 0);
+    if (!range12[3] && sh > eh) sh -= 12; // „11-1pm“ → 11 Uhr vormittags
+  } else if (time12) {
+    sh = h12(time12[1]!, time12[3]!); sm = +(time12[2] ?? 0);
+  } else if (range) {
     sh = +range[1]; sm = +(range[2] ?? 0); eh = +range[3]; em = +(range[4] ?? 0);
   } else {
-    const time = take(/\s(?:um\s)?(\d{1,2})[:.](\d{2})\s?(?:uhr)?(?=\s)/i) ?? take(/\s(?:um\s)?(\d{1,2})\s?uhr(?=\s)/i);
+    const time = take(/\s(?:(?:um|at)\s)?(\d{1,2})[:.](\d{2})\s?(?:uhr)?(?=\s)/i) ?? take(/\s(?:um\s)?(\d{1,2})\s?uhr(?=\s)/i);
     if (time) { sh = +time[1]; sm = +(time[2] ?? 0); }
   }
   if ((sh !== null && (sh > 23 || sm > 59)) || (eh !== null && (eh > 24 || em > 59))) return null;
@@ -48,13 +64,18 @@ export function parseQuickEvent(input: string, now = new Date()): QuickEvent | n
   // Datum
   let day = dayOnly(now);
   let dated = false;
-  const rel = take(/\s(heute|morgen|übermorgen|uebermorgen)(?=\s)/i);
+  const rel = take(/\s(day after tomorrow|heute|morgen|übermorgen|uebermorgen|today|tomorrow)(?=\s)/i);
   if (rel) {
     const w = rel[1].toLowerCase();
-    day = addDays(day, w === "heute" ? 0 : w === "morgen" ? 1 : 2);
+    day = addDays(day, ["heute", "today"].includes(w) ? 0 : ["morgen", "tomorrow"].includes(w) ? 1 : 2);
     dated = true;
   } else {
-    const dm = take(/\s(?:am\s)?(\d{1,2})\.(\d{1,2})\.(\d{2,4})?(?=\s)/);
+    const MONTHS = "jan feb mar apr may jun jul aug sep oct nov dec".split(" ");
+    const mName = "(jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|june?|july?|aug(?:ust)?|sept?(?:ember)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)\\.?";
+    const enDate = take(new RegExp(`\\s(?:on\\s)?(\\d{1,2})(?:st|nd|rd|th)?\\s${mName}(?:\\s(\\d{4}))?(?=\\s)`, "i"));
+    const usDate = enDate ? null : take(new RegExp(`\\s(?:on\\s)?${mName}\\s(\\d{1,2})(?:st|nd|rd|th)?(?:,?\\s(\\d{4}))?(?=\\s)`, "i"));
+    const month = (n: string) => String(MONTHS.indexOf(n.slice(0, 3).toLowerCase()) + 1);
+    const dm = enDate ? [enDate[0], enDate[1]!, month(enDate[2]!), enDate[3]] : usDate ? [usDate[0], usDate[2]!, month(usDate[1]!), usDate[3]] : take(/\s(?:am\s)?(\d{1,2})\.(\d{1,2})\.(\d{2,4})?(?=\s)/);
     if (dm) {
       const y = dm[3] ? (dm[3].length === 2 ? 2000 + +dm[3] : +dm[3]) : now.getFullYear();
       const cand = new Date(y, +dm[2] - 1, +dm[1]);
@@ -69,7 +90,7 @@ export function parseQuickEvent(input: string, now = new Date()): QuickEvent | n
         if (hit) {
           const diff = (hit[1] - now.getDay() + 7) % 7 || 7;
           day = addDays(dayOnly(now), diff === 7 && sh !== null && at(now, sh, sm) > now && hit[1] === now.getDay() ? 0 : diff);
-          text = text.replace(` ${w} `, " ");
+          text = text.replace(new RegExp(` (?:on )?${w.replace(/[.,]$/, "[.,]")} `, "i"), " ");
           dated = true;
           break;
         }
@@ -78,7 +99,7 @@ export function parseQuickEvent(input: string, now = new Date()): QuickEvent | n
   }
   void dated;
 
-  const title = text.replace(/\s(am|um|von|bis)(?=\s)/gi, " ").replace(/\s+/g, " ").trim().replace(/[,;-]+$/, "").trim() || "Termin";
+  const title = text.replace(/\s(am|um|von|bis)(?=\s)/gi, " ").replace(/\s+/g, " ").trim().replace(/[,;-]+$/, "").trim() || tt("Termin");
   if (sh === null) {
     return { title, start: day, end: addDays(day, 1), allDay: true, ticketNumber };
   }

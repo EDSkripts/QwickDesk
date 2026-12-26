@@ -3,6 +3,7 @@
  * Alles andere wird gelöscht; der Autor bekommt auf Wunsch eine DM und/oder eine kurze Antwort im Kanal.
  */
 import { PermissionFlagsBits, type Message } from "discord.js";
+import { t } from "@/lib/i18n";
 import { fillTemplate } from "@/lib/bot/modules";
 import { allowedLabel, classifyMessage, isAllowed, parsePrefixes } from "@/lib/bot/restricted";
 import { cfg, enabled } from "./state";
@@ -34,7 +35,7 @@ export async function onMessage(m: Message<true>): Promise<boolean> {
     allowed: allowedLabel(rule), server: m.guild.name,
   }).slice(0, 1900);
   if (c.dmAuthor) {
-    const extra = m.content.trim() ? `\n\n**Deine Nachricht:**\n${m.content.slice(0, 1500)}` : "";
+    const extra = m.content.trim() ? t("\n\n**Deine Nachricht:**\n{0}", m.content.slice(0, 1500)) : "";
     await m.author.send({ content: (text + extra).slice(0, 2000), allowedMentions: { parse: [] } }).catch(() => undefined);
   }
   if (c.replyInChannel && m.channel.isSendable()) {

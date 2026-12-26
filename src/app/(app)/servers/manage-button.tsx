@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { t } from "@/lib/i18n";
 import { useRouter } from "next/navigation";
 import { LayoutDashboard, Loader2 } from "lucide-react";
 import { toast } from "sonner";
@@ -11,7 +12,7 @@ import { enterServer } from "./actions";
  * „Verwalten“: wählt den Server im Dashboard. Beim ersten Mal wird seine eigene Datenbank eingerichtet –
  * bis das fertig ist, fragt der Knopf alle 3 Sekunden nach.
  */
-export function ManageButton({ guildId, size = "sm", label = "Verwalten" }: { guildId: string; size?: "sm" | "default"; label?: string }) {
+export function ManageButton({ guildId, size = "sm", label = t("Verwalten") }: { guildId: string; size?: "sm" | "default"; label?: string }) {
   const router = useRouter();
   const [state, setState] = useState<"idle" | "busy" | "setup">("idle");
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -29,7 +30,7 @@ export function ManageButton({ guildId, size = "sm", label = "Verwalten" }: { gu
   return (
     <Button size={size} onClick={go} disabled={state !== "idle"}>
       {state === "idle" ? <LayoutDashboard /> : <Loader2 className="animate-spin" />}
-      {state === "setup" ? "Wird eingerichtet …" : label}
+      {state === "setup" ? t("Wird eingerichtet …") : label}
     </Button>
   );
 }

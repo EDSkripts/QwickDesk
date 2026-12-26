@@ -1,4 +1,5 @@
 import { ChannelType, type Guild } from "discord.js";
+import { t, intlLocale } from "@/lib/i18n";
 import { db } from "@/lib/server/db";
 import { fillTemplate } from "@/lib/bot/modules";
 import { recordError } from "@/lib/server/events";
@@ -57,7 +58,7 @@ export async function tick(force = false) {
     boosts: g.premiumSubscriptionCount ?? 0, textChannels, voiceChannels, channels: textChannels + voiceChannels,
     roles: g.roles.cache.size - 1, openTickets, team,
   };
-  const n = (x: number) => x.toLocaleString("de-DE");
+  const n = (x: number) => x.toLocaleString(intlLocale());
   const vars = Object.fromEntries(Object.entries(raw).map(([k, v]) => [k, n(v)]));
 
   const roleCounts: Record<string, number> = {};
@@ -76,6 +77,6 @@ export async function tick(force = false) {
     if (!ch || !("setName" in ch)) continue;
     const name = j.name.slice(0, 100);
     if (ch.name === name || lastName.get(ch.id) === name) continue;
-    await ch.setName(name, "Statistik-Kanal").then(() => lastName.set(ch.id, name)).catch((e) => recordError("bot", e, `Statistik-Kanal ${ch.id}`));
+    await ch.setName(name, t("Statistik-Kanal")).then(() => lastName.set(ch.id, name)).catch((e) => recordError("bot", e, `Statistik-Kanal ${ch.id}`));
   }
 }

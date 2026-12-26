@@ -1,6 +1,7 @@
 "use client";
 
 import { Fragment } from "react";
+import { t } from "@/lib/i18n";
 
 /**
  * Minimaler Discord-Markdown-Renderer für Vorschauen:
@@ -32,8 +33,8 @@ function inline(s: string): React.ReactNode {
     if (p.startsWith("__") && p.endsWith("__")) return <u key={i}>{p.slice(2, -2)}</u>;
     if (p.startsWith("*") && p.endsWith("*") && p.length > 2) return <i key={i}>{p.slice(1, -1)}</i>;
     if (p.startsWith("`") && p.endsWith("`")) return <code key={i} className="rounded bg-[#1e1f22] px-1 text-[13px]">{p.slice(1, -1)}</code>;
-    if (/^<@&?\d+>$/.test(p)) return <span key={i} className="rounded bg-[#5865f2]/30 px-0.5 text-[#c9cdfb]">@{p.includes("&") ? "Rolle" : "Nutzer"}</span>;
-    if (/^<#\d+>$/.test(p)) return <span key={i} className="rounded bg-[#5865f2]/30 px-0.5 text-[#c9cdfb]">#kanal</span>;
+    if (/^<@&?\d+>$/.test(p)) return <span key={i} className="rounded bg-[#5865f2]/30 px-0.5 text-[#c9cdfb]">@{p.includes("&") ? t("Rolle") : t("Nutzer")}</span>;
+    if (/^<#\d+>$/.test(p)) return <span key={i} className="rounded bg-[#5865f2]/30 px-0.5 text-[#c9cdfb]">{t("#kanal")}</span>;
     return <Fragment key={i}>{p}</Fragment>;
   });
 }

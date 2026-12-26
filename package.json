@@ -8,6 +8,7 @@
     "start": "next start",
     "lint": "eslint",
     "typecheck": "tsc --noEmit",
+    "i18n": "node scripts/i18n.mjs",
     "test": "vitest run",
     "db:local": "tsx scripts/local-db.ts",
     "db:generate": "prisma generate",

@@ -1,4 +1,5 @@
 import { addDays, startOfDay } from "date-fns";
+import { t } from "@/lib/i18n";
 import type { Prisma } from "@/generated/prisma/client";
 import { expandOccurrences } from "@/lib/recurrence";
 import { db } from "./db";
@@ -45,7 +46,7 @@ export async function absentToday() {
 export async function dailyCounts(table: "Ticket" | "Application" | "Task" | "SystemEvent" | "Review", dateColumn: string, days: number) {
   const since = startOfDay(addDays(new Date(), -(days - 1)));
   const allowedCols = new Set(["createdAt", "submittedAt", "closedAt", "completedAt"]);
-  if (!allowedCols.has(dateColumn)) throw new Error("Ungültige Spalte");
+  if (!allowedCols.has(dateColumn)) throw new Error(t("Ungültige Spalte"));
   // Tageszuordnung (Europe/Berlin) hier statt in SQL: MariaDB-Hoster haben oft keine Zeitzonentabellen.
   const rows = await db.$queryRawUnsafe<{ d: Date }[]>(`SELECT \`${dateColumn}\` AS d FROM \`${table}\` WHERE \`${dateColumn}\` >= ?`, since);
   const berlinDay = new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Berlin" });

@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { t as tt } from "@/lib/i18n";
 import Link from "next/link";
 import { ArrowLeft } from "lucide-react";
 import { hasPerm, requirePermission } from "@/lib/auth/dal";
@@ -6,7 +7,7 @@ import { db } from "@/lib/server/db";
 import { PageHeader } from "@/components/common/page";
 import { TemplateManager } from "./template-manager";
 
-export const metadata: Metadata = { title: "Antwortvorlagen" };
+export const metadata: Metadata = { get title() { return tt("Antwortvorlagen"); } };
 
 export default async function TicketTemplatesPage() {
   const user = await requirePermission("tickets.reply");
@@ -17,11 +18,11 @@ export default async function TicketTemplatesPage() {
   return (
     <>
       <Link href="/tickets" className="mb-3 inline-flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground">
-        <ArrowLeft className="size-4" /> Alle Tickets
+        <ArrowLeft className="size-4" /> {tt("Alle Tickets")}
       </Link>
       <PageHeader
-        title="Antwortvorlagen"
-        description="Fertige Texte für Ticket-Antworten. Im Antwortfeld eines Tickets über „Vorlage“ einfügen – Platzhalter werden automatisch ersetzt."
+        title={tt("Antwortvorlagen")}
+        description={tt("Fertige Texte für Ticket-Antworten. Im Antwortfeld eines Tickets über „Vorlage“ einfügen – Platzhalter werden automatisch ersetzt.")}
       />
       <TemplateManager
         canEdit={hasPerm(user, "tickets.edit")}

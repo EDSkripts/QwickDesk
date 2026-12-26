@@ -3,6 +3,7 @@
  * Schutz vor Missbrauch (SSRF): nur http(s), keine internen/privaten Adressen – auch nicht über Weiterleitungen –,
  * höchstens 2 MB, 15 Sekunden, nur HTML/Text.
  */
+import { t } from "@/lib/i18n";
 import { lookup } from "node:dns/promises";
 import { isIP } from "node:net";
 
@@ -24,12 +25,12 @@ export function isPrivateIp(ip: string) {
 }
 
 async function assertPublic(url: URL) {
-  if (url.protocol !== "https:" && url.protocol !== "http:") throw new PageFetchError("Nur http- und https-Adressen sind erlaubt.");
-  if (url.username || url.password) throw new PageFetchError("Adressen mit Zugangsdaten sind nicht erlaubt.");
+  if (url.protocol !== "https:" && url.protocol !== "http:") throw new PageFetchError(t("Nur http- und https-Adressen sind erlaubt."));
+  if (url.username || url.password) throw new PageFetchError(t("Adressen mit Zugangsdaten sind nicht erlaubt."));
   const host = url.hostname.replace(/^\[|\]$/g, "");
-  if (host === "localhost" || host.endsWith(".localhost") || host.endsWith(".local") || host.endsWith(".internal")) throw new PageFetchError("Interne Adressen sind nicht erlaubt.");
-  const addrs = isIP(host) ? [{ address: host }] : await lookup(host, { all: true }).catch(() => { throw new PageFetchError("Die Adresse konnte nicht aufgelöst werden."); });
-  if (!addrs.length || addrs.some((a) => isPrivateIp(a.address))) throw new PageFetchError("Interne Adressen sind nicht erlaubt.");
+  if (host === "localhost" || host.endsWith(".localhost") || host.endsWith(".local") || host.endsWith(".internal")) throw new PageFetchError(t("Interne Adressen sind nicht erlaubt."));
+  const addrs = isIP(host) ? [{ address: host }] : await lookup(host, { all: true }).catch(() => { throw new PageFetchError(t("Die Adresse konnte nicht aufgelöst werden.")); });
+  if (!addrs.length || addrs.some((a) => isPrivateIp(a.address))) throw new PageFetchError(t("Interne Adressen sind nicht erlaubt."));
 }
 
 const ENTITIES: Record<string, string> = { amp: "&", lt: "<", gt: ">", quot: '"', apos: "'", nbsp: " ", auml: "ä", ouml: "ö", uuml: "ü", Auml: "Ä", Ouml: "Ö", Uuml: "Ü", szlig: "ß", euro: "€", copy: "©", ndash: "–", mdash: "—", hellip: "…", laquo: "«", raquo: "»", bdquo: "„", ldquo: "“", rdquo: "”" };
@@ -68,23 +69,23 @@ export function htmlToText(html: string) {
 
 export async function fetchPageText(raw: string): Promise<{ title: string; text: string; url: string }> {
   let url: URL;
-  try { url = new URL(raw.trim()); } catch { throw new PageFetchError("Ungültige Adresse."); }
+  try { url = new URL(raw.trim()); } catch { throw new PageFetchError(t("Ungültige Adresse.")); }
   for (let hop = 0; hop < 4; hop++) {
     await assertPublic(url);
     const res = await fetch(url, {
       redirect: "manual", signal: AbortSignal.timeout(15_000),
       headers: { "user-agent": "Mozilla/5.0 (compatible; QwickDeskBot/1.0; Wissensbasis)", accept: "text/html,text/plain;q=0.9" },
-    }).catch((e) => { throw new PageFetchError(e instanceof Error && e.name === "TimeoutError" ? "Die Seite hat nicht rechtzeitig geantwortet." : "Die Seite ist nicht erreichbar."); });
+    }).catch((e) => { throw new PageFetchError(e instanceof Error && e.name === "TimeoutError" ? t("Die Seite hat nicht rechtzeitig geantwortet.") : t("Die Seite ist nicht erreichbar.")); });
     if (res.status >= 300 && res.status < 400) {
       const loc = res.headers.get("location");
-      if (!loc) throw new PageFetchError("Ungültige Weiterleitung.");
+      if (!loc) throw new PageFetchError(t("Ungültige Weiterleitung."));
       url = new URL(loc, url);
       continue;
     }
-    if (!res.ok) throw new PageFetchError(`Die Seite antwortet mit Status ${res.status}.`);
+    if (!res.ok) throw new PageFetchError(t("Die Seite antwortet mit Status {0}.", res.status));
     const type = res.headers.get("content-type") ?? "";
-    if (!/text\/(html|plain)|application\/xhtml/.test(type)) throw new PageFetchError("Die Adresse liefert keine Webseite (nur HTML oder Text).");
-    if (Number(res.headers.get("content-length") ?? 0) > MAX_PAGE_BYTES) throw new PageFetchError("Die Seite ist zu groß (max. 2 MB).");
+    if (!/text\/(html|plain)|application\/xhtml/.test(type)) throw new PageFetchError(t("Die Adresse liefert keine Webseite (nur HTML oder Text)."));
+    if (Number(res.headers.get("content-length") ?? 0) > MAX_PAGE_BYTES) throw new PageFetchError(t("Die Seite ist zu groß (max. 2 MB)."));
     const reader = res.body?.getReader();
     const chunks: Uint8Array[] = [];
     let size = 0;
@@ -92,13 +93,13 @@ export async function fetchPageText(raw: string): Promise<{ title: string; text:
       const { done, value } = await reader.read();
       if (done) break;
       size += value.length;
-      if (size > MAX_PAGE_BYTES) { await reader.cancel(); throw new PageFetchError("Die Seite ist zu groß (max. 2 MB)."); }
+      if (size > MAX_PAGE_BYTES) { await reader.cancel(); throw new PageFetchError(t("Die Seite ist zu groß (max. 2 MB).")); }
       chunks.push(value);
     }
     const body = Buffer.concat(chunks).toString("utf8");
     const out = type.includes("text/plain") ? { title: "", text: body.slice(0, MAX_TEXT_CHARS) } : htmlToText(body);
-    if (!out.text.trim()) throw new PageFetchError("Auf der Seite wurde kein Text gefunden (evtl. wird sie erst im Browser per JavaScript aufgebaut).");
+    if (!out.text.trim()) throw new PageFetchError(t("Auf der Seite wurde kein Text gefunden (evtl. wird sie erst im Browser per JavaScript aufgebaut)."));
     return { ...out, url: url.toString() };
   }
-  throw new PageFetchError("Zu viele Weiterleitungen.");
+  throw new PageFetchError(t("Zu viele Weiterleitungen."));
 }

@@ -1,4 +1,5 @@
 import { NextResponse, type NextRequest } from "next/server";
+import { t as tt } from "@/lib/i18n";
 import { canSeeProject } from "@/lib/task-projects";
 import { getCurrentUser, hasPerm, type CurrentUser } from "@/lib/auth/dal";
 import { db } from "@/lib/server/db";
@@ -13,21 +14,21 @@ import { recordEvent } from "@/lib/server/events";
 export async function POST(req: NextRequest) {
   const origin = req.headers.get("origin");
   const host = req.headers.get("x-forwarded-host") ?? req.headers.get("host");
-  if (!origin || new URL(origin).host !== host) return NextResponse.json({ error: "Ungültige Herkunft" }, { status: 403 });
+  if (!origin || new URL(origin).host !== host) return NextResponse.json({ error: tt("Ungültige Herkunft") }, { status: 403 });
 
   const user = await getCurrentUser();
-  if (!user) return NextResponse.json({ error: "Nicht angemeldet" }, { status: 401 });
+  if (!user) return NextResponse.json({ error: tt("Nicht angemeldet") }, { status: 401 });
   const rl = await rateLimit(`upload:${user.id}`, 30, 600);
-  if (!rl.ok) return NextResponse.json({ error: "Zu viele Uploads – bitte später erneut versuchen." }, { status: 429 });
+  if (!rl.ok) return NextResponse.json({ error: tt("Zu viele Uploads – bitte später erneut versuchen.") }, { status: 429 });
 
   const form = await req.formData();
   const file = form.get("file");
   const target = String(form.get("target") ?? "");
   const targetId = String(form.get("targetId") ?? "");
-  if (!(file instanceof File)) return NextResponse.json({ error: "Keine Datei" }, { status: 400 });
+  if (!(file instanceof File)) return NextResponse.json({ error: tt("Keine Datei") }, { status: 400 });
 
   const allowed = await canAttach(user, target, targetId);
-  if (!allowed) return NextResponse.json({ error: "Keine Berechtigung" }, { status: 403 });
+  if (!allowed) return NextResponse.json({ error: tt("Keine Berechtigung") }, { status: 403 });
 
   try {
     const stored = await storeFile(file);
@@ -41,7 +42,7 @@ export async function POST(req: NextRequest) {
     });
     await recordEvent({
       type: "file_uploaded", category: "communication", module: target === "task" ? "Aufgaben" : target === "ticket" ? "Tickets" : "Dokumente", actor: { id: user.id, label: user.displayName }, source: "WEB",
-      summary: `Datei „${stored.filename}“ hochgeladen`, report: false,
+      summary: tt("Datei „{0}“ hochgeladen", stored.filename), report: false,
       audit: { action: "upload", entityType: "Attachment", entityId: att.id, newValue: { filename: stored.filename, size: stored.size, target, targetId } },
     });
     return NextResponse.json({ id: att.id, filename: att.filename, size: att.size, mimeType: att.mimeType });

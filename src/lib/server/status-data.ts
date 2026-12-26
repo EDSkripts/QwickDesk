@@ -1,3 +1,4 @@
+import { trs } from "@/lib/i18n/stored";
 import { mainDb } from "@/lib/server/db";
 import { CURRENT_KEY } from "@/lib/server/status-checks";
 import {
@@ -29,7 +30,7 @@ export async function loadStatusPage(now = new Date(), historyDays = 14) {
   const services = SERVICES.filter((s) => !s.optional || current[s.key] || byService.has(s.key)).map((s) => {
     const state: ServiceState = effectiveState(current[s.key], now);
     const history = days.map((day) => ({ day, counts: byService.get(s.key)?.get(day) }));
-    return { ...s, state, message: current[s.key]?.message ?? null, history };
+    return { ...s, state, message: trs(current[s.key]?.message ?? null), history };
   });
 
   const lastCheck = Object.values(current).map((c) => c?.checkedAt).filter(Boolean).sort().at(-1) ?? null;

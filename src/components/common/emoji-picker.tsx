@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { t } from "@/lib/i18n";
 import { Smile } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
@@ -30,7 +31,7 @@ export function EmojiPicker({ onPick, className, compact = false }: { onPick: (e
   const grid = (list: string[]) => (
     <div className="grid grid-cols-8 gap-0.5">
       {list.map((e) => (
-        <button key={e} type="button" onClick={() => pick(e)} title={e} aria-label={`Emoji ${e} einfügen`}
+        <button key={e} type="button" onClick={() => pick(e)} title={e} aria-label={t("Emoji {0} einfügen", e)}
           className="grid size-8 place-items-center rounded-md text-lg leading-none hover:bg-white/10 focus-visible:bg-white/10 focus-visible:outline-none">
           {e}
         </button>
@@ -41,7 +42,7 @@ export function EmojiPicker({ onPick, className, compact = false }: { onPick: (e
   return (
     <Popover open={open} onOpenChange={(o) => { setOpen(o); if (o) { setRecent(readRecent()); setQ(""); } }}>
       {compact ? (
-        <PopoverTrigger aria-label="Emoji einfügen" title="Emoji einfügen" className={cn("grid size-9 shrink-0 place-items-center rounded-full text-muted-foreground outline-none hover:bg-white/[0.06] hover:text-foreground focus-visible:bg-white/[0.06]", className)}>
+        <PopoverTrigger aria-label={t("Emoji einfügen")} title={t("Emoji einfügen")} className={cn("grid size-9 shrink-0 place-items-center rounded-full text-muted-foreground outline-none hover:bg-white/[0.06] hover:text-foreground focus-visible:bg-white/[0.06]", className)}>
           <Smile className="size-5" />
         </PopoverTrigger>
       ) : (
@@ -50,18 +51,18 @@ export function EmojiPicker({ onPick, className, compact = false }: { onPick: (e
         </PopoverTrigger>
       )}
       <PopoverContent align="start" className="w-[19rem] p-2">
-        <Input autoFocus value={q} onChange={(e) => setQ(e.target.value)} placeholder="Suchen, z. B. danke, haken, party …" aria-label="Emoji suchen" className="mb-2 h-8" />
+        <Input autoFocus value={q} onChange={(e) => setQ(e.target.value)} placeholder={t("Suchen, z. B. danke, haken, party …")} aria-label={t("Emoji suchen")} className="mb-2 h-8" />
         {results ? (
-          results.length ? grid(results) : <p className="px-1 py-4 text-center text-xs text-muted-foreground">Nichts gefunden.</p>
+          results.length ? grid(results) : <p className="px-1 py-4 text-center text-xs text-muted-foreground">{t("Nichts gefunden.")}</p>
         ) : (
           <>
             {recent.length > 0 && (
               <div className="mb-2">
-                <p className="mb-1 px-1 text-[11px] text-muted-foreground">Zuletzt benutzt</p>
+                <p className="mb-1 px-1 text-[11px] text-muted-foreground">{t("Zuletzt benutzt")}</p>
                 {grid(recent.slice(0, 8))}
               </div>
             )}
-            <div className="mb-1.5 flex gap-0.5 border-b pb-1.5" role="tablist" aria-label="Emoji-Kategorien">
+            <div className="mb-1.5 flex gap-0.5 border-b pb-1.5" role="tablist" aria-label={t("Emoji-Kategorien")}>
               {EMOJI_GROUPS.map((x) => (
                 <button key={x.key} type="button" role="tab" aria-selected={tab === x.key} title={x.label} aria-label={x.label} onClick={() => setTab(x.key)}
                   className={cn("grid size-8 place-items-center rounded-md text-base", tab === x.key ? "bg-white/10" : "opacity-60 hover:opacity-100")}>

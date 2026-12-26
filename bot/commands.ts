@@ -1,3 +1,5 @@
+import "@/lib/i18n/register";
+import { localize } from "./localize";
 import { PermissionFlagsBits, SlashCommandBuilder } from "discord.js";
 
 /** Alle Slash-Befehle – Rechte werden zusätzlich bei jeder Ausführung serverseitig geprüft. */
@@ -45,7 +47,7 @@ export const COMMANDS = [
         { name: "Ticket-Log", value: "ticketLogChannelId" }, { name: "Transcripts", value: "transcriptChannelId" }, { name: "Bewerbungen", value: "applicationChannelId" },
         { name: "Termine", value: "calendarChannelId" }, { name: "Ankündigungen", value: "announcementChannelId" }, { name: "Team-Benachrichtigungen", value: "notificationChannelId" },
         { name: "Bot-Log", value: "logChannelId" }))),
-].map((c) => c.toJSON());
+].map((c) => localize(c.toJSON()));
 
 function moderationCommands() {
   const P = PermissionFlagsBits;

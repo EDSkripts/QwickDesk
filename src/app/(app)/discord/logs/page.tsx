@@ -1,4 +1,6 @@
+import { trs } from "@/lib/i18n/stored";
 import type { Metadata } from "next";
+import { t } from "@/lib/i18n";
 import { Inbox } from "lucide-react";
 import type { Prisma } from "@/generated/prisma/client";
 import { requirePermission } from "@/lib/auth/dal";
@@ -9,9 +11,9 @@ import { LiveRefresh } from "@/components/shell/live-refresh";
 import { LABELS, fmtDateTime } from "@/lib/format";
 import { sp, type PageArgs } from "@/lib/types";
 
-export const metadata: Metadata = { title: "Discord-Protokoll" };
+export const metadata: Metadata = { get title() { return t("Discord-Protokoll"); } };
 const PAGE_SIZE = 40;
-const QUEUE_LABEL: Record<string, string> = { PENDING: "Wartend", PROCESSING: "In Arbeit", SENT: "Erledigt", FAILED: "Fehlgeschlagen", DEAD: "Aufgegeben", SKIPPED: "Übersprungen" };
+const QUEUE_LABEL: Record<string, string> = { get PENDING() { return t("Wartend"); }, get PROCESSING() { return t("In Arbeit"); }, get SENT() { return t("Erledigt"); }, get FAILED() { return t("Fehlgeschlagen"); }, get DEAD() { return t("Aufgegeben"); }, get SKIPPED() { return t("Übersprungen"); } };
 
 export default async function DiscordLogsPage({ searchParams }: PageArgs) {
   await requirePermission("discord.view");
@@ -28,15 +30,15 @@ export default async function DiscordLogsPage({ searchParams }: PageArgs) {
   return (
     <>
       <LiveRefresh intervalMs={20_000} />
-      <PageHeader kicker="Integration" title="Discord-Protokoll" description="Aufträge an den Bot (Web → Discord) und Ereignisse aus Discord." />
+      <PageHeader kicker="Integration" title={t("Discord-Protokoll")} description={t("Aufträge an den Bot (Web → Discord) und Ereignisse aus Discord.")} />
       <div className="grid gap-5 xl:grid-cols-[minmax(0,1fr)_400px]">
         <div>
-          <FilterBar searchPlaceholder="Auftragstyp, z. B. ticket.message" filters={[{ key: "status", label: "Alle Status", options: Object.entries(QUEUE_LABEL).map(([value, label]) => ({ value, label })) }]} />
+          <FilterBar searchPlaceholder={t("Auftragstyp, z. B. ticket.message")} filters={[{ key: "status", label: t("Alle Status"), options: Object.entries(QUEUE_LABEL).map(([value, label]) => ({ value, label })) }]} />
           <div className="nx-card overflow-hidden">
-            {jobs.length === 0 ? <EmptyState icon={Inbox} title="Keine Aufträge" /> : (
+            {jobs.length === 0 ? <EmptyState icon={Inbox} title={t("Keine Aufträge")} /> : (
               <div className="overflow-x-auto">
                 <table className="w-full min-w-[640px] text-sm">
-                  <thead><tr className="border-b text-left text-xs text-muted-foreground"><th className="px-5 py-3 font-medium">Auftrag</th><th className="px-3 py-3 font-medium">Status</th><th className="px-3 py-3 font-medium">Versuche</th><th className="px-5 py-3 text-right font-medium">Erstellt / erledigt</th></tr></thead>
+                  <thead><tr className="border-b text-left text-xs text-muted-foreground"><th className="px-5 py-3 font-medium">{t("Auftrag")}</th><th className="px-3 py-3 font-medium">Status</th><th className="px-3 py-3 font-medium">{t("Versuche")}</th><th className="px-5 py-3 text-right font-medium">{t("Erstellt / erledigt")}</th></tr></thead>
                   <tbody>
                     {jobs.map((j) => (
                       <tr key={j.id} className="border-b border-border/60 last:border-0">
@@ -53,16 +55,16 @@ export default async function DiscordLogsPage({ searchParams }: PageArgs) {
           </div>
           <Pagination page={page} pageCount={Math.ceil(total / PAGE_SIZE)} />
         </div>
-        <Panel title="Ereignisse aus Discord">
+        <Panel title={t("Ereignisse aus Discord")}>
           <ul className="space-y-3 text-sm">
             {events.map((e) => (
               <li key={e.id}>
-                <div className="flex items-center gap-2"><StatusPill status={e.severity} label={e.module} /><span className="text-xs text-muted-foreground">{fmtDateTime(e.createdAt)}</span></div>
-                <div className="mt-1">{e.summary}</div>
+                <div className="flex items-center gap-2"><StatusPill status={e.severity} label={trs(e.module)} /><span className="text-xs text-muted-foreground">{fmtDateTime(e.createdAt)}</span></div>
+                <div className="mt-1">{trs(e.summary)}</div>
                 <div className="text-xs text-muted-foreground">{e.actorLabel} · {LABELS.source[e.source]}</div>
               </li>
             ))}
-            {!events.length && <li className="text-muted-foreground">Noch keine Ereignisse aus Discord.</li>}
+            {!events.length && <li className="text-muted-foreground">{t("Noch keine Ereignisse aus Discord.")}</li>}
           </ul>
         </Panel>
       </div>

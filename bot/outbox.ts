@@ -1,4 +1,5 @@
 import type { DiscordOutbox, Prisma, TicketStatus } from "@/generated/prisma/client";
+import { t } from "@/lib/i18n";
 import { db } from "@/lib/server/db";
 import { recordError } from "@/lib/server/events";
 import { backoffMs } from "@/lib/server/reporting";
@@ -31,7 +32,7 @@ const MAX_ATTEMPTS = 6;
 type P = Record<string, unknown>;
 
 const HANDLERS: Record<string, (p: P) => Promise<string | void>> = {
-  "ticket.create_channel": async (p) => { await tickets.ensureTicketChannel(String(p.ticketId)); return "Kanal bereit"; },
+  "ticket.create_channel": async (p) => { await tickets.ensureTicketChannel(String(p.ticketId)); return t("Kanal bereit"); },
   "ticket.message": async (p) => {
     try { return await tickets.deliverWebMessage(String(p.messageId)); } catch (e) { await tickets.markSyncFailed(String(p.messageId), e instanceof Error ? e.message : String(e)); throw e; }
   },
@@ -55,18 +56,18 @@ const HANDLERS: Record<string, (p: P) => Promise<string | void>> = {
   "role.sync": async (p) => sync.syncMemberRole(p as never),
   "role.sync_all": async (p) => sync.syncAllRoles(String(p.requestedBy ?? "Dashboard")),
   "guild.refresh": async () => sync.refreshGuildCache(),
-  "settings.reload": async () => { await reloadSettings(); return "neu geladen"; },
-  "panel.publish": async () => { await tickets.publishPanel(); return "veröffentlicht"; },
+  "settings.reload": async () => { await reloadSettings(); return t("neu geladen"); },
+  "panel.publish": async () => { await tickets.publishPanel(); return t("veröffentlicht"); },
   "panel.refresh": async () => { tickets.schedulePanelRefresh(0); return "eingeplant"; },
   "module.publish": async (p) => publishModule(String(p.key)),
-  "modules.reload": async () => { await reloadModuleState(); await syncCommands(); return "Module neu geladen"; },
+  "modules.reload": async () => { await reloadModuleState(); await syncCommands(); return t("Module neu geladen"); },
   "commands.sync": async () => syncCommands(),
   "mod.action": async (p) => {
     const c = await moderation.perform({
       targetId: String(p.targetId), type: p.type as moderation.ModRequest["type"], reason: String(p.reason), durationMin: Number(p.durationMin ?? 60),
       moderator: { id: (p.moderatorId as string | null) ?? null, tag: String(p.moderatorTag ?? "Dashboard") }, source: "WEB",
     });
-    return `Fall #${c.number}`;
+    return t("Fall #{0}", c.number);
   },
   "captcha.publish": async () => captcha.publish(),
   "antiraid.unlock": async () => antiRaid.unlock(true),
@@ -85,7 +86,7 @@ const HANDLERS: Record<string, (p: P) => Promise<string | void>> = {
   "message.delete": async (p) => {
     const ch = await textChannel(String(p.channelId));
     await ch?.messages.delete(String(p.messageId)).catch(() => undefined);
-    return "gelöscht";
+    return t("gelöscht");
   },
 };
 
@@ -112,7 +113,7 @@ export async function processOutbox(limit = 10) {
   for (const job of jobs) {
     const handler = HANDLERS[job.type];
     try {
-      if (!handler) throw new Error(`Unbekannter Auftragstyp: ${job.type}`);
+      if (!handler) throw new Error(t("Unbekannter Auftragstyp: {0}", job.type));
       const result = await handler((job.payload ?? {}) as P);
       await db.discordOutbox.update({ where: { id: job.id }, data: { status: "SENT", processedAt: new Date(), lockedUntil: null, lastError: null, result: (result ?? "ok") as Prisma.InputJsonValue } });
     } catch (e) {

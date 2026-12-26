@@ -1,4 +1,5 @@
 import { MODULES, type ModuleKey } from "@/lib/bot/modules";
+import { t } from "@/lib/i18n";
 import { enabled, reloadModuleState } from "./state";
 import { syncCommands } from "./custom-commands";
 import * as captcha from "./captcha";
@@ -16,20 +17,20 @@ const DONE = "Einstellungen übernommen";
  * und – falls das Modul eine feste Discord-Nachricht hat – diese posten bzw. aktualisieren.
  */
 export async function publishModule(key: string): Promise<string> {
-  if (!(key in MODULES)) throw new Error(`Unbekanntes Modul: ${key}`);
+  if (!(key in MODULES)) throw new Error(t("Unbekanntes Modul: {0}", key));
   const k = key as ModuleKey;
   await reloadModuleState();
   await syncCommands();
-  if (!enabled(k)) return `${DONE} – das Modul ist ausgeschaltet, deshalb wurde in Discord nichts gepostet`;
+  if (!enabled(k)) return t("{0} – das Modul ist ausgeschaltet, deshalb wurde in Discord nichts gepostet", t(DONE));
   switch (k) {
-    case "captcha": return `${DONE} · Verifizierungs-Nachricht ${await captcha.publish()}`;
-    case "reviews": return `${DONE} · Bewertungs-Panel ${await reviews.publishPanel(false)}`;
-    case "statusPanel": return `${DONE} · Status-Panel ${await statusPanel.publish(true)}`;
-    case "applications": return `${DONE} · Bewerbungs-Panel ${await applicationsPanel.publishPanel()}`;
-    case "honeypot": return `${DONE} · ${await honeypot.ensureWarning(true)}`;
-    case "suggestions": return `${DONE} · Anleitung im Vorschlagskanal ${await suggestions.publishGuide(true)}`;
-    case "statsChannels": await stats.tick(true); return `${DONE} · Statistik-Kanäle aktualisiert`;
-    case "music": return "Gespeichert – der Musik-Bot übernimmt Kanal und Playlist innerhalb von 15 Sekunden.";
-    default: return `${DONE} – der Bot arbeitet ab sofort damit`;
+    case "captcha": return t("{0} · Verifizierungs-Nachricht {1}", t(DONE), await captcha.publish());
+    case "reviews": return t("{0} · Bewertungs-Panel {1}", t(DONE), await reviews.publishPanel(false));
+    case "statusPanel": return t("{0} · Status-Panel {1}", t(DONE), await statusPanel.publish(true));
+    case "applications": return t("{0} · Bewerbungs-Panel {1}", t(DONE), await applicationsPanel.publishPanel());
+    case "honeypot": return `${t(DONE)} · ${await honeypot.ensureWarning(true)}`;
+    case "suggestions": return t("{0} · Anleitung im Vorschlagskanal {1}", t(DONE), await suggestions.publishGuide(true));
+    case "statsChannels": await stats.tick(true); return t("{0} · Statistik-Kanäle aktualisiert", t(DONE));
+    case "music": return t("Gespeichert – der Musik-Bot übernimmt Kanal und Playlist innerhalb von 15 Sekunden.");
+    default: return t("{0} – der Bot arbeitet ab sofort damit", t(DONE));
   }
 }

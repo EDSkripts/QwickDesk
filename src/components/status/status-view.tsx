@@ -1,4 +1,5 @@
 import { cn } from "@/lib/utils";
+import { t as tt, intlLocale } from "@/lib/i18n";
 import {
   IMPACT_LABEL, PHASE_LABEL, STATE_LABEL, barLevel, formatUptime, serviceLabel, uptimeOver, uptimePercent,
   type BarLevel, type Impact, type Phase, type ServiceState,
@@ -29,20 +30,20 @@ const OVERALL_STYLE = {
 } as const;
 
 const tz = "Europe/Berlin";
-const fmtTime = (d: Date | string) => new Intl.DateTimeFormat("de-DE", { timeZone: tz, hour: "2-digit", minute: "2-digit" }).format(new Date(d));
+const fmtTime = (d: Date | string) => new Intl.DateTimeFormat(intlLocale(), { timeZone: tz, hour: "2-digit", minute: "2-digit" }).format(new Date(d));
 const fmtDateTime = (d: Date | string) =>
-  new Intl.DateTimeFormat("de-DE", { timeZone: tz, day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit" }).format(new Date(d));
+  new Intl.DateTimeFormat(intlLocale(), { timeZone: tz, day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit" }).format(new Date(d));
 const fmtDay = (day: string) => {
   const [y, m, d] = day.split("-").map(Number);
-  return new Intl.DateTimeFormat("de-DE", { timeZone: "UTC", weekday: "long", day: "numeric", month: "long", year: "numeric" }).format(new Date(Date.UTC(y, m - 1, d)));
+  return new Intl.DateTimeFormat(intlLocale(), { timeZone: "UTC", weekday: "long", day: "numeric", month: "long", year: "numeric" }).format(new Date(Date.UTC(y, m - 1, d)));
 };
 const shortDay = (day: string) => day.split("-").reverse().join(".");
 
 function duration(from: Date, to: Date) {
   const min = Math.max(1, Math.round((to.getTime() - from.getTime()) / 60_000));
-  if (min < 60) return `${min} Min.`;
+  if (min < 60) return tt("{0} Min.", min);
   const h = Math.floor(min / 60);
-  return min % 60 ? `${h} Std. ${min % 60} Min.` : `${h} Std.`;
+  return min % 60 ? tt("{0} Std. {1} Min.", h, min % 60) : tt("{0} Std.", h);
 }
 
 export function OverallBanner({ data }: { data: StatusPageData }) {
@@ -54,7 +55,7 @@ export function OverallBanner({ data }: { data: StatusPageData }) {
         <span className={cn("size-3.5 rounded-full", s.dot)} />
         <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">{data.overall.label}</h1>
         <p className="ml-auto text-sm text-muted-foreground">
-          {data.stale ? "Überwachung liefert gerade keine Daten" : data.lastCheck ? `Zuletzt geprüft um ${fmtTime(data.lastCheck)} Uhr` : "Noch keine Messungen"}
+          {data.stale ? tt("Überwachung liefert gerade keine Daten") : data.lastCheck ? tt("Zuletzt geprüft um {0} Uhr", fmtTime(data.lastCheck)) : tt("Noch keine Messungen")}
         </p>
       </div>
     </section>
@@ -73,7 +74,7 @@ export function IncidentCard({ incident, compact = false }: { incident: Incident
           <span key={k} className="rounded-full border border-white/10 px-2.5 py-0.5 text-xs text-muted-foreground">{serviceLabel(k)}</span>
         ))}
         <span className="ml-auto text-xs text-muted-foreground">
-          {incident.resolvedAt ? `Dauer ${duration(incident.startedAt, incident.resolvedAt)}` : `seit ${fmtDateTime(incident.startedAt)}`}
+          {incident.resolvedAt ? tt("Dauer {0}", duration(incident.startedAt, incident.resolvedAt)) : `seit ${fmtDateTime(incident.startedAt)}`}
         </span>
       </div>
       <h3 className="mt-3 text-base font-semibold">{incident.title}</h3>
@@ -111,25 +112,25 @@ export function ServiceList({ data }: { data: StatusPageData }) {
               </div>
             </div>
             {s.message && s.state !== "ok" && <p className="mt-2 text-xs text-muted-foreground">{s.message}</p>}
-            <div className="mt-4 flex h-9 items-stretch gap-[2px]" role="img" aria-label={`Verfügbarkeit ${s.label}: ${formatUptime(total)} in den letzten ${s.history.length} Tagen`}>
+            <div className="mt-4 flex h-9 items-stretch gap-[2px]" role="img" aria-label={tt("Verfügbarkeit {0}: {1} in den letzten {2} Tagen", s.label, formatUptime(total), s.history.length)}>
               {s.history.map((h, i) => {
                 const pct = uptimePercent(h.counts);
                 return (
                   <span
                     key={h.day}
-                    title={`${shortDay(h.day)} · ${pct === null ? "keine Daten" : formatUptime(pct)}`}
+                    title={`${shortDay(h.day)} · ${pct === null ? tt("keine Daten") : formatUptime(pct)}`}
                     className={cn("flex-1 rounded-[3px] transition-opacity hover:opacity-70", BAR[barLevel(pct)], i < s.history.length - 30 && "hidden sm:block")}
                   />
                 );
               })}
             </div>
             <div className="mt-2 flex items-center text-xs text-muted-foreground">
-              <span className="sm:hidden">vor 30 Tagen</span>
-              <span className="hidden sm:inline">vor {s.history.length} Tagen</span>
+              <span className="sm:hidden">{tt("vor 30 Tagen")}</span>
+              <span className="hidden sm:inline">{tt("vor")} {s.history.length} {tt("Tagen")}</span>
               <span className="mx-3 h-px flex-1 bg-white/[0.06]" />
-              <span>{formatUptime(total)} verfügbar</span>
+              <span>{formatUptime(total)} {tt("verfügbar")}</span>
               <span className="mx-3 h-px flex-1 bg-white/[0.06]" />
-              <span>heute</span>
+              <span>{tt("heute")}</span>
             </div>
           </div>
         );
@@ -153,7 +154,7 @@ export function IncidentHistory({ data, days = 14 }: { data: StatusPageData; day
           {byDay.get(day)?.length ? (
             <div className="mt-3 space-y-3">{byDay.get(day)!.map((i) => <IncidentCard key={i.id} incident={i} compact />)}</div>
           ) : (
-            <p className="mt-2 text-sm text-muted-foreground">Keine Störungen gemeldet.</p>
+            <p className="mt-2 text-sm text-muted-foreground">{tt("Keine Störungen gemeldet.")}</p>
           )}
         </div>
       ))}
@@ -162,7 +163,7 @@ export function IncidentHistory({ data, days = 14 }: { data: StatusPageData; day
 }
 
 export function BarLegend() {
-  const items: [BarLevel, string][] = [["ok", "≥ 99,9 %"], ["minor", "≥ 99 %"], ["major", "≥ 95 %"], ["down", "< 95 %"], ["none", "keine Daten"]];
+  const items: [BarLevel, string][] = [["ok", "≥ 99,9 %"], ["minor", "≥ 99 %"], ["major", "≥ 95 %"], ["down", "< 95 %"], ["none", tt("keine Daten")]];
   return (
     <div className="flex flex-wrap gap-x-4 gap-y-1.5 text-xs text-muted-foreground">
       {items.map(([l, t]) => (

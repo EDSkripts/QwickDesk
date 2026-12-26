@@ -1,4 +1,5 @@
 import "./env";
+import { t } from "@/lib/i18n";
 import { Client, Events, GatewayIntentBits, MessageFlags, Partials, type Interaction } from "discord.js";
 import { db } from "@/lib/server/db";
 import { recordError, recordEvent, SYSTEM_ACTOR } from "@/lib/server/events";
@@ -70,30 +71,30 @@ const COMMANDS: Record<string, (i: import("discord.js").ChatInputCommandInteract
     const p = await tickets.buildPanel();
     return i.reply({ components: p.components, files: p.files, flags: MessageFlags.IsComponentsV2 | MessageFlags.Ephemeral });
   },
-  "ticket-close": (i) => tickets.close(i, undefined, i.options.getString("grund")),
+  "ticket-close": (i) => tickets.close(i, undefined, i.options.getString("reason")),
   "ticket-claim": (i) => tickets.claim(i),
   "ticket-add": (i) => tickets.participant(i, "add"),
   "ticket-remove": (i) => tickets.participant(i, "remove"),
   "ticket-transcript": (i) => tickets.transcriptCommand(i),
-  bewerbung: (i) => apps.startApplication(i),
-  "bewerbung-status": (i) => apps.statusCommand(i),
-  termin: (i) => team.terminCommand(i),
+  apply: (i) => apps.startApplication(i),
+  "application-status": (i) => apps.statusCommand(i),
+  events: (i) => team.terminCommand(i),
   team: (i) => team.teamCommand(i),
   "team-info": (i) => team.teamInfoCommand(i),
   task: (i) => team.taskCommand(i),
   "system-status": (i) => team.systemStatusCommand(i),
   setup: (i) => team.setupCommand(i),
-  umfrage: (i) => polls.command(i),
-  vorschlag: (i) => suggestions.command(i),
+  poll: (i) => polls.command(i),
+  suggest: (i) => suggestions.command(i),
   invites: (i) => invites.command(i),
-  frage: (i) => ai.command(i),
+  ask: (i) => ai.command(i),
   ...Object.fromEntries(moderation.MOD_COMMANDS.map((n) => [n, (i: import("discord.js").ChatInputCommandInteraction) => moderation.command(i)])),
 };
 
 async function route(i: Interaction) {
   if (i.guildId && guildId() && i.guildId !== guildId()) return; // nur der konfigurierte Server
   if (i.isChatInputCommand()) return COMMANDS[i.commandName] ? COMMANDS[i.commandName](i)
-      : customCmds.handle(i).then(async (ok) => { if (!ok) await i.reply({ content: "Dieser Befehl ist nicht mehr verfügbar.", flags: MessageFlags.Ephemeral }); });
+      : customCmds.handle(i).then(async (ok) => { if (!ok) await i.reply({ content: t("Dieser Befehl ist nicht mehr verfügbar."), flags: MessageFlags.Ephemeral }); });
   if (i.isAutocomplete()) return i.commandName === "task" ? team.taskAutocomplete(i) : i.respond([]);
 
   const [scope, action, a, b] = ("customId" in i ? i.customId : "").split(":");
@@ -147,7 +148,7 @@ client.on(Events.InteractionCreate, async (i) => {
   } catch (e) {
     await recordError("bot", e, `Interaktion ${i.isCommand() ? i.commandName : "customId" in i ? i.customId.split(":").slice(0, 2).join(":") : i.type}`);
     if (i.isRepliable()) {
-      const msg = { content: "Da ist etwas schiefgelaufen. Das Team wurde informiert.", ephemeral: true };
+      const msg = { content: t("Da ist etwas schiefgelaufen. Das Team wurde informiert."), ephemeral: true };
       await (i.deferred || i.replied ? i.followUp(msg) : i.reply(msg)).catch(() => undefined);
     }
   }
@@ -242,7 +243,7 @@ client.on(Events.ChannelDelete, (c) => void tempChannels.onChannelDelete(c.id).c
 client.on(Events.MessageReactionAdd, (r, u) => void rr.onReaction(r, u, true).catch((e) => recordError("bot", e, "Reaktionsrolle vergeben")));
 client.on(Events.MessageReactionRemove, (r, u) => void rr.onReaction(r, u, false).catch((e) => recordError("bot", e, "Reaktionsrolle entfernen")));
 client.on(Events.Error, (e) => void recordError("bot", e, "Discord-Client"));
-client.on(Events.ShardDisconnect, () => void heartbeat(false, "Verbindung zu Discord getrennt").catch(() => undefined));
+client.on(Events.ShardDisconnect, () => void heartbeat(false, t("Verbindung zu Discord getrennt")).catch(() => undefined));
 
 let loops: NodeJS.Timeout[] = [];
 let busy = false;
@@ -262,8 +263,8 @@ client.once(Events.ClientReady, async (c) => {
   await guildRegistry.syncAll(c).catch((e) => recordError("bot", e, "Server-Liste abgleichen"));
   await honeypot.ensureWarning().catch((e) => recordError("bot", e, "Honeypot-Warnung"));
   onModulesReloaded(() => void honeypot.ensureWarning().catch((e) => recordError("bot", e, "Honeypot-Warnung")));
-  await recordEvent({ type: "bot_started", category: "bot", module: "Discord-Bot", actor: SYSTEM_ACTOR, source: "SYSTEM", severity: "SUCCESS", summary: `Bot gestartet als ${c.user.tag}` });
-  await botLog(`🟢 QwickDesk gestartet (${c.user.tag})`);
+  await recordEvent({ type: "bot_started", category: "bot", module: "Discord-Bot", actor: SYSTEM_ACTOR, source: "SYSTEM", severity: "SUCCESS", summary: t("Bot gestartet als {0}", c.user.tag) });
+  await botLog(t("🟢 QwickDesk gestartet ({0})", c.user.tag));
   if (guildId() && !c.guilds.cache.has(guildId()!)) console.warn(`[bot] Der Bot ist nicht auf dem konfigurierten Server ${guildId()} – Einladungslink siehe docs/DISCORD_BOT_SETUP.md`);
 
   loops = [
@@ -299,7 +300,7 @@ async function shutdown(signal: string) {
   loops.forEach(clearInterval);
   waitingRoom.stop();
   await heartbeat(false).catch(() => undefined);
-  await recordEvent({ type: "bot_stopped", category: "bot", module: "Discord-Bot", actor: SYSTEM_ACTOR, source: "SYSTEM", severity: "WARNING", summary: `Bot gestoppt (${signal})` }).catch(() => undefined);
+  await recordEvent({ type: "bot_stopped", category: "bot", module: "Discord-Bot", actor: SYSTEM_ACTOR, source: "SYSTEM", severity: "WARNING", summary: t("Bot gestoppt ({0})", signal) }).catch(() => undefined);
   await client.destroy();
   await db.$disconnect();
   process.exit(0);
@@ -313,7 +314,7 @@ async function main() {
   const token = await resolveToken();
   if (!token) {
     console.error("[bot] Kein Bot-Token gefunden. Setze DISCORD_BOT_TOKEN in der .env oder hinterlege ihn unter Discord → Einstellungen.");
-    await heartbeat(false, "Kein Bot-Token konfiguriert").catch(() => undefined);
+    await heartbeat(false, t("Kein Bot-Token konfiguriert")).catch(() => undefined);
     process.exit(1);
   }
   try {
@@ -322,7 +323,7 @@ async function main() {
     const msg = e instanceof Error ? e.message : String(e);
     console.error("[bot] Anmeldung bei Discord fehlgeschlagen:", msg);
     if (/disallowed intents/i.test(msg)) console.error("[bot] → Im Discord-Developer-Portal unter Bot die privilegierten Intents „Server Members“ und „Message Content“ aktivieren.");
-    await heartbeat(false, `Anmeldung fehlgeschlagen: ${msg}`.slice(0, 300)).catch(() => undefined);
+    await heartbeat(false, t("Anmeldung fehlgeschlagen: {0}", msg).slice(0, 300)).catch(() => undefined);
     await recordError("bot", e, "Bot-Anmeldung fehlgeschlagen");
     process.exit(1);
   }

@@ -2,6 +2,7 @@
  * Minimaler, abhängigkeitsfreier Parser für YouTube-/Atom- und RSS-Feeds.
  * Liefert die neuesten Einträge (neueste zuerst, wie im Feed).
  */
+import { t } from "@/lib/i18n";
 export type FeedItem = { id: string; title: string; url: string; author: string };
 
 const ENTITIES: Record<string, string> = { amp: "&", lt: "<", gt: ">", quot: '"', apos: "'", nbsp: " " };
@@ -33,13 +34,13 @@ export function parseFeed(xml: string): FeedItem[] {
       const url = attr(e, "link", "href") || tag(e, "link");
       const id = tag(e, "yt:videoId") || tag(e, "id") || url;
       const authorBlock = e.match(/<author[\s\S]*?<\/author>/i)?.[0] ?? "";
-      return { id, title: tag(e, "title") || "Ohne Titel", url, author: tag(authorBlock, "name") || feedAuthor };
+      return { id, title: tag(e, "title") || t("Ohne Titel"), url, author: tag(authorBlock, "name") || feedAuthor };
     }).filter((i) => i.id);
   }
   const items = xml.match(/<item[\s>][\s\S]*?<\/item>/gi) ?? [];
   return items.map((it) => {
     const url = tag(it, "link");
-    return { id: tag(it, "guid") || url || tag(it, "title"), title: tag(it, "title") || "Ohne Titel", url, author: tag(it, "dc:creator") || tag(it, "author") || feedAuthor };
+    return { id: tag(it, "guid") || url || tag(it, "title"), title: tag(it, "title") || t("Ohne Titel"), url, author: tag(it, "dc:creator") || tag(it, "author") || feedAuthor };
   }).filter((i) => i.id);
 }
 

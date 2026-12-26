@@ -2,6 +2,7 @@
  * Dashboard-Antworten im Ticketkanal als normale Discord-Nachricht (keine Einbettung).
  * Kein "server-only" – wird vom Bot-Prozess importiert.
  */
+import { t } from "@/lib/i18n";
 export const DISCORD_MESSAGE_LIMIT = 2000;
 
 /** Die Nachricht, auf die im Dashboard geantwortet wurde. */
@@ -27,8 +28,8 @@ export function replyDelivery(parent: ReplyParent | null, botUserId?: string | n
 
 /** Erste Zeile: fetter Name + Rolle; darunter der Text. Zu lange Texte werden auf mehrere Nachrichten verteilt. */
 export function webMessageParts(authorName: string, isStaff: boolean, content: string, limit = DISCORD_MESSAGE_LIMIT): string[] {
-  const name = authorName.replace(/[*_~`|\\]/g, "").trim() || "Unbekannt";
-  const head = `**${name}** · ${isStaff ? "Team" : "Nutzer"}`;
+  const name = authorName.replace(/[*_~`|\\]/g, "").trim() || t("Unbekannt");
+  const head = `**${name}** · ${isStaff ? "Team" : t("Nutzer")}`;
   const body = content.trim();
   if (!body) return [head];
   const parts: string[] = [];

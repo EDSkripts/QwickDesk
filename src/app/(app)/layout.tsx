@@ -1,3 +1,4 @@
+import { trs } from "@/lib/i18n/stored";
 import { requireUser } from "@/lib/auth/dal";
 import { NAVIGATION } from "@/lib/navigation";
 import { canAny } from "@/lib/permissions";
@@ -56,7 +57,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
           user={headerUser}
           sections={sections}
           badges={badges}
-          notifications={notifications.map((n) => ({ id: n.id, title: n.title, body: n.body, link: n.link, readAt: n.readAt?.toISOString() ?? null, createdAt: n.createdAt.toISOString() }))}
+          notifications={notifications.map((n) => ({ id: n.id, title: trs(n.title), body: trs(n.body), link: n.link, readAt: n.readAt?.toISOString() ?? null, createdAt: n.createdAt.toISOString() }))}
         />
         {maintenance && <MaintenanceNotice m={maintenance} />}
         {user.tenant && <ServerBar tenant={{ guildId: user.tenant.guildId, name: user.tenant.name, icon: guildIconUrl(user.tenant.guildId, user.tenant.iconHash, 64) }} />}

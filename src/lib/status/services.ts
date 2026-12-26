@@ -1,17 +1,18 @@
 /** Statusseite: Dienste, Zustände und reine Rechenfunktionen (ohne Datenbank, testbar). */
 
+import { t, intlLocale } from "@/lib/i18n";
 export type ServiceState = "ok" | "degraded" | "down" | "unknown";
 export type ServiceKey = "web" | "database" | "worker" | "tenants" | "music" | "discord";
 
 export type ServiceDef = { key: ServiceKey; label: string; description: string; optional?: boolean };
 
 export const SERVICES: ServiceDef[] = [
-  { key: "web", label: "Web-Dashboard", description: "Webseite, Anmeldung und Einstellungen" },
-  { key: "worker", label: "Hintergrunddienst", description: "Erinnerungen, Benachrichtigungen und geplante Aufgaben" },
-  { key: "tenants", label: "Server-Dienst", description: "Eigene Bots und Datenbanken pro Discord-Server" },
-  { key: "database", label: "Datenbank", description: "Speicherung aller Einstellungen und Daten" },
-  { key: "music", label: "Musik-Bot", description: "Musik und Radio in Sprachkanälen", optional: true },
-  { key: "discord", label: "Discord-API", description: "Verbindung zu Discord (externer Dienst)" },
+  { key: "web", get label() { return t("Web-Dashboard"); }, get description() { return t("Webseite, Anmeldung und Einstellungen"); } },
+  { key: "worker", get label() { return t("Hintergrunddienst"); }, get description() { return t("Erinnerungen, Benachrichtigungen und geplante Aufgaben"); } },
+  { key: "tenants", get label() { return t("Server-Dienst"); }, get description() { return t("Eigene Bots und Datenbanken pro Discord-Server"); } },
+  { key: "database", get label() { return t("Datenbank"); }, get description() { return t("Speicherung aller Einstellungen und Daten"); } },
+  { key: "music", get label() { return t("Musik-Bot"); }, get description() { return t("Musik und Radio in Sprachkanälen"); }, optional: true },
+  { key: "discord", get label() { return t("Discord-API"); }, get description() { return t("Verbindung zu Discord (externer Dienst)"); } },
 ];
 
 export const SERVICE_KEYS = SERVICES.map((s) => s.key);
@@ -27,14 +28,14 @@ export const STALE_MS = 3 * 60_000;
 export const HISTORY_DAYS = 90;
 
 export const STATE_LABEL: Record<ServiceState, string> = {
-  ok: "Betriebsbereit",
-  degraded: "Eingeschränkt",
-  down: "Störung",
-  unknown: "Keine Daten",
+  get ok() { return t("Betriebsbereit"); },
+  get degraded() { return t("Eingeschränkt"); },
+  get down() { return t("Störung"); },
+  get unknown() { return t("Keine Daten"); },
 };
 
-export const IMPACT_LABEL = { MINOR: "Geringe Störung", MAJOR: "Größere Störung", CRITICAL: "Kritische Störung", MAINTENANCE: "Wartung" } as const;
-export const PHASE_LABEL = { INVESTIGATING: "Wird untersucht", IDENTIFIED: "Ursache gefunden", MONITORING: "Wird beobachtet", RESOLVED: "Behoben" } as const;
+export const IMPACT_LABEL = { get MINOR() { return t("Geringe Störung"); }, get MAJOR() { return t("Größere Störung"); }, get CRITICAL() { return t("Kritische Störung"); }, get MAINTENANCE() { return t("Wartung"); } } as const;
+export const PHASE_LABEL = { get INVESTIGATING() { return t("Wird untersucht"); }, get IDENTIFIED() { return t("Ursache gefunden"); }, get MONITORING() { return t("Wird beobachtet"); }, get RESOLVED() { return t("Behoben"); } } as const;
 export type Impact = keyof typeof IMPACT_LABEL;
 export type Phase = keyof typeof PHASE_LABEL;
 
@@ -89,7 +90,7 @@ export function barLevel(pct: number | null): BarLevel {
 export function formatUptime(pct: number | null) {
   if (pct === null) return "–";
   if (pct >= 99.995) return "100 %";
-  return `${(Math.floor(pct * 100) / 100).toLocaleString("de-DE", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} %`;
+  return `${(Math.floor(pct * 100) / 100).toLocaleString(intlLocale(), { minimumFractionDigits: 2, maximumFractionDigits: 2 })} %`;
 }
 
 export type Overall = { level: "ok" | "degraded" | "major" | "maintenance"; label: string };
@@ -97,11 +98,11 @@ export type Overall = { level: "ok" | "degraded" | "major" | "maintenance"; labe
 /** Gesamtstatus aus den Diensten und offenen Störungen. */
 export function overallStatus(states: ServiceState[], openImpacts: Impact[]): Overall {
   const down = states.filter((s) => s === "down").length;
-  if (openImpacts.includes("CRITICAL") || down >= 2) return { level: "major", label: "Schwere Störung" };
-  if (openImpacts.includes("MAJOR") || down === 1) return { level: "major", label: "Teilweise Störung" };
-  if (openImpacts.includes("MINOR") || states.includes("degraded")) return { level: "degraded", label: "Eingeschränkter Betrieb" };
-  if (openImpacts.includes("MAINTENANCE")) return { level: "maintenance", label: "Wartungsarbeiten" };
-  return { level: "ok", label: "Alle Systeme betriebsbereit" };
+  if (openImpacts.includes("CRITICAL") || down >= 2) return { level: "major", label: t("Schwere Störung") };
+  if (openImpacts.includes("MAJOR") || down === 1) return { level: "major", label: t("Teilweise Störung") };
+  if (openImpacts.includes("MINOR") || states.includes("degraded")) return { level: "degraded", label: t("Eingeschränkter Betrieb") };
+  if (openImpacts.includes("MAINTENANCE")) return { level: "maintenance", label: t("Wartungsarbeiten") };
+  return { level: "ok", label: t("Alle Systeme betriebsbereit") };
 }
 
 /** Nächster Fehlerzähler und ob jetzt automatisch eine Störung angelegt bzw. beendet werden soll. */

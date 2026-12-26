@@ -1,4 +1,5 @@
 import { NextResponse, type NextRequest } from "next/server";
+import { t } from "@/lib/i18n";
 import { getCurrentUser, hasPerm } from "@/lib/auth/dal";
 import { db } from "@/lib/server/db";
 import { readStoredFile } from "@/lib/server/storage";
@@ -8,10 +9,10 @@ import { canSeeProject } from "@/lib/task-projects";
 /** Auslieferung von Anhängen – nur nach Berechtigungsprüfung am zugehörigen Objekt. */
 export async function GET(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const user = await getCurrentUser();
-  if (!user) return NextResponse.json({ error: "Nicht angemeldet" }, { status: 401 });
+  if (!user) return NextResponse.json({ error: t("Nicht angemeldet") }, { status: 401 });
   const { id } = await params;
   const att = await db.attachment.findUnique({ where: { id }, include: { document: true, task: { select: { id: true, project: { select: { visibility: true, ownerId: true, members: { select: { userId: true } } } } } } } });
-  if (!att) return NextResponse.json({ error: "Nicht gefunden" }, { status: 404 });
+  if (!att) return NextResponse.json({ error: t("Nicht gefunden") }, { status: 404 });
 
   let allowed = false;
   if (att.ticketMessageId) allowed = hasPerm(user, "tickets.view");
@@ -23,11 +24,11 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ id: 
   else if (att.applicationId) allowed = hasPerm(user, "applications.view");
   // noch nicht zugeordnete Anhänge (z. B. Entwurf einer Ticketantwort) sieht nur der Hochladende
   else allowed = att.uploadedById === user.id;
-  if (!allowed) return NextResponse.json({ error: "Keine Berechtigung" }, { status: 403 });
+  if (!allowed) return NextResponse.json({ error: t("Keine Berechtigung") }, { status: 403 });
 
   if (!att.storagePath) {
     if (att.externalUrl) return NextResponse.redirect(att.externalUrl);
-    return NextResponse.json({ error: "Datei nicht verfügbar" }, { status: 404 });
+    return NextResponse.json({ error: t("Datei nicht verfügbar") }, { status: 404 });
   }
   const data = await readStoredFile(att.storagePath);
   const inline = att.mimeType.startsWith("image/") || att.mimeType.startsWith("video/") || att.mimeType.startsWith("audio/") || att.mimeType === "application/pdf";

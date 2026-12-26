@@ -1,13 +1,14 @@
 import { EmbedBuilder, type AttachmentBuilder } from "discord.js";
+import { t } from "@/lib/i18n";
 import { db } from "@/lib/server/db";
 import { embedDataSchema, hasEmbedContent } from "@/lib/bot/embed-data";
 import { assetAttachment, hex, textChannel } from "./common";
 
 export async function sendEmbed(embedId: string) {
   const e = await db.embedMessage.findUnique({ where: { id: embedId } });
-  if (!e) return "gelöscht";
+  if (!e) return t("gelöscht");
   const ch = await textChannel(e.channelId);
-  if (!ch) throw new Error("Kanal für die Embed-Nachricht nicht gefunden oder kein Textkanal");
+  if (!ch) throw new Error(t("Kanal für die Embed-Nachricht nicht gefunden oder kein Textkanal"));
   const d = embedDataSchema.parse(e.data ?? {});
   const files: AttachmentBuilder[] = [];
   const embeds: EmbedBuilder[] = [];

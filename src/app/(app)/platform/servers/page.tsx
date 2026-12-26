@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { t } from "@/lib/i18n";
 import { notFound } from "next/navigation";
 import { requireUser } from "@/lib/auth/dal";
 import { mainDb } from "@/lib/server/db";
@@ -8,7 +9,7 @@ import { parseGuildFeatures } from "@/lib/platform-features";
 import { PageHeader } from "@/components/common/page";
 import { ServersOverview, type ServerRow } from "./servers-client";
 
-export const metadata: Metadata = { title: "Serverübersicht" };
+export const metadata: Metadata = { get title() { return t("Serverübersicht"); } };
 
 export default async function PlatformServersPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const user = await requireUser();
@@ -47,7 +48,7 @@ export default async function PlatformServersPage({ searchParams }: { searchPara
 
   return (
     <>
-      <PageHeader kicker="QwickDesk-Team" title="Serverübersicht" description="Alle Server mit dem QwickDesk-Bot. Hier schaltest du Bereiche und Module pro Server frei – gesperrte Module zeigen dort „In Arbeit“." />
+      <PageHeader kicker={t("QwickDesk-Team")} title={t("Serverübersicht")} description={t("Alle Server mit dem QwickDesk-Bot. Hier schaltest du Bereiche und Module pro Server frei – gesperrte Module zeigen dort „In Arbeit“.")} />
       <ServersOverview rows={rows} initialQuery={typeof q === "string" ? q : ""} />
     </>
   );

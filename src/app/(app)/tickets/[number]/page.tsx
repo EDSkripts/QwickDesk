@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { t as tt } from "@/lib/i18n";
 import { visibleEventsWhere } from "@/lib/server/queries";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -75,7 +76,7 @@ export default async function TicketDetailPage({ params }: PageArgs<{ number: st
       <LiveRefresh intervalMs={8_000} />
       <div className="mb-6">
         <Link href="/tickets" className="mb-3 inline-flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground">
-          <ArrowLeft className="size-4" /> Alle Tickets
+          <ArrowLeft className="size-4" /> {tt("Alle Tickets")}
         </Link>
         <div className="flex flex-wrap items-center gap-3">
           <span className="nx-num text-sm text-muted-foreground">{ticketNo(ticket.number)}</span>
@@ -99,7 +100,7 @@ export default async function TicketDetailPage({ params }: PageArgs<{ number: st
         selfName={user.username}
         canManageTemplates={hasPerm(user, "tickets.edit")}
         messages={messages}
-        notes={ticket.notes.map((n) => ({ id: n.id, content: n.content, createdAt: n.createdAt.toISOString(), author: n.author ? ticketName(n.author) : "Unbekannt", canDelete: n.authorId === user.id || hasPerm(user, "tickets.edit") }))}
+        notes={ticket.notes.map((n) => ({ id: n.id, content: n.content, createdAt: n.createdAt.toISOString(), author: n.author ? ticketName(n.author) : tt("Unbekannt"), canDelete: n.authorId === user.id || hasPerm(user, "tickets.edit") }))}
         history={ticket.assignments.map((a) => ({ id: a.id, createdAt: a.createdAt.toISOString(), assignee: a.assignee ? ticketName(a.assignee) : "niemand", by: a.assignedBy ? ticketName(a.assignedBy) : "Discord", source: a.source }))}
         drafts={drafts.map((a) => ({ id: a.id, filename: a.filename, size: a.size, mimeType: a.mimeType }))}
         categories={categories.map((c) => ({ id: c.id, label: c.label }))}

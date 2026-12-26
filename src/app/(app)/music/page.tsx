@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { t as tt } from "@/lib/i18n";
 import { requirePermission } from "@/lib/auth/dal";
 import { db } from "@/lib/server/db";
 import { loadGuildCache } from "@/lib/server/discord-cache";
@@ -7,7 +8,7 @@ import { decryptSecret, maskSecret } from "@/lib/server/crypto";
 import { ModuleHeader } from "../bot/ui";
 import { MusicEditor } from "./editor";
 
-export const metadata: Metadata = { title: "Musik-Bot" };
+export const metadata: Metadata = { get title() { return tt("Musik-Bot"); } };
 
 /** Die Bot-ID steckt base64-kodiert im ersten Teil des Tokens – daraus bauen wir den Einladungslink. */
 function botIdFromToken(token: string) {
@@ -42,7 +43,7 @@ export default async function MusicPage() {
       const t = decryptSecret(ds.musicBotTokenEnc);
       tokenMasked = maskSecret(t);
       botId = botIdFromToken(t);
-    } catch { tokenMasked = "•••• (nicht entschlüsselbar)"; }
+    } catch { tokenMasked = tt("•••• (nicht entschlüsselbar)"); }
   }
   // Kanal ansehen, Nachrichten senden, Links einbetten, Verlauf lesen, Verbinden, Sprechen
   const invite = botId ? `https://discord.com/oauth2/authorize?client_id=${botId}&scope=bot&permissions=3230720${ds?.guildId ? `&guild_id=${ds.guildId}&disable_guild_select=true` : ""}` : null;

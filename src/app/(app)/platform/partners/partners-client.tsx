@@ -1,6 +1,7 @@
 "use client";
 
 import { useRef, useState } from "react";
+import { t } from "@/lib/i18n";
 import { ArrowDown, ArrowUp, ExternalLink, Handshake, ImageUp, Pencil, Plus, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -27,7 +28,7 @@ export function PartnersAdmin({ items }: { items: Item[] }) {
   return (
     <div className="grid gap-6 xl:grid-cols-[minmax(0,420px)_minmax(0,1fr)]">
       <PartnerForm key={formKey} draft={draft} setDraft={setDraft} onDone={reset} />
-      <Panel title={`Partner (${items.length})`} description="Ausgeblendete Partner bleiben gespeichert, erscheinen aber nicht öffentlich.">
+      <Panel title={t("Partner ({0})", items.length)} description={t("Ausgeblendete Partner bleiben gespeichert, erscheinen aber nicht öffentlich.")}>
         {items.length ? (
           <div className="space-y-2.5">
             {items.map((p, i) => (
@@ -35,7 +36,7 @@ export function PartnersAdmin({ items }: { items: Item[] }) {
             ))}
           </div>
         ) : (
-          <EmptyState icon={Handshake} title="Noch keine Partner" description="Lege links den ersten Partner an." />
+          <EmptyState icon={Handshake} title={t("Noch keine Partner")} description={t("Lege links den ersten Partner an.")} />
         )}
       </Panel>
     </div>
@@ -56,11 +57,11 @@ function PartnerForm({ draft, setDraft, onDone }: { draft: Draft; setDraft: (d: 
       body.append("file", f);
       const res = await fetch("/api/platform/partner-logo", { method: "POST", body });
       const json = (await res.json().catch(() => ({}))) as { logo?: string; error?: string };
-      if (!res.ok || !json.logo) throw new Error(json.error ?? "Upload fehlgeschlagen");
+      if (!res.ok || !json.logo) throw new Error(json.error ?? t("Upload fehlgeschlagen"));
       set({ logo: json.logo });
-      toast.success("Logo hochgeladen – jetzt noch speichern.");
+      toast.success(t("Logo hochgeladen – jetzt noch speichern."));
     } catch (e) {
-      toast.error(e instanceof Error ? e.message : "Upload fehlgeschlagen");
+      toast.error(e instanceof Error ? e.message : t("Upload fehlgeschlagen"));
     } finally {
       setUploading(false);
     }
@@ -75,7 +76,7 @@ function PartnerForm({ draft, setDraft, onDone }: { draft: Draft; setDraft: (d: 
   const preview = draft.logo && !draft.logo.startsWith("upload:") ? draft.logo : draft.logo && draft.id ? partnerLogoSrc({ id: draft.id, logo: draft.logo }) : null;
 
   return (
-    <Panel title={draft.id ? `„${draft.name}“ bearbeiten` : "Neuer Partner"} description="Am besten ein quadratisches Logo mit transparentem oder dunklem Hintergrund (PNG, WebP, JPG, max. 3 MB).">
+    <Panel title={draft.id ? t("„{0}“ bearbeiten", draft.name) : t("Neuer Partner")} description={t("Am besten ein quadratisches Logo mit transparentem oder dunklem Hintergrund (PNG, WebP, JPG, max. 3 MB).")}>
       <form onSubmit={submit} className="space-y-4">
         <div className="space-y-1.5">
           <Label htmlFor="pt-name">Name</Label>
@@ -86,8 +87,8 @@ function PartnerForm({ draft, setDraft, onDone }: { draft: Draft; setDraft: (d: 
           <Input id="pt-url" type="url" value={draft.url} onChange={(e) => set({ url: e.target.value })} maxLength={300} placeholder="https://…" required />
         </div>
         <div className="space-y-1.5">
-          <Label htmlFor="pt-desc">Kurzbeschreibung</Label>
-          <Textarea id="pt-desc" value={draft.description} onChange={(e) => set({ description: e.target.value })} rows={2} maxLength={200} placeholder="Ein Satz, der auf der Partnerseite steht." />
+          <Label htmlFor="pt-desc">{t("Kurzbeschreibung")}</Label>
+          <Textarea id="pt-desc" value={draft.description} onChange={(e) => set({ description: e.target.value })} rows={2} maxLength={200} placeholder={t("Ein Satz, der auf der Partnerseite steht.")} />
         </div>
         <div className="space-y-1.5">
           <Label>Logo</Label>
@@ -97,26 +98,26 @@ function PartnerForm({ draft, setDraft, onDone }: { draft: Draft; setDraft: (d: 
                 // eslint-disable-next-line @next/next/no-img-element
                 <img src={preview} alt="" className="max-h-14 max-w-14 object-contain" />
               ) : draft.logo ? (
-                <Pill tone="success">Neu</Pill>
+                <Pill tone="success">{t("Neu")}</Pill>
               ) : (
                 <ImageUp className="size-5 text-muted-foreground" />
               )}
             </div>
             <input ref={file} type="file" accept="image/png,image/jpeg,image/webp,image/gif" className="hidden" onChange={(e) => upload(e.target.files?.[0])} />
             <Button type="button" variant="outline" size="sm" onClick={() => file.current?.click()} disabled={uploading}>
-              <ImageUp className="size-4" /> {uploading ? "Lädt hoch …" : draft.logo ? "Anderes Logo" : "Logo hochladen"}
+              <ImageUp className="size-4" /> {uploading ? t("Lädt hoch …") : draft.logo ? t("Anderes Logo") : t("Logo hochladen")}
             </Button>
           </div>
         </div>
         <label className="flex items-center justify-between gap-3 rounded-lg border border-border px-3 py-2.5 text-sm">
-          Öffentlich anzeigen
+          {t("Öffentlich anzeigen")}
           <Switch checked={draft.enabled} onCheckedChange={(v) => set({ enabled: v })} />
         </label>
         <div className="flex gap-2">
           <Button type="submit" disabled={pending || uploading || !draft.logo}>
-            {draft.id ? "Speichern" : <><Plus className="size-4" /> Partner hinzufügen</>}
+            {draft.id ? t("Speichern") : <><Plus className="size-4" /> {t("Partner hinzufügen")}</>}
           </Button>
-          {draft.id && <Button type="button" variant="ghost" onClick={onDone}>Abbrechen</Button>}
+          {draft.id && <Button type="button" variant="ghost" onClick={onDone}>{t("Abbrechen")}</Button>}
         </div>
       </form>
     </Panel>
@@ -134,25 +135,25 @@ function PartnerRow({ p, first, last, onEdit }: { p: Item; first: boolean; last:
       <div className="min-w-0 flex-1">
         <div className="flex items-center gap-2">
           <span className="truncate font-medium">{p.name}</span>
-          {!p.enabled && <Pill>Ausgeblendet</Pill>}
+          {!p.enabled && <Pill>{t("Ausgeblendet")}</Pill>}
         </div>
         <a href={p.url} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground">
           {partnerHost(p.url)} <ExternalLink className="size-3" />
         </a>
       </div>
-      <Switch checked={p.enabled} disabled={pending} onCheckedChange={(v) => run(() => togglePartner({ id: p.id, enabled: v }))} aria-label="Öffentlich anzeigen" />
+      <Switch checked={p.enabled} disabled={pending} onCheckedChange={(v) => run(() => togglePartner({ id: p.id, enabled: v }))} aria-label={t("Öffentlich anzeigen")} />
       <div className="flex">
-        <Button type="button" variant="ghost" size="icon" disabled={first || pending} onClick={() => run(() => movePartner({ id: p.id, dir: "up" }))} aria-label="Nach oben">
+        <Button type="button" variant="ghost" size="icon" disabled={first || pending} onClick={() => run(() => movePartner({ id: p.id, dir: "up" }))} aria-label={t("Nach oben")}>
           <ArrowUp className="size-4" />
         </Button>
-        <Button type="button" variant="ghost" size="icon" disabled={last || pending} onClick={() => run(() => movePartner({ id: p.id, dir: "down" }))} aria-label="Nach unten">
+        <Button type="button" variant="ghost" size="icon" disabled={last || pending} onClick={() => run(() => movePartner({ id: p.id, dir: "down" }))} aria-label={t("Nach unten")}>
           <ArrowDown className="size-4" />
         </Button>
-        <Button type="button" variant="ghost" size="icon" onClick={onEdit} aria-label="Bearbeiten">
+        <Button type="button" variant="ghost" size="icon" onClick={onEdit} aria-label={t("Bearbeiten")}>
           <Pencil className="size-4" />
         </Button>
-        <ConfirmDialogTrigger title={`„${p.name}“ entfernen?`} description="Der Partner verschwindet von der Startseite und der Partnerseite." confirmLabel="Entfernen" pending={pending} onConfirm={() => run(() => deletePartner({ id: p.id }))}>
-          <Button type="button" variant="ghost" size="icon" aria-label="Entfernen">
+        <ConfirmDialogTrigger title={t("„{0}“ entfernen?", p.name)} description={t("Der Partner verschwindet von der Startseite und der Partnerseite.")} confirmLabel={t("Entfernen")} pending={pending} onConfirm={() => run(() => deletePartner({ id: p.id }))}>
+          <Button type="button" variant="ghost" size="icon" aria-label={t("Entfernen")}>
             <Trash2 className="size-4" />
           </Button>
         </ConfirmDialogTrigger>

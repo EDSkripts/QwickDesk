@@ -1,6 +1,7 @@
 "use client";
 
 import { useRef, useState } from "react";
+import { t as tt } from "@/lib/i18n";
 import { ImagePlus, Loader2, Music, Plus, RefreshCw, Save, Send, Trash2, Upload } from "lucide-react";
 import { toast } from "sonner";
 import { useRouter } from "next/navigation";
@@ -40,7 +41,7 @@ export function ModuleHeader({ moduleKey, enabled, children }: { moduleKey: Modu
         {children}
         <label className={cn("flex items-center gap-2.5 rounded-full border px-3 py-1.5 text-sm", enabled ? "border-success/40 bg-success/10" : "")}>
           {pending ? <Loader2 className="size-4 animate-spin" /> : <span className={cn("size-2 rounded-full", enabled ? "bg-success" : "bg-white/20")} />}
-          {enabled ? "Aktiv" : "Inaktiv"}
+          {enabled ? tt("Aktiv") : tt("Inaktiv")}
           <Switch checked={enabled} disabled={pending} onCheckedChange={(v) => run(() => toggleModule({ key: moduleKey, enabled: v }))} />
         </label>
       </div>
@@ -61,20 +62,20 @@ export function useModuleConfig<T extends Record<string, unknown>>(key: ModuleKe
   const save = () => run(() => saveModuleConfig({ key, config: cfg }), { onSuccess: () => setDirty(false) });
   const pub = useAction();
   const publish = () => pub.run(() => publishModule({ key, config: dirty ? cfg : undefined }), { onSuccess: () => setDirty(false) });
-  return { cfg, set, save, pending, dirty, publish, publishing: pub.pending, publishHint: PUBLISH_HINT[key] ?? PUBLISH_DEFAULT };
+  return { cfg, set, save, pending, dirty, publish, publishing: pub.pending, publishHint: PUBLISH_HINT[key] ?? tt(PUBLISH_DEFAULT) };
 }
 
 const PUBLISH_DEFAULT = "Speichert und schickt die Einstellungen sofort an den Bot.";
 const PUBLISH_HINT: Partial<Record<ModuleKey, string>> = {
-  music: "Speichert – der Musik-Bot übernimmt Kanal und Playlist innerhalb von 15 Sekunden.",
-  captcha: "Speichert und postet bzw. aktualisiert die Verifizierungs-Nachricht im gewählten Kanal.",
-  reviews: "Speichert und postet bzw. aktualisiert das Bewertungs-Panel im gewählten Kanal.",
-  applications: "Speichert und postet bzw. aktualisiert das Bewerbungs-Panel im gewählten Kanal.",
-  honeypot: "Speichert und postet den Warnhinweis im Fallen-Kanal (neu, falls er gelöscht wurde).",
-  statsChannels: "Speichert und benennt die Statistik-Kanäle sofort neu.",
-  customCommands: "Speichert und meldet die Slash-Befehle sofort neu bei Discord an.",
-  ai: "Speichert und meldet /frage sofort neu bei Discord an.",
-  suggestions: "Speichert und postet die Anleitung mit dem Knopf „Vorschlag einreichen“ als letzte Nachricht im Vorschlagskanal.",
+  get music() { return tt("Speichert – der Musik-Bot übernimmt Kanal und Playlist innerhalb von 15 Sekunden."); },
+  get captcha() { return tt("Speichert und postet bzw. aktualisiert die Verifizierungs-Nachricht im gewählten Kanal."); },
+  get reviews() { return tt("Speichert und postet bzw. aktualisiert das Bewertungs-Panel im gewählten Kanal."); },
+  get applications() { return tt("Speichert und postet bzw. aktualisiert das Bewerbungs-Panel im gewählten Kanal."); },
+  get honeypot() { return tt("Speichert und postet den Warnhinweis im Fallen-Kanal (neu, falls er gelöscht wurde)."); },
+  get statsChannels() { return tt("Speichert und benennt die Statistik-Kanäle sofort neu."); },
+  get customCommands() { return tt("Speichert und meldet die Slash-Befehle sofort neu bei Discord an."); },
+  get ai() { return tt("Speichert und meldet /frage sofort neu bei Discord an."); },
+  get suggestions() { return tt("Speichert und postet die Anleitung mit dem Knopf „Vorschlag einreichen“ als letzte Nachricht im Vorschlagskanal."); },
 };
 
 export function SaveBar({ onSave, pending, dirty, onPublish, publishing = false, hint }: {
@@ -84,12 +85,12 @@ export function SaveBar({ onSave, pending, dirty, onPublish, publishing = false,
   return (
     <div className="sticky bottom-4 z-10 mt-6 flex flex-wrap items-center justify-end gap-3 rounded-xl border bg-background/85 px-4 py-3 backdrop-blur sm:flex-nowrap">
       <div className="mr-auto min-w-0 flex-1 text-xs text-muted-foreground">
-        <div>{dirty ? "Ungespeicherte Änderungen" : "Alle Änderungen gespeichert"}</div>
-        {onPublish && hint ? <div className="hidden truncate sm:block" title={hint}>„Veröffentlichen“: {hint}</div> : null}
+        <div>{dirty ? tt("Ungespeicherte Änderungen") : tt("Alle Änderungen gespeichert")}</div>
+        {onPublish && hint ? <div className="hidden truncate sm:block" title={hint}>{tt("„Veröffentlichen“:")} {hint}</div> : null}
       </div>
-      <Button className="shrink-0" variant={onPublish ? "outline" : "default"} onClick={onSave} disabled={busy || !dirty}>{pending ? <Loader2 className="animate-spin" /> : <Save />} Speichern</Button>
+      <Button className="shrink-0" variant={onPublish ? "outline" : "default"} onClick={onSave} disabled={busy || !dirty}>{pending ? <Loader2 className="animate-spin" /> : <Save />} {tt("Speichern")}</Button>
       {onPublish && (
-        <Button className="shrink-0" onClick={onPublish} disabled={busy} title={hint}>{publishing ? <Loader2 className="animate-spin" /> : <Send />} {dirty ? "Speichern & veröffentlichen" : "Veröffentlichen"}</Button>
+        <Button className="shrink-0" onClick={onPublish} disabled={busy} title={hint}>{publishing ? <Loader2 className="animate-spin" /> : <Send />} {dirty ? tt("Speichern & veröffentlichen") : tt("Veröffentlichen")}</Button>
       )}
     </div>
   );
@@ -99,31 +100,31 @@ export function SaveBar({ onSave, pending, dirty, onPublish, publishing = false,
 
 const CHANNEL_KINDS: Record<string, string[]> = { text: ["text", "announcement"], voice: ["voice"], category: ["category"], any: ["text", "announcement", "voice", "forum"] };
 
-function ChannelSelectInner({ value, onChange, channels, kind = "text", none = "— nicht gesetzt —", id }: {
+function ChannelSelectInner({ value, onChange, channels, kind = "text", none = tt("— nicht gesetzt —"), id }: {
   value: string | null; onChange: (v: string | null) => void; channels: Channel[]; kind?: "text" | "voice" | "category" | "any"; none?: string; id?: string;
 }) {
   const opts = channels.filter((c) => CHANNEL_KINDS[kind].includes(c.type));
   if (!opts.length) {
-    return <Input id={id} value={value ?? ""} onChange={(e) => onChange(e.target.value.replace(/\D/g, "") || null)} inputMode="numeric" placeholder={kind === "category" ? "Kategorie-ID" : "Kanal-ID"} />;
+    return <Input id={id} value={value ?? ""} onChange={(e) => onChange(e.target.value.replace(/\D/g, "") || null)} inputMode="numeric" placeholder={kind === "category" ? tt("Kategorie-ID") : tt("Kanal-ID")} />;
   }
   const prefix = (t: string) => (t === "voice" ? "🔊 " : t === "category" ? "" : "# ");
   return (
     <NativeSelect id={id} value={value ?? ""} onChange={(e) => onChange(e.target.value || null)}>
       <option value="">{none}</option>
       {opts.map((c) => <option key={c.id} value={c.id}>{prefix(c.type)}{c.name}</option>)}
-      {value && !opts.some((c) => c.id === value) && <option value={value}>{value} (unbekannt)</option>}
+      {value && !opts.some((c) => c.id === value) && <option value={value}>{value} {tt("(unbekannt)")}</option>}
     </NativeSelect>
   );
 }
 
-function RoleSelectInner({ value, onChange, roles, none = "— keine —", id }: { value: string | null; onChange: (v: string | null) => void; roles: DRole[]; none?: string; id?: string }) {
-  if (!roles.length) return <Input id={id} value={value ?? ""} onChange={(e) => onChange(e.target.value.replace(/\D/g, "") || null)} inputMode="numeric" placeholder="Rollen-ID" />;
+function RoleSelectInner({ value, onChange, roles, none = tt("— keine —"), id }: { value: string | null; onChange: (v: string | null) => void; roles: DRole[]; none?: string; id?: string }) {
+  if (!roles.length) return <Input id={id} value={value ?? ""} onChange={(e) => onChange(e.target.value.replace(/\D/g, "") || null)} inputMode="numeric" placeholder={tt("Rollen-ID")} />;
   return <RoleDropdown id={id} roles={roles} multiple={false} none={none} value={value ? [value] : []} onChange={(v) => onChange(v[0] ?? null)} />;
 }
 
 function RoleMultiInner({ value, onChange, roles }: { value: string[]; onChange: (v: string[]) => void; roles: DRole[] }) {
   if (!roles.length) {
-    return <Input value={value.join(", ")} onChange={(e) => onChange(e.target.value.split(/[\s,]+/).filter((x) => /^\d{17,20}$/.test(x)))} placeholder="Rollen-IDs, kommagetrennt" />;
+    return <Input value={value.join(", ")} onChange={(e) => onChange(e.target.value.split(/[\s,]+/).filter((x) => /^\d{17,20}$/.test(x)))} placeholder={tt("Rollen-IDs, kommagetrennt")} />;
   }
   return <RoleDropdown roles={roles} value={value} onChange={onChange} />;
 }
@@ -131,7 +132,7 @@ function RoleMultiInner({ value, onChange, roles }: { value: string[]; onChange:
 function ChannelMultiInner({ value, onChange, channels, kind = "text" }: { value: string[]; onChange: (v: string[]) => void; channels: Channel[]; kind?: "text" | "voice" | "any" }) {
   const opts = channels.filter((c) => CHANNEL_KINDS[kind].includes(c.type));
   if (!opts.length) {
-    return <Input value={value.join(", ")} onChange={(e) => onChange(e.target.value.split(/[\s,]+/).filter((x) => /^\d{17,20}$/.test(x)))} placeholder="Kanal-IDs, kommagetrennt" />;
+    return <Input value={value.join(", ")} onChange={(e) => onChange(e.target.value.split(/[\s,]+/).filter((x) => /^\d{17,20}$/.test(x)))} placeholder={tt("Kanal-IDs, kommagetrennt")} />;
   }
   return (
     <div className="grid max-h-48 gap-1 overflow-y-auto rounded-lg border p-2 sm:grid-cols-2">
@@ -150,8 +151,8 @@ export function GuildRefreshButton({ label = false }: { label?: boolean }) {
   const { run, pending } = useAction();
   return (
     <Button type="button" variant={label ? "secondary" : "outline"} size={label ? "sm" : "icon"} className={label ? undefined : "shrink-0"} disabled={pending}
-      title="Kanäle & Rollen neu laden" aria-label="Kanäle & Rollen neu laden" onClick={() => run(() => syncGuildNow({}))}>
-      <RefreshCw className={cn(pending && "animate-spin")} />{label && " Kanäle & Rollen neu laden"}
+      title={tt("Kanäle & Rollen neu laden")} aria-label={tt("Kanäle & Rollen neu laden")} onClick={() => run(() => syncGuildNow({}))}>
+      <RefreshCw className={cn(pending && "animate-spin")} />{label && tt(" Kanäle & Rollen neu laden")}
     </Button>
   );
 }
@@ -242,8 +243,8 @@ export function AssetUpload({ kind, onUploaded, label }: { kind: "image" | "audi
         fd.append("kind", kind);
         const res = await fetch("/api/bot/assets", { method: "POST", body: fd });
         const data = await res.json();
-        if (!res.ok) { toast.error(data.error ?? "Upload fehlgeschlagen"); continue; }
-        toast.success(`„${data.name}“ hochgeladen`);
+        if (!res.ok) { toast.error(data.error ?? tt("Upload fehlgeschlagen")); continue; }
+        toast.success(tt("„{0}“ hochgeladen", data.name));
         onUploaded?.(data);
       }
       router.refresh();
@@ -256,13 +257,13 @@ export function AssetUpload({ kind, onUploaded, label }: { kind: "image" | "audi
     <>
       <input ref={input} type="file" hidden multiple={kind !== "image"} accept={kind !== "image" ? "audio/mpeg,audio/ogg,audio/wav" : "image/png,image/jpeg,image/webp,image/gif"} onChange={(e) => upload(e.target.files)} />
       <Button type="button" variant="secondary" size="sm" disabled={busy} onClick={() => input.current?.click()}>
-        {busy ? <Loader2 className="animate-spin" /> : kind === "audio" ? <Upload /> : <ImagePlus />} {label ?? (kind === "audio" ? "Audio hochladen" : "Bild hochladen")}
+        {busy ? <Loader2 className="animate-spin" /> : kind === "audio" ? <Upload /> : <ImagePlus />} {label ?? (kind === "audio" ? tt("Audio hochladen") : tt("Bild hochladen"))}
       </Button>
     </>
   );
 }
 
-export function ImagePicker({ value, onChange, assets, label, noneLabel = "Kein Bild", noneImage, hint, fit = "cover" }: { value: string | null; onChange: (v: string | null) => void; assets: Asset[]; label: string; noneLabel?: string; noneImage?: string; hint?: string; fit?: "cover" | "contain" }) {
+export function ImagePicker({ value, onChange, assets, label, noneLabel = tt("Kein Bild"), noneImage, hint, fit = "cover" }: { value: string | null; onChange: (v: string | null) => void; assets: Asset[]; label: string; noneLabel?: string; noneImage?: string; hint?: string; fit?: "cover" | "contain" }) {
   const images = assets.filter((a) => a.kind === "image");
   return (
     <FormRow label={label} hint={hint}>
@@ -286,7 +287,7 @@ export function ImagePicker({ value, onChange, assets, label, noneLabel = "Kein 
 export function AssetDeleteButton({ asset }: { asset: Asset }) {
   const { run, pending } = useAction();
   return (
-    <ConfirmButton title={`„${asset.name}“ endgültig löschen?`} description="Die Datei wird auch aus Panel, Begrüßung und Warteraum-Playlist entfernt." variant="ghost" size="icon-sm" pending={pending} onConfirm={() => run(() => deleteAsset({ id: asset.id }))}>
+    <ConfirmButton title={tt("„{0}“ endgültig löschen?", asset.name)} description={tt("Die Datei wird auch aus Panel, Begrüßung und Warteraum-Playlist entfernt.")} variant="ghost" size="icon-sm" pending={pending} onConfirm={() => run(() => deleteAsset({ id: asset.id }))}>
       <Trash2 />
     </ConfirmButton>
   );
@@ -309,7 +310,7 @@ export function ListSection<T extends { id: string }>({ title, description, item
         <div className="space-y-3">
           {items.map((it, i) => (
             <div key={it.id} className="relative rounded-xl border bg-white/[0.015] p-4">
-              <Button type="button" size="icon-sm" variant="ghost" className="absolute top-2 right-2" aria-label="Entfernen" onClick={() => onRemove(i)}><Trash2 /></Button>
+              <Button type="button" size="icon-sm" variant="ghost" className="absolute top-2 right-2" aria-label={tt("Entfernen")} onClick={() => onRemove(i)}><Trash2 /></Button>
               {render(it, i)}
             </div>
           ))}

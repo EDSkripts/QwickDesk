@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { t } from "@/lib/i18n";
 import Link from "next/link";
 import { AuthShell } from "@/app/(auth)/auth-shell";
 import { Button } from "@/components/ui/button";
@@ -7,7 +8,7 @@ import { isWipPlatform } from "@/lib/app-platforms";
 import { installTokenUser } from "@/lib/server/install-access";
 import { InstallClient } from "./install-client";
 
-export const metadata: Metadata = { title: "App installieren", referrer: "no-referrer" };
+export const metadata: Metadata = { get title() { return t("App installieren"); }, referrer: "no-referrer" };
 
 /**
  * Ziel des QR-Codes von „Apps & Downloads“: Installation auf dem Handy ohne vorherige Anmeldung.
@@ -20,12 +21,12 @@ export default async function InstallPage({ searchParams }: { searchParams: Prom
 
   if (!valid) {
     return (
-      <AuthShell title="Link abgelaufen" subtitle="Dieser Installations-Link ist ungültig oder älter als 30 Minuten.">
+      <AuthShell title={t("Link abgelaufen")} subtitle={t("Dieser Installations-Link ist ungültig oder älter als 30 Minuten.")}>
         <p className="text-sm text-muted-foreground">
-          Öffne am Computer im Dashboard <strong className="text-foreground">System → Apps &amp; Downloads</strong> und scanne den neuen QR-Code.
+          {t("Öffne am Computer im Dashboard")} <strong className="text-foreground">System → Apps &amp; Downloads</strong> {t("und scanne den neuen QR-Code.")}
         </p>
         <Button asChild className="mt-6 w-full" size="lg">
-          <Link href="/login">Zum Login</Link>
+          <Link href="/login">{t("Zum Login")}</Link>
         </Button>
       </AuthShell>
     );
@@ -38,7 +39,7 @@ export default async function InstallPage({ searchParams }: { searchParams: Prom
       .map(([p, r]) => [p, { version: r!.version, size: r!.size }]),
   );
   return (
-    <AuthShell title="QwickDesk installieren" subtitle="Das QwickDesk-Dashboard als App auf deinem Gerät.">
+    <AuthShell title={t("QwickDesk installieren")} subtitle={t("Das QwickDesk-Dashboard als App auf deinem Gerät.")}>
       <InstallClient token={token!} available={available} />
     </AuthShell>
   );

@@ -1,4 +1,5 @@
 import type { MetadataRoute } from "next";
+import { getLocale, t } from "@/lib/i18n";
 
 /** Web-App-Manifest: macht das Dashboard als App installierbar (iPhone/iPad, Android, Windows, macOS). */
 export default function manifest(): MetadataRoute.Manifest {
@@ -6,8 +7,8 @@ export default function manifest(): MetadataRoute.Manifest {
     id: "/dashboard",
     name: "QwickDesk",
     short_name: "QwickDesk",
-    description: "Dashboard für den QwickDesk-Discord-Bot",
-    lang: "de",
+    description: t("Dashboard für den QwickDesk-Discord-Bot"),
+    lang: getLocale(),
     start_url: "/dashboard",
     scope: "/",
     display: "standalone",
@@ -22,9 +23,9 @@ export default function manifest(): MetadataRoute.Manifest {
     ],
     shortcuts: [
       { name: "Tickets", url: "/tickets?view=open" },
-      { name: "Aufgaben", url: "/tasks" },
+      { name: t("Aufgaben"), url: "/tasks" },
       { name: "Chat", url: "/chat" },
-      { name: "Kalender", url: "/calendar" },
+      { name: t("Kalender"), url: "/calendar" },
     ],
   };
 }

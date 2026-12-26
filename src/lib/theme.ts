@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { t as tt } from "@/lib/i18n";
 
 /** Persönlicher Farbverlauf (Akzent) fürs Dashboard */
 const hex = z.string().regex(/^#[0-9a-fA-F]{6}$/, "Ungültige Farbe");
@@ -12,15 +13,15 @@ export type Theme = z.infer<typeof themeSchema>;
 export const DEFAULT_THEME: Theme = { from: "#ffffff", to: "#bdbdbd", angle: 135 };
 
 export const THEME_PRESETS: { name: string; theme: Theme }[] = [
-  { name: "Weiß", theme: DEFAULT_THEME },
-  { name: "Silber", theme: { from: "#f5f5f7", to: "#7c7c86", angle: 135 } },
-  { name: "Eis", theme: { from: "#e0f2fe", to: "#818cf8", angle: 135 } },
+  { get name() { return tt("Weiß"); }, theme: DEFAULT_THEME },
+  { get name() { return tt("Silber"); }, theme: { from: "#f5f5f7", to: "#7c7c86", angle: 135 } },
+  { get name() { return tt("Eis"); }, theme: { from: "#e0f2fe", to: "#818cf8", angle: 135 } },
   { name: "Aurora", theme: { from: "#5eead4", to: "#a78bfa", angle: 135 } },
   { name: "Neon", theme: { from: "#22d3ee", to: "#e879f9", angle: 120 } },
-  { name: "Smaragd", theme: { from: "#6ee7b7", to: "#22c55e", angle: 135 } },
-  { name: "Rosé", theme: { from: "#fbcfe8", to: "#c084fc", angle: 135 } },
-  { name: "Ozean", theme: { from: "#38bdf8", to: "#1d4ed8", angle: 150 } },
-  { name: "Glut", theme: { from: "#fda4af", to: "#e11d48", angle: 135 } },
+  { get name() { return tt("Smaragd"); }, theme: { from: "#6ee7b7", to: "#22c55e", angle: 135 } },
+  { get name() { return tt("Rosé"); }, theme: { from: "#fbcfe8", to: "#c084fc", angle: 135 } },
+  { get name() { return tt("Ozean"); }, theme: { from: "#38bdf8", to: "#1d4ed8", angle: 150 } },
+  { get name() { return tt("Glut"); }, theme: { from: "#fda4af", to: "#e11d48", angle: 135 } },
 ];
 
 export function parseTheme(v: unknown): Theme {

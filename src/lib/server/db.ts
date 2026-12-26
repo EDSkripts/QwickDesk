@@ -1,4 +1,6 @@
 import { AsyncLocalStorage } from "node:async_hooks";
+import { t as tt } from "@/lib/i18n";
+import "@/lib/i18n/register"; // Sprache und Wörterbuch für Web, Bot, Worker und Musik-Bot
 import { PrismaMariaDb } from "@prisma/adapter-mariadb";
 import { workUnitAsyncStorage } from "next/dist/server/app-render/work-unit-async-storage.external";
 import { Prisma, PrismaClient } from "@/generated/prisma/client";
@@ -43,7 +45,7 @@ const stringLists = Prisma.defineExtension({
 });
 
 function createClient(connectionString = process.env.DATABASE_URL, poolSize = Number(process.env.DB_POOL_SIZE ?? 5)) {
-  if (!connectionString) throw new Error("DATABASE_URL ist nicht gesetzt (siehe .env.example)");
+  if (!connectionString) throw new Error(tt("DATABASE_URL ist nicht gesetzt (siehe .env.example)"));
   const url = new URL(connectionString);
   const adapter = new PrismaMariaDb({
     host: url.hostname,
@@ -75,7 +77,7 @@ export function isGuildId(id: unknown): id is string {
 }
 
 export function tenantDbName(guildId: string) {
-  if (!isGuildId(guildId)) throw new Error("Ungültige Server-ID");
+  if (!isGuildId(guildId)) throw new Error(tt("Ungültige Server-ID"));
   return `mb_${guildId}`;
 }
 
@@ -127,7 +129,7 @@ export function markRequestTenant(guildId: string | null) {
 
 /** Code explizit in der Datenbank eines Servers ausführen. */
 export function withTenant<T>(guildId: string, fn: () => T): T {
-  if (!isGuildId(guildId)) throw new Error("Ungültige Server-ID");
+  if (!isGuildId(guildId)) throw new Error(tt("Ungültige Server-ID"));
   return tenantAls.run(guildId, fn);
 }
 
@@ -146,7 +148,7 @@ export function currentTenant(): string | null {
 
 export class TenantNotVerifiedError extends Error {
   constructor() {
-    super("Server-Auswahl noch nicht geprüft – Datenzugriff blockiert");
+    super(tt("Server-Auswahl noch nicht geprüft – Datenzugriff blockiert"));
   }
 }
 

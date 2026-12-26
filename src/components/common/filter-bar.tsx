@@ -1,13 +1,14 @@
 "use client";
 
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { t as tt } from "@/lib/i18n";
 import { useEffect, useState } from "react";
 import { Search } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { NativeSelect } from "./form";
 
 /** URL-basierte Filter (teilbar, serverseitig ausgewertet). */
-export function FilterBar({ filters, searchPlaceholder = "Suchen …" }: {
+export function FilterBar({ filters, searchPlaceholder = tt("Suchen …") }: {
   filters?: { key: string; label: string; options: { value: string; label: string }[] }[];
   searchPlaceholder?: string;
 }) {
@@ -60,9 +61,9 @@ export function Pagination({ page, pageCount }: { page: number; pageCount: numbe
   };
   return (
     <div className="mt-4 flex items-center justify-end gap-2 text-sm text-muted-foreground">
-      <button disabled={page <= 1} onClick={() => go(page - 1)} className="rounded-lg border px-3 py-1.5 transition-colors hover:text-foreground disabled:opacity-40">Zurück</button>
-      <span className="nx-num px-2">Seite {page} / {pageCount}</span>
-      <button disabled={page >= pageCount} onClick={() => go(page + 1)} className="rounded-lg border px-3 py-1.5 transition-colors hover:text-foreground disabled:opacity-40">Weiter</button>
+      <button disabled={page <= 1} onClick={() => go(page - 1)} className="rounded-lg border px-3 py-1.5 transition-colors hover:text-foreground disabled:opacity-40">{tt("Zurück")}</button>
+      <span className="nx-num px-2">{tt("Seite")} {page} / {pageCount}</span>
+      <button disabled={page >= pageCount} onClick={() => go(page + 1)} className="rounded-lg border px-3 py-1.5 transition-colors hover:text-foreground disabled:opacity-40">{tt("Weiter")}</button>
     </div>
   );
 }

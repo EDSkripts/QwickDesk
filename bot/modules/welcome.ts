@@ -1,4 +1,5 @@
 import { AttachmentBuilder, EmbedBuilder, type GuildMember, type PartialGuildMember } from "discord.js";
+import { t } from "@/lib/i18n";
 import { fillTemplate } from "@/lib/bot/modules";
 import { fetchImage, renderWelcomeCard } from "@/lib/bot/welcome-card";
 import { db } from "@/lib/server/db";
@@ -9,7 +10,7 @@ import { cfg, enabled } from "./state";
 
 const vars = (m: GuildMember | PartialGuildMember) => ({
   user: `<@${m.id}>`,
-  username: m.user?.username ?? "Unbekannt",
+  username: m.user?.username ?? t("Unbekannt"),
   server: m.guild.name,
   memberCount: m.guild.memberCount,
 });
@@ -19,7 +20,7 @@ export async function giveJoinRoles(m: GuildMember) {
   if (!enabled("welcome")) return;
   const c = cfg("welcome");
   const ids = (m.user.bot ? c.botRoleIds : c.autoRoleIds).filter((id) => m.guild.roles.cache.has(id));
-  if (ids.length) await m.roles.add(ids, "Rollen beim Beitritt").catch((e) => recordError("bot", e, "Beitrittsrollen vergeben"));
+  if (ids.length) await m.roles.add(ids, t("Rollen beim Beitritt")).catch((e) => recordError("bot", e, "Beitrittsrollen vergeben"));
 }
 
 /** Willkommenskarte für ein Mitglied rendern (null, wenn deaktiviert oder fehlgeschlagen). */
@@ -59,7 +60,7 @@ export async function onMemberJoin(m: GuildMember, opts: { skipRoles?: boolean }
           .setColor(hex(c.welcome.color))
           .setTitle(fillTemplate(c.welcome.title, v).slice(0, 256) || null)
           .setDescription(fillTemplate(c.welcome.message, v))
-          .setFooter({ text: `${m.guild.name} · Mitglied #${m.guild.memberCount}` })
+          .setFooter({ text: t("{0} · Mitglied #{1}", m.guild.name, m.guild.memberCount) })
           .setTimestamp();
         if (c.welcome.showAvatar && !card) e.setThumbnail(m.user.displayAvatarURL({ size: 256 }));
         if (card) e.setImage("attachment://willkommen.png");

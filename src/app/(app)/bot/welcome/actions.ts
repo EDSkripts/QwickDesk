@@ -1,6 +1,7 @@
 "use server";
 
 import { z } from "zod";
+import { t } from "@/lib/i18n";
 import { secureAction } from "@/lib/auth/action";
 import { db } from "@/lib/server/db";
 import { readStoredFile } from "@/lib/server/storage";
@@ -15,8 +16,8 @@ export const previewWelcomeCard = secureAction(
     const config = welcomeSchema.shape.card.parse(card);
     const asset = config.backgroundAssetId ? await db.botAsset.findUnique({ where: { id: config.backgroundAssetId } }) : null;
     const background = asset ? await readStoredFile(asset.storagePath).catch(() => null) : null;
-    const vars = { user: "NeuesMitglied", username: "NeuesMitglied", server: serverName, memberCount: memberCount + 1 };
-    const png = await renderWelcomeCard({ config, title: fillTemplate(config.title, vars), subtitle: fillTemplate(config.subtitle, vars), background, fallbackName: "NeuesMitglied" });
+    const vars = { user: t("NeuesMitglied"), username: t("NeuesMitglied"), server: serverName, memberCount: memberCount + 1 };
+    const png = await renderWelcomeCard({ config, title: fillTemplate(config.title, vars), subtitle: fillTemplate(config.subtitle, vars), background, fallbackName: t("NeuesMitglied") });
     return { ok: true, data: `data:image/png;base64,${png.toString("base64")}` };
   },
 );

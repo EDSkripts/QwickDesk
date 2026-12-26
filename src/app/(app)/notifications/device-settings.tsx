@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState, useSyncExternalStore } from "react";
+import { t as tt } from "@/lib/i18n";
 import { toast } from "sonner";
 import { BellRing, Pin, Play, Power, Send, Trash2, Upload, Volume2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -14,13 +15,13 @@ import { NativeSelect } from "@/components/common/form";
 const noop = () => () => {};
 
 const LABEL: Record<DeviceKind, string> = {
-  "desktop-app": "Desktop-App",
-  "android-app": "Android-App",
+  get "desktop-app"() { return tt("Desktop-App"); },
+  get "android-app"() { return tt("Android-App"); },
   "ios-app": "iOS-App",
   "ios-browser": "iPhone/iPad (Safari)",
   "ios-pwa": "iPhone/iPad (Home-Bildschirm)",
   browser: "Browser",
-  pwa: "installierte Web-App",
+  get pwa() { return tt("installierte Web-App"); },
 };
 
 /** Benachrichtigungs-Einstellungen für DIESES Gerät (Ton, Push) – lokal bzw. als Push-Abo gespeichert. */
@@ -47,25 +48,25 @@ export function DeviceNotificationSettings() {
   if (!kind) return <div className="nx-card mb-5 h-[148px]" />;
 
   const pushHint: Record<DeviceKind, string> = {
-    "desktop-app": "Windows-/macOS-Mitteilungen, solange die App läuft (auch minimiert im Infobereich).",
-    "android-app": hasFcm() ? "Push auch bei geschlossener App." : "Mitteilungen, solange die App geöffnet oder im Hintergrund aktiv ist.",
-    "ios-app": "Mitteilungen der iOS-App.",
-    "ios-browser": "Für Push auf dem iPhone/iPad zuerst „Zum Home-Bildschirm“ hinzufügen und die App von dort öffnen.",
-    "ios-pwa": "Push auch bei geschlossener App (ab iOS 16.4).",
-    browser: "Push auch bei geschlossenem Tab, solange der Browser läuft.",
-    pwa: "Push auch bei geschlossener App.",
+    "desktop-app": tt("Windows-/macOS-Mitteilungen, solange die App läuft (auch minimiert im Infobereich)."),
+    "android-app": hasFcm() ? tt("Push auch bei geschlossener App.") : tt("Mitteilungen, solange die App geöffnet oder im Hintergrund aktiv ist."),
+    "ios-app": tt("Mitteilungen der iOS-App."),
+    "ios-browser": tt("Für Push auf dem iPhone/iPad zuerst „Zum Home-Bildschirm“ hinzufügen und die App von dort öffnen."),
+    "ios-pwa": tt("Push auch bei geschlossener App (ab iOS 16.4)."),
+    browser: tt("Push auch bei geschlossenem Tab, solange der Browser läuft."),
+    pwa: tt("Push auch bei geschlossener App."),
   };
 
   return (
     <section className="nx-card mb-5 grid gap-5 p-5 md:grid-cols-[1fr_auto] md:items-center">
       <div>
-        <h2 className="text-[15px] font-medium">Auf diesem Gerät · {LABEL[kind]}</h2>
-        <p className="mt-0.5 text-xs text-muted-foreground">Einstellungen gelten nur für dieses Gerät. {pushHint[kind]}</p>
+        <h2 className="text-[15px] font-medium">{tt("Auf diesem Gerät ·")} {LABEL[kind]}</h2>
+        <p className="mt-0.5 text-xs text-muted-foreground">{tt("Einstellungen gelten nur für dieses Gerät.")} {pushHint[kind]}</p>
       </div>
       <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
         <label className="flex items-center gap-2.5 text-sm">
           <Volume2 className="size-4 text-muted-foreground" />
-          Ton
+          {tt("Ton")}
           <Switch
             checked={sound}
             onCheckedChange={(v) => {
@@ -73,7 +74,7 @@ export function DeviceNotificationSettings() {
               setSoundEnabled(v);
               if (v) void playNotifySound(true);
             }}
-            aria-label="Ton bei Benachrichtigungen"
+            aria-label={tt("Ton bei Benachrichtigungen")}
           />
         </label>
         <label className="flex items-center gap-2.5 text-sm">
@@ -95,13 +96,13 @@ export function DeviceNotificationSettings() {
                   setPush("off");
                 }
               } catch (e) {
-                toast.error(e instanceof Error ? e.message : "Push konnte nicht aktiviert werden.");
+                toast.error(e instanceof Error ? e.message : tt("Push konnte nicht aktiviert werden."));
                 if ("Notification" in window && Notification.permission === "denied") setPush("denied");
               } finally {
                 setBusy(false);
               }
             }}
-            aria-label="Push-Benachrichtigungen"
+            aria-label={tt("Push-Benachrichtigungen")}
           />
         </label>
         <Button
@@ -112,9 +113,9 @@ export function DeviceNotificationSettings() {
             void playNotifySound(true);
             try {
               const r = await sendTestPush();
-              toast.success(r.devices ? `Test an ${r.sent} von ${r.devices} Gerät(en) gesendet` : "Ton abgespielt – noch kein Gerät für Push angemeldet");
+              toast.success(r.devices ? tt("Test an {0} von {1} Gerät(en) gesendet", r.sent, r.devices) : tt("Ton abgespielt – noch kein Gerät für Push angemeldet"));
             } catch (e) {
-              toast.error(e instanceof Error ? e.message : "Test fehlgeschlagen");
+              toast.error(e instanceof Error ? e.message : tt("Test fehlgeschlagen"));
             }
           }}
         >
@@ -125,7 +126,7 @@ export function DeviceNotificationSettings() {
       {kind === "desktop-app" && <DesktopAppSettings />}
       {push === "denied" && (
         <p className="text-xs text-warning md:col-span-2">
-          Benachrichtigungen sind für diese Seite blockiert. Bitte in den Browser- bzw. Systemeinstellungen wieder erlauben.
+          {tt("Benachrichtigungen sind für diese Seite blockiert. Bitte in den Browser- bzw. Systemeinstellungen wieder erlauben.")}
         </p>
       )}
     </section>
@@ -142,7 +143,7 @@ function ToneSettings() {
   return (
     <div className="grid gap-4 border-t border-white/[0.06] pt-4 sm:grid-cols-[minmax(0,240px)_minmax(0,1fr)_auto] sm:items-end md:col-span-2">
       <label className="block">
-        <span className="mv-label mb-2 block">Benachrichtigungston</span>
+        <span className="mv-label mb-2 block">{tt("Benachrichtigungston")}</span>
         <NativeSelect
           value={tone}
           onChange={(e) => {
@@ -155,29 +156,29 @@ function ToneSettings() {
             setNotifyTone(t);
             void playNotifySound(true, t);
           }}
-          aria-label="Benachrichtigungston"
+          aria-label={tt("Benachrichtigungston")}
         >
           {NOTIFY_TONES.map((t) => (
-            <option key={t.id} value={t.id}>{t.id === "custom" ? (custom ? `Eigene Datei: ${custom}` : "Eigene Datei hochladen …") : t.label}</option>
+            <option key={t.id} value={t.id}>{t.id === "custom" ? (custom ? tt("Eigene Datei: {0}", custom) : tt("Eigene Datei hochladen …")) : t.label}</option>
           ))}
         </NativeSelect>
       </label>
       <label className="block">
-        <span className="mv-label mb-2 block">Lautstärke · {volume}%</span>
+        <span className="mv-label mb-2 block">{tt("Lautstärke ·")} {volume}%</span>
         <input
           type="range" min={0} max={100} step={5} value={volume}
           onChange={(e) => { const v = Number(e.target.value); setVolume(v); setNotifyVolume(v); }}
           onPointerUp={() => void playNotifySound(true)}
           onKeyUp={() => void playNotifySound(true)}
           className="h-9 w-full accent-[var(--accent-from)]"
-          aria-label="Lautstärke des Benachrichtigungstons"
+          aria-label={tt("Lautstärke des Benachrichtigungstons")}
         />
       </label>
       <div className="flex flex-wrap gap-2">
-        <Button variant="outline" size="sm" onClick={() => void playNotifySound(true)}><Play /> Anhören</Button>
-        <Button variant="outline" size="sm" onClick={() => document.getElementById("nx-tone-file")?.click()}><Upload /> Eigener Ton</Button>
+        <Button variant="outline" size="sm" onClick={() => void playNotifySound(true)}><Play /> {tt("Anhören")}</Button>
+        <Button variant="outline" size="sm" onClick={() => document.getElementById("nx-tone-file")?.click()}><Upload /> {tt("Eigener Ton")}</Button>
         {custom && (
-          <Button variant="ghost" size="sm" aria-label="Eigenen Ton entfernen" onClick={() => { clearCustomTone(); setCustom(null); setTone(notifyTone()); toast.success("Eigener Ton entfernt."); }}>
+          <Button variant="ghost" size="sm" aria-label={tt("Eigenen Ton entfernen")} onClick={() => { clearCustomTone(); setCustom(null); setTone(notifyTone()); toast.success(tt("Eigener Ton entfernt.")); }}>
             <Trash2 />
           </Button>
         )}
@@ -195,9 +196,9 @@ function ToneSettings() {
               setCustom(customToneName());
               setTone("custom");
               void playNotifySound(true, "custom");
-              toast.success("Eigener Ton gespeichert.");
+              toast.success(tt("Eigener Ton gespeichert."));
             } catch (err) {
-              toast.error(err instanceof Error ? err.message : "Ton konnte nicht gespeichert werden.");
+              toast.error(err instanceof Error ? err.message : tt("Ton konnte nicht gespeichert werden."));
             }
           }}
         />
@@ -217,12 +218,12 @@ function DesktopAppSettings() {
 
   return (
     <div className="flex flex-wrap items-center gap-x-6 gap-y-3 border-t border-white/[0.06] pt-4 md:col-span-2">
-      <span className="mv-label">Desktop-App</span>
+      <span className="mv-label">{tt("Desktop-App")}</span>
       {hasApi ? (
         <>
           <label className="flex items-center gap-2.5 text-sm">
             <Power className="size-4 text-muted-foreground" />
-            Mit dem System starten (im Hintergrund)
+            {tt("Mit dem System starten (im Hintergrund)")}
             <Switch
               checked={!!state?.on}
               disabled={busy || !state?.supported}
@@ -231,16 +232,16 @@ function DesktopAppSettings() {
                 const r = await window.nexoraApp?.setAutostart?.(v);
                 setState(r ?? null);
                 setBusy(false);
-                if (r) toast.success(r.on ? "Startet ab jetzt automatisch mit dem System." : "Autostart ausgeschaltet.");
+                if (r) toast.success(r.on ? tt("Startet ab jetzt automatisch mit dem System.") : tt("Autostart ausgeschaltet."));
               }}
-              aria-label="Desktop-App mit dem System starten"
+              aria-label={tt("Desktop-App mit dem System starten")}
             />
           </label>
-          <Button variant="outline" size="sm" onClick={() => window.nexoraApp?.showPinHelp?.()}><Pin /> An Start / Taskleiste anheften</Button>
-          {state && !state.supported && <span className="text-xs text-muted-foreground">Nur in der installierten App verfügbar.</span>}
+          <Button variant="outline" size="sm" onClick={() => window.nexoraApp?.showPinHelp?.()}><Pin /> {tt("An Start / Taskleiste anheften")}</Button>
+          {state && !state.supported && <span className="text-xs text-muted-foreground">{tt("Nur in der installierten App verfügbar.")}</span>}
         </>
       ) : (
-        <span className="text-xs text-muted-foreground">Autostart und Anheften gibt es ab Version 1.2.0 der Desktop-App – bitte unter „Apps &amp; Downloads“ aktualisieren.</span>
+        <span className="text-xs text-muted-foreground">{tt("Autostart und Anheften gibt es ab Version 1.2.0 der Desktop-App – bitte unter „Apps & Downloads“ aktualisieren.")}</span>
       )}
     </div>
   );

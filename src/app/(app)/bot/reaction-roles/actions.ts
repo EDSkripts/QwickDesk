@@ -1,6 +1,7 @@
 "use server";
 
 import { z } from "zod";
+import { t } from "@/lib/i18n";
 import type { Prisma } from "@/generated/prisma/client";
 import { ActionError, secureAction } from "@/lib/auth/action";
 import { actorOf } from "@/lib/auth/dal";
@@ -29,34 +30,34 @@ const panelInput = z.object({
 });
 
 export const saveReactionPanel = secureAction("bot.configure", panelInput, async ({ id, ...input }, user) => {
-  if (new Set(input.entries.map((e) => e.roleId)).size !== input.entries.length) throw new ActionError("Jede Rolle darf nur einmal vorkommen.");
-  if (input.mode === "REACTIONS" && input.entries.some((e) => !e.emoji)) throw new ActionError("Im Reaktions-Modus braucht jede Rolle ein Emoji.");
-  if (input.mode === "REACTIONS" && input.entries.length > 20) throw new ActionError("Discord erlaubt maximal 20 Reaktionen pro Nachricht.");
+  if (new Set(input.entries.map((e) => e.roleId)).size !== input.entries.length) throw new ActionError(t("Jede Rolle darf nur einmal vorkommen."));
+  if (input.mode === "REACTIONS" && input.entries.some((e) => !e.emoji)) throw new ActionError(t("Im Reaktions-Modus braucht jede Rolle ein Emoji."));
+  if (input.mode === "REACTIONS" && input.entries.length > 20) throw new ActionError(t("Discord erlaubt maximal 20 Reaktionen pro Nachricht."));
   const data = { ...input, entries: input.entries as Prisma.InputJsonValue };
   const panel = id ? await db.reactionRolePanel.update({ where: { id }, data }) : await db.reactionRolePanel.create({ data });
   await recordEvent({
     type: "reaction_panel_saved", category: "bot", module: "Reaktionsrollen", actor: actorOf(user), source: "WEB", report: false,
-    summary: `Reaktionsrollen-Panel „${input.name}“ gespeichert`, audit: { action: id ? "update" : "create", entityType: "ReactionRolePanel", entityId: panel.id, newValue: data },
+    summary: t("Reaktionsrollen-Panel „{0}“ gespeichert", input.name), audit: { action: id ? "update" : "create", entityType: "ReactionRolePanel", entityId: panel.id, newValue: data },
   });
   // Bereits veröffentlichte Panels automatisch aktualisieren
   if (panel.messageId) await enqueueDiscord("rr.publish", { panelId: panel.id }, `rr-publish:${panel.id}:${Math.floor(Date.now() / 5_000)}`);
-  return { ok: true, message: panel.messageId ? "Gespeichert – das Panel in Discord wird aktualisiert." : "Gespeichert." };
+  return { ok: true, message: panel.messageId ? t("Gespeichert – das Panel in Discord wird aktualisiert.") : t("Gespeichert.") };
 });
 
 export const publishReactionPanel = secureAction("bot.configure", z.object({ id: z.string() }), async ({ id }, user) => {
   const p = await db.reactionRolePanel.findUnique({ where: { id } });
-  if (!p) throw new ActionError("Panel nicht gefunden.");
-  if (!p.channelId) throw new ActionError("Bitte zuerst einen Kanal wählen.");
+  if (!p) throw new ActionError(t("Panel nicht gefunden."));
+  if (!p.channelId) throw new ActionError(t("Bitte zuerst einen Kanal wählen."));
   await enqueueDiscord("rr.publish", { panelId: id }, `rr-publish:${id}:${Math.floor(Date.now() / 5_000)}`);
-  await recordEvent({ type: "reaction_panel_published", category: "bot", module: "Reaktionsrollen", actor: actorOf(user), source: "WEB", summary: `Reaktionsrollen-Panel „${p.name}“ wird veröffentlicht` });
-  return { ok: true, message: "Auftrag an den Bot übergeben." };
+  await recordEvent({ type: "reaction_panel_published", category: "bot", module: "Reaktionsrollen", actor: actorOf(user), source: "WEB", summary: t("Reaktionsrollen-Panel „{0}“ wird veröffentlicht", p.name) });
+  return { ok: true, message: t("Auftrag an den Bot übergeben.") };
 });
 
 export const deleteReactionPanel = secureAction("bot.configure", z.object({ id: z.string() }), async ({ id }, user) => {
   const p = await db.reactionRolePanel.findUnique({ where: { id } });
-  if (!p) throw new ActionError("Panel nicht gefunden.");
+  if (!p) throw new ActionError(t("Panel nicht gefunden."));
   await db.reactionRolePanel.delete({ where: { id } });
   if (p.channelId && p.messageId) await enqueueDiscord("message.delete", { channelId: p.channelId, messageId: p.messageId }, `msg-delete:${p.messageId}`);
-  await recordEvent({ type: "reaction_panel_deleted", category: "bot", module: "Reaktionsrollen", actor: actorOf(user), source: "WEB", report: false, summary: `Reaktionsrollen-Panel „${p.name}“ gelöscht`, audit: { action: "delete", entityType: "ReactionRolePanel", entityId: id } });
-  return { ok: true, message: "Panel gelöscht." };
+  await recordEvent({ type: "reaction_panel_deleted", category: "bot", module: "Reaktionsrollen", actor: actorOf(user), source: "WEB", report: false, summary: t("Reaktionsrollen-Panel „{0}“ gelöscht", p.name), audit: { action: "delete", entityType: "ReactionRolePanel", entityId: id } });
+  return { ok: true, message: t("Panel gelöscht.") };
 });

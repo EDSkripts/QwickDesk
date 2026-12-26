@@ -1,4 +1,5 @@
 import { EmbedBuilder, MessageFlags, type ChatInputCommandInteraction, type Guild, type GuildMember, type Invite, type PartialGuildMember } from "discord.js";
+import { t } from "@/lib/i18n";
 import { db } from "@/lib/server/db";
 import { fillTemplate } from "@/lib/bot/modules";
 import { recordError } from "@/lib/server/events";
@@ -58,7 +59,7 @@ export async function onMemberJoin(m: GuildMember) {
   if (!ch) return;
   const count = used?.inviterId ? await netInvites(used.inviterId) : 0;
   await ch.send({
-    content: fillTemplate(c.message, { user: `<@${m.id}>`, inviter: used?.inviterTag ?? "unbekannt", invites: count, code: used?.code ?? "—" }) + (fake ? " ⚠️ *neues Konto*" : ""),
+    content: fillTemplate(c.message, { user: `<@${m.id}>`, inviter: used?.inviterTag ?? t("unbekannt"), invites: count, code: used?.code ?? "—" }) + (fake ? t(" ⚠️ *neues Konto*") : ""),
     allowedMentions: { users: [m.id] },
   }).catch((e) => recordError("bot", e, "Einladungs-Log"));
 }
@@ -79,20 +80,20 @@ async function netInvites(inviterId: string) {
 }
 
 export async function command(i: ChatInputCommandInteraction) {
-  if (!enabled("invites")) return i.reply({ content: "Die Einladungsnachverfolgung ist deaktiviert.", flags: MessageFlags.Ephemeral });
-  const user = i.options.getUser("nutzer");
+  if (!enabled("invites")) return i.reply({ content: t("Die Einladungsnachverfolgung ist deaktiviert."), flags: MessageFlags.Ephemeral });
+  const user = i.options.getUser("user");
   if (user) {
     const [total, left, fake] = await Promise.all([
       db.inviteJoin.count({ where: { inviterId: user.id } }),
       db.inviteJoin.count({ where: { inviterId: user.id, leftAt: { not: null } } }),
       db.inviteJoin.count({ where: { inviterId: user.id, fake: true, leftAt: null } }),
     ]);
-    return i.reply({ embeds: [new EmbedBuilder().setColor(COLORS.brand).setTitle(`📨 Einladungen von ${user.username}`).setDescription(`**${total - left - fake}** netto\n${total} gesamt · ${left} verlassen · ${fake} neue Konten`)] });
+    return i.reply({ embeds: [new EmbedBuilder().setColor(COLORS.brand).setTitle(t("📨 Einladungen von {0}", user.username)).setDescription(t("**{0}** netto\n{1} gesamt · {2} verlassen · {3} neue Konten", total - left - fake, total, left, fake))] });
   }
   const rows = await db.inviteJoin.groupBy({ by: ["inviterId", "inviterTag"], where: { inviterId: { not: null }, leftAt: null, fake: false }, _count: true, orderBy: { _count: { inviterId: "desc" } }, take: 10 });
   const medal = ["🥇", "🥈", "🥉"];
   return i.reply({
-    embeds: [new EmbedBuilder().setColor(COLORS.brand).setTitle("🏆 Einladungs-Rangliste").setDescription(rows.length ? rows.map((r, n) => `${medal[n] ?? `\`${n + 1}.\``} <@${r.inviterId}> – **${r._count}**`).join("\n") : "Noch keine Einladungen erfasst.")],
+    embeds: [new EmbedBuilder().setColor(COLORS.brand).setTitle(t("🏆 Einladungs-Rangliste")).setDescription(rows.length ? rows.map((r, n) => `${medal[n] ?? `\`${n + 1}.\``} <@${r.inviterId}> – **${r._count}**`).join("\n") : t("Noch keine Einladungen erfasst."))],
     allowedMentions: { parse: [] },
   });
 }

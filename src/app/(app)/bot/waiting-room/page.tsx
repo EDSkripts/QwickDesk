@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { t } from "@/lib/i18n";
 import { db } from "@/lib/server/db";
 import { loadGuildCache } from "@/lib/server/discord-cache";
 import { loadModule } from "@/lib/server/bot-modules";
@@ -6,7 +7,7 @@ import { parseSupportHours } from "@/lib/support-hours";
 import { ModuleHeader } from "../ui";
 import { WaitingRoomEditor } from "./editor";
 
-export const metadata: Metadata = { title: "Support-Warteraum" };
+export const metadata: Metadata = { get title() { return t("Support-Warteraum"); } };
 
 export default async function WaitingRoomPage() {
   const since = new Date();

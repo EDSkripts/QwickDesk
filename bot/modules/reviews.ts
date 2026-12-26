@@ -6,6 +6,7 @@ import {
   ActionRowBuilder, ButtonBuilder, ButtonStyle, EmbedBuilder, MessageFlags, ModalBuilder, TextInputBuilder, TextInputStyle,
   type ButtonInteraction, type GuildMember, type ModalSubmitInteraction,
 } from "discord.js";
+import { t } from "@/lib/i18n";
 import { db } from "@/lib/server/db";
 import { recordError, recordEvent } from "@/lib/server/events";
 import { RATING_LABEL, fmtAvg, ratingColor, reviewNo, reviewSummary, stars } from "@/lib/reviews";
@@ -34,12 +35,12 @@ async function panelPayload() {
     .setTitle(c.panelTitle.slice(0, 256))
     .setDescription(c.panelText.slice(0, 1500))
     .addFields(
-      { name: "Gesamtbewertung", value: s.count ? `**${fmtAvg(s.avg)}** / 5  ${stars(Math.round(s.avg ?? 0))}\naus ${s.count} ${s.count === 1 ? "Bewertung" : "Bewertungen"}` : "Noch keine Bewertungen – sei die erste Person!", inline: true },
-      ...(s.count ? [{ name: "Verteilung", value: bars, inline: true }] : []),
+      { name: t("Gesamtbewertung"), value: s.count ? `**${fmtAvg(s.avg)}** / 5  ${stars(Math.round(s.avg ?? 0))}\naus ${s.count} ${s.count === 1 ? t("Bewertung") : t("Bewertungen")}` : t("Noch keine Bewertungen – sei die erste Person!"), inline: true },
+      ...(s.count ? [{ name: t("Verteilung"), value: bars, inline: true }] : []),
     )
-    .setFooter({ text: c.allowEdit ? "Klick auf die Sterne · deine Bewertung kannst du jederzeit ändern" : "Klick auf die Sterne · eine Bewertung pro Person" });
+    .setFooter({ text: c.allowEdit ? t("Klick auf die Sterne · deine Bewertung kannst du jederzeit ändern") : t("Klick auf die Sterne · eine Bewertung pro Person") });
   const row = new ActionRowBuilder<ButtonBuilder>().addComponents(
-    [1, 2, 3, 4, 5].map((n) => new ButtonBuilder().setCustomId(`rev:rate:${n}`).setLabel(`${n} ${n === 1 ? "Stern" : "Sterne"}`).setEmoji("⭐").setStyle(n >= 4 ? ButtonStyle.Success : n === 3 ? ButtonStyle.Primary : ButtonStyle.Secondary)),
+    [1, 2, 3, 4, 5].map((n) => new ButtonBuilder().setCustomId(`rev:rate:${n}`).setLabel(`${n} ${n === 1 ? t("Stern") : t("Sterne")}`).setEmoji("⭐").setStyle(n >= 4 ? ButtonStyle.Success : n === 3 ? ButtonStyle.Primary : ButtonStyle.Secondary)),
   );
   return { embeds: [embed], components: [row], allowedMentions: { parse: [] as [] } };
 }
@@ -48,7 +49,7 @@ async function panelPayload() {
 export async function publishPanel(moveToBottom = false) {
   const c = cfg("reviews");
   const ch = await textChannel(c.channelId);
-  if (!ch) throw new Error("Bewertungskanal nicht gefunden – bitte im Dashboard einen Kanal wählen");
+  if (!ch) throw new Error(t("Bewertungskanal nicht gefunden – bitte im Dashboard einen Kanal wählen"));
   const st = await getBotState<PanelState>(PANEL_KEY, { channelId: null, messageId: null });
   const data = await panelPayload();
   const existing = st.messageId && st.channelId === ch.id ? await ch.messages.fetch(st.messageId).catch(() => null) : null;
@@ -75,18 +76,18 @@ function reviewEmbed(r: { number: number; userTag: string; avatarUrl: string | n
     .setAuthor({ name: r.userTag, iconURL: r.avatarUrl ?? undefined })
     .setTitle(`${stars(r.rating)}  ${RATING_LABEL[r.rating]}`)
     .setDescription(r.comment.slice(0, 3500))
-    .setFooter({ text: `Bewertung ${reviewNo(r.number)}${r.updatedAt.getTime() - r.createdAt.getTime() > 60_000 ? " · bearbeitet" : ""}` })
+    .setFooter({ text: t("Bewertung {0}{1}", reviewNo(r.number), r.updatedAt.getTime() - r.createdAt.getTime() > 60_000 ? " · bearbeitet" : "") })
     .setTimestamp(r.updatedAt);
-  if (r.staffReply) e.addFields({ name: "💬 Antwort des Teams", value: r.staffReply.slice(0, 1000) });
+  if (r.staffReply) e.addFields({ name: t("💬 Antwort des Teams"), value: r.staffReply.slice(0, 1000) });
   return e;
 }
 
 /** Bewertung posten oder ihre Nachricht aktualisieren (ausgeblendete werden entfernt). */
 export async function render(id: string) {
   const r = await db.review.findUnique({ where: { id } });
-  if (!r) return "gelöscht";
+  if (!r) return t("gelöscht");
   const ch = await textChannel(r.channelId ?? cfg("reviews").channelId);
-  if (!ch) throw new Error("Bewertungskanal nicht gefunden");
+  if (!ch) throw new Error(t("Bewertungskanal nicht gefunden"));
   const existing = r.messageId ? await ch.messages.fetch(r.messageId).catch(() => null) : null;
   if (r.hidden) {
     await existing?.delete().catch(() => undefined);
@@ -108,42 +109,42 @@ export async function removeMessage(p: { channelId?: string | null; messageId?: 
   const ch = await textChannel(p.channelId);
   if (ch && p.messageId) await ch.messages.delete(p.messageId).catch(() => undefined);
   schedulePanel(false);
-  return "gelöscht";
+  return t("gelöscht");
 }
 
 // ───────────── Bewerten ─────────────
 
 export async function onRate(i: ButtonInteraction, value: string) {
   const rating = Number(value);
-  if (!enabled("reviews") || !Number.isInteger(rating) || rating < 1 || rating > 5) return i.reply({ content: "Bewertungen sind gerade nicht möglich.", flags: MessageFlags.Ephemeral });
+  if (!enabled("reviews") || !Number.isInteger(rating) || rating < 1 || rating > 5) return i.reply({ content: t("Bewertungen sind gerade nicht möglich."), flags: MessageFlags.Ephemeral });
   const c = cfg("reviews");
-  if (memberHasRole(i.member as GuildMember | null, c.blockedRoleIds)) return i.reply({ content: "Mit deiner Rolle kannst du keine Bewertung abgeben.", flags: MessageFlags.Ephemeral });
+  if (memberHasRole(i.member as GuildMember | null, c.blockedRoleIds)) return i.reply({ content: t("Mit deiner Rolle kannst du keine Bewertung abgeben."), flags: MessageFlags.Ephemeral });
   const mine = await db.review.findUnique({ where: { userId: i.user.id } });
-  if (mine && !c.allowEdit) return i.reply({ content: `Du hast bereits bewertet (${stars(mine.rating)}). Danke dir!`, flags: MessageFlags.Ephemeral });
-  const input = new TextInputBuilder().setCustomId("comment").setLabel("Dein Kommentar").setStyle(TextInputStyle.Paragraph)
+  if (mine && !c.allowEdit) return i.reply({ content: t("Du hast bereits bewertet ({0}). Danke dir!", stars(mine.rating)), flags: MessageFlags.Ephemeral });
+  const input = new TextInputBuilder().setCustomId("comment").setLabel(t("Dein Kommentar")).setStyle(TextInputStyle.Paragraph)
     .setRequired(c.minLength > 0).setMinLength(Math.max(0, c.minLength)).setMaxLength(1000)
-    .setPlaceholder("Was gefällt dir an unserem Server? Was können wir besser machen?");
+    .setPlaceholder(t("Was gefällt dir an unserem Server? Was können wir besser machen?"));
   if (mine) input.setValue(mine.comment.slice(0, 1000));
-  return i.showModal(new ModalBuilder().setCustomId(`rev:submit:${rating}`).setTitle(`${"⭐".repeat(rating)} ${mine ? "Bewertung ändern" : "Bewertung abgeben"}`.slice(0, 45))
+  return i.showModal(new ModalBuilder().setCustomId(`rev:submit:${rating}`).setTitle(`${"⭐".repeat(rating)} ${mine ? t("Bewertung ändern") : t("Bewertung abgeben")}`.slice(0, 45))
     .addComponents(new ActionRowBuilder<TextInputBuilder>().addComponents(input)));
 }
 
 export async function onSubmit(i: ModalSubmitInteraction, value: string) {
   const rating = Number(value);
   const c = cfg("reviews");
-  if (!enabled("reviews") || !c.channelId || !Number.isInteger(rating) || rating < 1 || rating > 5) return i.reply({ content: "Bewertungen sind gerade nicht möglich.", flags: MessageFlags.Ephemeral });
+  if (!enabled("reviews") || !c.channelId || !Number.isInteger(rating) || rating < 1 || rating > 5) return i.reply({ content: t("Bewertungen sind gerade nicht möglich."), flags: MessageFlags.Ephemeral });
   const comment = i.fields.getTextInputValue("comment").trim();
-  if (comment.length < c.minLength) return i.reply({ content: `Bitte schreib etwas mehr (mindestens ${c.minLength} Zeichen).`, flags: MessageFlags.Ephemeral });
+  if (comment.length < c.minLength) return i.reply({ content: t("Bitte schreib etwas mehr (mindestens {0} Zeichen).", c.minLength), flags: MessageFlags.Ephemeral });
   await i.deferReply({ flags: MessageFlags.Ephemeral });
   const mine = await db.review.findUnique({ where: { userId: i.user.id } });
-  if (mine && !c.allowEdit) return i.editReply("Du hast bereits bewertet. Danke dir!");
+  if (mine && !c.allowEdit) return i.editReply(t("Du hast bereits bewertet. Danke dir!"));
   const member = i.member as GuildMember | null;
   const data = { rating, comment: comment.slice(0, 1000), userTag: member?.displayName ?? i.user.globalName ?? i.user.username, avatarUrl: i.user.displayAvatarURL({ size: 128 }) };
   const r = await db.review.upsert({ where: { userId: i.user.id }, create: { userId: i.user.id, ...data, channelId: c.channelId }, update: data });
   await render(r.id).catch((e) => recordError("bot", e, "Bewertung posten"));
   await recordEvent({
     type: mine ? "review_updated" : "review_created", category: "communication", module: "Bewertungen", actor: { id: null, label: data.userTag }, source: "DISCORD", report: false,
-    summary: `${mine ? "Bewertung geändert" : "Neue Bewertung"} ${reviewNo(r.number)}: ${stars(rating)} von ${data.userTag}`,
+    summary: t("{0} {1}: {2} von {3}", mine ? t("Bewertung geändert") : t("Neue Bewertung"), reviewNo(r.number), stars(rating), data.userTag),
   });
-  return i.editReply(mine ? `✅ Deine Bewertung wurde aktualisiert: ${stars(rating)}` : `✅ Danke für deine Bewertung! ${stars(rating)}`);
+  return i.editReply(mine ? t("✅ Deine Bewertung wurde aktualisiert: {0}", stars(rating)) : t("✅ Danke für deine Bewertung! {0}", stars(rating)));
 }

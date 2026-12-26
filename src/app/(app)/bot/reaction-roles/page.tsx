@@ -1,11 +1,12 @@
 import type { Metadata } from "next";
+import { t } from "@/lib/i18n";
 import { db } from "@/lib/server/db";
 import { loadGuildCache } from "@/lib/server/discord-cache";
 import { loadModule } from "@/lib/server/bot-modules";
 import { ModuleHeader } from "../ui";
 import { ReactionRolesEditor } from "./editor";
 
-export const metadata: Metadata = { title: "Reaktionsrollen" };
+export const metadata: Metadata = { get title() { return t("Reaktionsrollen"); } };
 
 export default async function ReactionRolesPage() {
   const [m, { channels, roles }, panels] = await Promise.all([

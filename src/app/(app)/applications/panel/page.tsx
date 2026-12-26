@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { t } from "@/lib/i18n";
 import { requirePermission } from "@/lib/auth/dal";
 import { db } from "@/lib/server/db";
 import { loadGuildCache } from "@/lib/server/discord-cache";
@@ -6,7 +7,7 @@ import { loadModule } from "@/lib/server/bot-modules";
 import { PageHeader } from "@/components/common/page";
 import { PanelEditor } from "./editor";
 
-export const metadata: Metadata = { title: "Bewerbungs-Panel" };
+export const metadata: Metadata = { get title() { return t("Bewerbungs-Panel"); } };
 
 export default async function ApplicationPanelPage() {
   await requirePermission("applications.configure");
@@ -23,8 +24,8 @@ export default async function ApplicationPanelPage() {
     <>
       <PageHeader
         kicker="Recruiting"
-        title="Discord-Panel"
-        description="Ein Panel mit dem Knopf „Jetzt bewerben“ in deinem Discord. User wählen dort die Position und füllen das Formular direkt in Discord aus – eine eigene Webseite ist nicht nötig."
+        title={t("Discord-Panel")}
+        description={t("Ein Panel mit dem Knopf „Jetzt bewerben“ in deinem Discord. User wählen dort die Position und füllen das Formular direkt in Discord aus – eine eigene Webseite ist nicht nötig.")}
       />
       <PanelEditor
         initial={m.config}
