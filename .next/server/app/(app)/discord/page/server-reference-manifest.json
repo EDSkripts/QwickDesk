@@ -1,6 +1,6 @@
 {
   "node": {
-    "00f265d9ae54b46890c9b3ef63b7579c927755f429": {
+    "006229c23f468482a6aadf29055486b5b23a15e437": {
       "workers": {
         "app/(app)/discord/page": {
           "moduleId": 1844,
@@ -10,7 +10,7 @@
       "exportedName": "logoutAction",
       "filename": "src/app/(auth)/actions.ts"
     },
-    "7f89851705900df2b1f2c501e0ff5b0bee08a89960": {
+    "7fefd0f87e5ee3badcf1839a5c22dc9ce27aeb119e": {
       "workers": {
         "app/(app)/discord/page": {
           "moduleId": 1844,
@@ -20,7 +20,7 @@
       "exportedName": "markAllNotificationsRead",
       "filename": "src/app/(app)/notifications/actions.ts"
     },
-    "7ffd633156d77324afd5cdbf6e40a69a1929f47f7a": {
+    "7f5fbf560550a7c10006297bbc6f00a54e91e322c0": {
       "workers": {
         "app/(app)/discord/page": {
           "moduleId": 1844,
@@ -30,7 +30,7 @@
       "exportedName": "markNotificationRead",
       "filename": "src/app/(app)/notifications/actions.ts"
     },
-    "7f1093c0cd08a08b9cb0eb945408048d32a39ada01": {
+    "7fee2b8c6758909e5d891e8528d7fa1b6abcff0f6a": {
       "workers": {
         "app/(app)/discord/page": {
           "moduleId": 1844,
@@ -40,7 +40,7 @@
       "exportedName": "leaveServer",
       "filename": "src/app/(app)/servers/actions.ts"
     },
-    "7f66a057061baa4ee429a04f7cf7a0d12f75096abb": {
+    "7f4b1608c29d6a865b5561394a203418fe1c662192": {
       "workers": {
         "app/(app)/discord/page": {
           "moduleId": 1844,
@@ -50,7 +50,17 @@
       "exportedName": "retryOutbox",
       "filename": "src/app/(app)/settings/actions.ts"
     },
-    "7f434d434b5ffc627c412f3e0b1867e45108f35099": {
+    "7fe6405841c487ec5eb00cf56a7f029ea82e5f0bdb": {
+      "workers": {
+        "app/(app)/discord/page": {
+          "moduleId": 1844,
+          "async": true
+        }
+      },
+      "exportedName": "saveBotLocale",
+      "filename": "src/app/(app)/discord/actions.ts"
+    },
+    "7fa4dde2672336c22cc63c2a5a4d60900891b60a6c": {
       "workers": {
         "app/(app)/discord/page": {
           "moduleId": 1844,
@@ -60,7 +70,7 @@
       "exportedName": "refreshGuildCache",
       "filename": "src/app/(app)/discord/actions.ts"
     },
-    "7f348368dfc618cc0a202d4cc13b7b7cde4bb4efe2": {
+    "7f1a376a39fa19617213cc9a9a1b1f4bfe4603a05b": {
       "workers": {
         "app/(app)/discord/page": {
           "moduleId": 1844,
@@ -70,7 +80,7 @@
       "exportedName": "saveDiscordSettings",
       "filename": "src/app/(app)/discord/actions.ts"
     },
-    "7fb62576d08549eda0836df73c62738bb8685b0d15": {
+    "7f561f2956da51daae6f9bee58a6c583eae00a3e07": {
       "workers": {
         "app/(app)/discord/page": {
           "moduleId": 1844,
@@ -80,7 +90,7 @@
       "exportedName": "saveRoleMapping",
       "filename": "src/app/(app)/discord/actions.ts"
     },
-    "7f8d0ebaed02d7d68109148209605b4e615f9fe6c2": {
+    "7f953175670a41217f9cbfc25b27590e88c469148a": {
       "workers": {
         "app/(app)/discord/page": {
           "moduleId": 1844,

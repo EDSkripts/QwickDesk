@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="de">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -27,12 +27,20 @@
 <body>
 <main>
   <img src="/app/icon-192.png" alt="QwickDesk">
-  <h1>Keine Verbindung</h1>
-  <p>Das Dashboard ist gerade nicht erreichbar. Sobald die Verbindung zurück ist, geht es automatisch weiter.</p>
-  <button type="button" onclick="location.reload()">Erneut versuchen</button>
-  <small id="s">Warte auf Verbindung …</small>
+  <h1>No connection</h1>
+  <p>The dashboard can’t be reached right now. It continues automatically as soon as the connection is back.</p>
+  <button type="button" onclick="location.reload()">Try again</button>
+  <small id="s">Waiting for connection …</small>
 </main>
 <script>
+  // Sprache laut Cookie (Standard: Englisch)
+  if (/(^|; )qd_lang=de/.test(document.cookie)) {
+    document.documentElement.lang = "de";
+    document.querySelector("h1").textContent = "Keine Verbindung";
+    document.querySelector("p").textContent = "Das Dashboard ist gerade nicht erreichbar. Sobald die Verbindung zurück ist, geht es automatisch weiter.";
+    document.querySelector("button").textContent = "Erneut versuchen";
+    document.getElementById("s").textContent = "Warte auf Verbindung …";
+  }
   // Automatisch neu laden, sobald das Netz wieder da ist
   const retry = () => fetch("/api/health", { cache: "no-store" }).then((r) => r.ok && location.reload()).catch(() => {});
   addEventListener("online", retry);

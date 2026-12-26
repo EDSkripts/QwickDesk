@@ -29,35 +29,6 @@
         "x-next-revalidate-tag-token"
       ]
     },
-    "/_not-found": {
-      "initialStatus": 404,
-      "routeType": "page",
-      "response": "complete",
-      "compute": "static",
-      "htmlSize": 15594,
-      "experimentalBypassFor": [
-        {
-          "type": "header",
-          "key": "next-action"
-        },
-        {
-          "type": "header",
-          "key": "content-type",
-          "value": "multipart/form-data;.*"
-        }
-      ],
-      "initialRevalidateSeconds": false,
-      "srcRoute": "/_not-found",
-      "dataRoute": "/_not-found.rsc",
-      "allowHeader": [
-        "host",
-        "x-matched-path",
-        "x-prerender-revalidate",
-        "x-prerender-revalidate-if-generated",
-        "x-next-revalidated-tags",
-        "x-next-revalidate-tag-token"
-      ]
-    },
     "/apple-icon.png": {
       "initialHeaders": {
         "cache-control": "public, max-age=0, must-revalidate",
@@ -81,34 +52,6 @@
       "initialRevalidateSeconds": false,
       "srcRoute": "/apple-icon.png",
       "dataRoute": null,
-      "allowHeader": [
-        "host",
-        "x-matched-path",
-        "x-prerender-revalidate",
-        "x-prerender-revalidate-if-generated",
-        "x-next-revalidated-tags",
-        "x-next-revalidate-tag-token"
-      ]
-    },
-    "/forgot-password": {
-      "routeType": "page",
-      "response": "complete",
-      "compute": "static",
-      "htmlSize": 22030,
-      "experimentalBypassFor": [
-        {
-          "type": "header",
-          "key": "next-action"
-        },
-        {
-          "type": "header",
-          "key": "content-type",
-          "value": "multipart/form-data;.*"
-        }
-      ],
-      "initialRevalidateSeconds": false,
-      "srcRoute": "/forgot-password",
-      "dataRoute": "/forgot-password.rsc",
       "allowHeader": [
         "host",
         "x-matched-path",
@@ -250,8 +193,8 @@
   "dynamicRoutes": {},
   "notFoundRoutes": [],
   "preview": {
-    "previewModeId": "ceb721ddaf3478a3e206ac468a03efb1",
-    "previewModeSigningKey": "d2b1f6d622546dc4f1e4455cb63a439dd07f50bdc9fb8343eb9aeb3f486b32ee",
-    "previewModeEncryptionKey": "1be0ad7aa541b3a64d6008702696605517aa2b7e31e105154e74b5398b07052e"
+    "previewModeId": "6766eea4f0ecafd488bda221fe07f471",
+    "previewModeSigningKey": "173d16341a21f1106ea208181c753f1128ade126060258eb3d91137be4c2c423",
+    "previewModeEncryptionKey": "defb1348d34d6671673ebc75a8de2553a9e158de9019efff990ef9fd0d7f8905"
   }
 }
